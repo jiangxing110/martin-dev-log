@@ -5,3 +5,8 @@ TRUNCATE TABLE
     dws.dws_sales_gross_profit_snapshot_p;
 
 COMMIT;
+
+TRUNCATE TABLE
+partner_monthly_commission,
+           partner_monthly_commission_detail,
+           partner_commission_operation_log
