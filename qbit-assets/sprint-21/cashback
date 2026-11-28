@@ -1,0 +1,37 @@
+
+
+Editing MonthlyFeeSourceRouter.java
+Editing MonthlyFeeSourceRouter.java
+Editing MonthlyFeeSourceRouterTest.java
+Editing ApiClientTransactionDualSourceMergeTest.java
+Editing ApiClientTransactionDualSourceMergeTest.java
+Ran check current git branch and workspace status
+Ran inspect recent commits on PD-3266 branch
+Analyzed LegacyMonthlySyncAccountFilter.java:L1-163
+Ran check txTime passed to isMonthPayment in sync services
+Ran check callers of RevenueSharingSchemeFeeServiceImpl
+Analyzed RevenueSharingSchemeFeeServiceImpl.java:L115-160
+Edited PD-3675-开发方案.md
+Edited PD-3675-开发方案.md
+Edited PD-0000-cash-back-开发方案.md
+
+完全正确，而且刚才顺手核查了你当前所在的 `jx/26/sprint-21/PD-3266/monthly-settlement-judgment` 分支，确认了写入端的全部细节：
+
+### 1. 当前 `PD-3266` 分支写入端核查结果
+- **`sync_caas_month_tx`（`ApiClientTransactionServiceImpl.syncAccountOtherData`）已控住边界**：
+  - [LegacyMonthlySyncAccountFilter.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/LegacyMonthlySyncAccountFilter.java#L94-L140) 已将 `statementMonthMap` 截断到 `migrateTime`；
+  - 下游 3 个同步实现（`ApiClientQbitCardTransactionServiceImpl` 用 `datum.getCreateTime()`、`ApiClientQbitCardWalletTransactionServiceImpl` 与 `ApiClientOpenCardServiceImpl` 用 `datum.getTransactionTime()`）全部按**交易创建/发生时间**调用 `isMonthPayment`——切点后创建的交易不会写入老表，切点前 Pending、切点后 Closed 的交易会正常写入老表。
+- **额外发现一处遗漏的写入端**：
+  - [RevenueSharingSchemeFeeServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/common_all/api/client/bill/service/impl/RevenueSharingSchemeFeeServiceImpl.java#L116-L131)（`RevenueSharingSchemeFeeJob`）也会往 `api_client_transaction` 写 RS Scheme Fee，下游第 314 行同样按 `transaction.getTransactionTime()` 调 `isMonthPayment`，但**目前尚未接入 `LegacyMonthlySyncAccountFilter` 截断 `statementMonthMap`**。
+
+### 2. 已同步更新的方案文档
+- [PD-3675-开发方案.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/qbit-assets/sprint-21/PD-3675-bill-zip/PD-3675-开发方案.md)
+- [PD-0000-cash-back-开发方案.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/qbit-assets/sprint-21/PD-0000-cash-back/PD-0000-cash-back-开发方案.md)
+
+两份方案均已统一改为：**写入端按交易创建时间控边界，读取端不按 `complete_time` 截断老表（月中对半开老表与新表均查整月）**。
+
+---
+
+### 下一步待你确认
+1. 是否就在当前 `PD-3266` 分支里，把 `RevenueSharingSchemeFeeServiceImpl.syncSchemeFees` 也接入 `LegacyMonthlySyncAccountFilter` 截断？ 是的
+2. 之后你切回 `PD-3783` 分支时告诉我一声，我把刚才在 `PD-3783` 里加的 `complete_time` 时间切片截断去掉（改回按 `legacyQueryAccountIds` / `newFeeQueryAccountIds` 查整月并同步文档）。
