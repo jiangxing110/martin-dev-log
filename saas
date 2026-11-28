@@ -1,0 +1,20 @@
+办我把这个分支
+jx/26/sprint-21/PD-3266/monthly-settlement-judgment
+合并到下面两个分支
+jx/26/sprint-21/PD-3675/bill-zip
+jx/26/sprint-21/PD-3783/minimum-bill-consumption
+
+
+你看看我还有两个需求要怎么处理呢
+1:在月结费用计算完成后，向新的 clearing 表写入一条记录，记录对应费用类型、计费周期、金额及来源信息，满足后续清算与查询需求。
+鉴于当前decline fee收费逻辑，实时计算公式和月结计算公式不一致，故将decline fee拆分成decline fee和decline fee monthly两个费用项。
+decline fee按照原来直客实时计费逻辑算费。
+decline fee monthly 按照原来api客户月结计费逻辑算费。
+且对应月结费用计算之后，需要在新clearing表中落一条数据，并标记好已收/未收，月结/实时(活跃卡费、kyc费、kyc-pm费、交易失败费)
+
+
+2:基于原 API 客户月结计费逻辑，实现 decline fee monthly 的月结算费流程，确保月结计算公式与历史 API 客户口径一致，并补充单测覆盖。
+鉴于当前decline fee收费逻辑，实时计算公式和月结计算公式不一致，故将decline fee拆分成decline fee和decline fee monthly两个费用项。
+decline fee按照原来直客实时计费逻辑算费。
+decline fee monthly 按照原来api客户月结计费逻辑算费。
+且对应月结费用计算之后，需要在新clearing表中落一条数据，并标记好已收/未收，月结/实时(活跃卡费、kyc费、kyc-pm费、交易失败费)
