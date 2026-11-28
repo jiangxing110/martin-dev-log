@@ -1,0 +1,82 @@
+为了把方案设计得严谨、不返工，只需要确认下面 **5 个关键问题**（每个都直接决定代码怎么写）：
+
+1. **新费率实时扣费时，7 项 `*_CLOSED` 是否仍全部双写旧业务表？**
+   - 特别是 **充值费**（`qbitCardWalletTransaction.fee`）、**开卡费**（`Transaction.senderFee`）、**实体卡制卡费**（`qbitCardWalletTransaction` `remarks='制卡费'`）、**授权费**（`Fee_Consumption`）、**结算/ApplePay/ATM**（`specialSourceData`）。
+   - 如果**全部仍双写**，过渡期就能用旧表兜住、零双算；如果**有某几项已经不再写旧表**（只写 `account_fee_transaction`），那
+   1.原始的交易表还会实收还会写， 但是后续我的api_client_transaction 将不写这些了
+   然后新表account_fee_transaction 实时月结都会写
+
+   几项就必须现在直接走新表相加。
+
+2. **客户迁移粒度与标记**
+   - 单个客户是**一次性把全部量子卡费用切到新费率**，还是会**按单个费用项分批切**？
+   - 系统里有没有记录某个客户“已切新费率 / 切换时间”的字段或配置（目前代码里没看到）？
+1.迁移时间还需要确定 
+2.迁移是全部还是部分也还需确定
+3.迁移后api_client_transaction写还需确定
+  1.schemefee的写入
+  2.直客账单的取值
+
+
+
+
+
+3. **实收费用落 `account_fee_transaction` 的口径是否都已对齐？**
+   - 实时扣费写入 `account_fee_transaction` 时，是不是统一 `deduction_node = 'realtime'` 且 `status = 'Closed'`？
+   - 其中 **`AccountDeposit`（充值费）** 和 **实体卡制卡费（`QuantumCardMakeCardFee`/`Metal`/`Ceramic`）** 的实时流水，`transaction_id` 关联的是哪张表，账期时间该按业务表完成时间还是 `account_fee_transaction.create_time` 算？
+`qbitCardWalletTransaction.fee`）、**开卡费**（`Transaction.senderFee`）、**实体卡制卡费**（`qbitCardWalletTransaction` `remarks='制卡费'`）、**授权费**（`Fee_Consumption`）、**结算/ApplePay/ATM**（`specialSourceData`）。就是这些表 后续我们就是直接根据account_fee_transaction.create_time来继续统计了
+
+
+4. **本次 PD-3783 的边界**
+   - **活跃卡月费（`MONTHLY_CARD_FEE`）**：新费率下是“月末按活跃卡数 × `account_fee_item` 的 `QuantumCardActiveFee` 费率现算”，还是会预先生成 `account_fee_transaction` 流水？
+   - 本分支刚加的 `DeclineFeeMonthly`、`KycVerificationFee`、`KycPmVerificationFee` 需不需要在这次一并切读 `account_fee_item`，还是 **PD-3783 只改 CaaS 低消**？
+手续会补上活跃卡fee 的逻辑去新表取fee ，记录要生成月账单后才会 把
+活跃卡fee kyc kycpm DeclineFeeMonthly这种的加进去交易比啊
+
+
+
+5. **细节口径确认**
+   - 绑卡验证费（`QuantumCardVerificationFee`）如果配成 `realtime` 实收，需不需要也抵扣低消？（老逻辑里只有月结 `VERIFICATION_FEE`，没有实收项。）
+   - 正式账单（`ApiClientBillServiceImpl`）和当月滚动临时表（`ApiClientBillStatementTempServiceImpl`）是否需要**两边同步改造**？
+涉及低效公式的我们还是保持不变
+
+我预计11月的 月账单还是基于 老费率的  
+12月新老费率可能就是混合了
+如果迁移完毕 1月就是全部新费了
+
+
+
+
+Ran revert PD-3783 edits and restore clean working tree · Exited with code 128
+Ran restore files from HEAD and remove newly created files
+
+抱歉，刚才操之过急了，已把刚在 `jx/26/sprint-21/PD-3783/minimum-bill-consumption` 分支上的改动全部回滚，工作区现已完全干净。
+
+我们先把 **PD-3783（CaaS 低消取值改造）** 的方案细节逐项确认清楚，等你拍板后再改代码：
+
+---
+
+### 需要一起确认的 3 个方案点
+
+#### 1. 实收 7 项（`*_CLOSED`）怎么切到 `account_fee_transaction`
+- **当前方案**：
+  - 新增 `account_fee_transaction` 按 `create_time`、`deduction_node = 'realtime'`、`status = 'Closed'`、`direction` 正负汇总的查询，映射 9 个 `FeeTemplateNameEnum` → 原有 7 项 `*_CLOSED`（塑料/金属/陶瓷制卡费合并进 `PHYSICALCARD_FEE_CLOSED`）。
+  - 通过 `systemConfig` 动态配置 `api_bill_realtime_fee_source_config.cutoffMonth`（如留空 `""` 或 `2027-02`）：
+    - 账单月 `< cutoffMonth`（或未配置）：继续走旧 `qbitAccountIncomeMap`（因为原始交易表实收继续双写，过渡期 11/12/1 月能同时覆盖新老客户且不双算）；
+    - 账单月 `>= cutoffMonth`（存量全量迁移完后的首个完整自然月）：自动切到 `account_fee_transaction(realtime)`。
+- **待确认**：你觉得用 `cutoffMonth` 按整月切合适吗？还是有其他切换维度（比如需要支持单个测试账户白名单提前走新表验证）？
+
+#### 2. 月结部分（非 `CLOSED`）双源合并问题
+- PD-3266 完成后，12 月混合期同一个客户会出现**前半月 `api_client_transaction` + 后半月 `account_fee_transaction(monthly)`**。
+- 核对 [ApiClientTransactionServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/impl/ApiClientTransactionServiceImpl.java) 现有合并逻辑，发现 3 处会在混合期出问题：
+  1. `monthFeeProviderMap`（[L262](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/impl/ApiClientTransactionServiceImpl.java#L262)）：同 `provider + type` 冲突时 `(existing, replacement) -> existing`，会丢掉新表记录；
+  2. `normalizeProviderFees`（[L352-L357](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/impl/ApiClientTransactionServiceImpl.java#L352-L357)）：带 `provider` 的新表金额会直接覆盖老表无 `provider` 的汇总金额；
+  3. 新表 `provider` 明细既经由 `monthFees` 加入、又经由 `buildExtendData` 加入 `clientMonthFees`，会被 `reconcileProviderFeeSummaries` 重复累加翻倍。
+- **待确认**：这 3 处月结双源合并问题是否一并放在 PD-3783 里修？
+
+#### 3. 低消公式与影响范围
+- `ApiClientBillServiceImpl` 和 `ApiClientBillStatementTempServiceImpl` 的 **15 项 CaaS 低消公式保持不动**（不加 `TOP_UP_FEE`，不加实时 `VERIFICATION_FEE`），所有改动收口在上游 `ApiClientTransactionServiceImpl` 取值层，正式账单和滚动临时表自动同步生效。
+
+---
+
+你可以看看这 3 点哪里需要调整，或者有什么新的想法，我们对齐后再动手。
