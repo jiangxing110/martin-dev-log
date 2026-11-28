@@ -75,7 +75,9 @@
 | **整月新费率** | 查 `[startTime, endTime]` | **不查** | 查整月 `[monthStart, nextMonthStart)` |
 | **月中对半开** | 查 `[startTime, endTime]` | 查整月 `[startTime, endTime]`（不按 `complete_time` 截断，由写入端按交易创建时间控边界，避免漏掉迁移前 Pending / 迁移后 Closed 交易） | 查整月 `[monthStart, nextMonthStart)` |
 
-> **写入端配合**：`RevenueSharingSchemeFeeServiceImpl.syncSchemeFees`（`RevenueSharingSchemeFeeJob`）同样需要接入 `LegacyMonthlySyncAccountFilter.truncateStatementMonthMap`（与 PD-3266 同口径），按 `transaction.getTransactionTime()` 截断，确保切入新费率后创建的交易不再写入老表 `api_client_transaction`。
+> **写入端与跨月延迟清算配合**：
+> 1. `RevenueSharingSchemeFeeServiceImpl.syncSchemeFees`（`RevenueSharingSchemeFeeJob`）已接入 `LegacyMonthlySyncAccountFilter.truncateStatementMonthMap`（与 PD-3266 同口径），按 `transaction.getTransactionTime()` 截断，确保切入新费率后创建的交易不再写入老表 `api_client_transaction`；
+> 2. 读取端对判为 `newFeeOnly` 的账户复用轻量老表探针 `selectRootAccountIdsWithLegacyTransactions`（命中则通过 `promoteNewFeeAccountsWithLegacyResidual` 自动升为双查），100% 兜住跨月超长延迟清算的老交易。
 
 2. **新增新表汇总 SQL：`AccountFeeTransactionMapper.selectRsSchemeFee`**
    - 过滤条件：

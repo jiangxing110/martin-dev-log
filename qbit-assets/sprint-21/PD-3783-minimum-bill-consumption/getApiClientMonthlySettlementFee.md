@@ -56,8 +56,9 @@ getApiClientMonthlySettlementFee(filter)
 
 ### 任务一：三态路由分流（`MonthlyFeeSourceRouter`）
 
-1. `RoutingPlan` 输出 `legacyOnlyAccountIds`、`newFeeOnlyAccountIds`、`splitAccountIds`，并提供 `legacyQueryAccountIds()`（整月老 ∪ 月中对半开）与 `newFeeQueryAccountIds()`（整月新 ∪ 月中对半开）。
-2. 老表 `api_client_transaction` 查的是清算完成时间 `complete_time`，新老费率边界由写入端（PD-3266）按交易创建时间截断；因此读取端不做 `complete_time < migrateTime` 截断，月中对半开账户老表与新表均查整月后合并相加，避免漏掉迁移前 Pending、迁移后 Closed 的交易。
+1. `RoutingPlan` 输出 `legacyOnlyAccountIds`、`newFeeOnlyAccountIds`、`splitAccountIds`，并提供 `legacyQueryAccountIds()`（整月老 ∪ 月中对半开）、`newFeeQueryAccountIds()`（整月新 ∪ 月中对半开）以及 `promoteNewFeeAccountsWithLegacyResidual(...)`。
+2. 老表 `api_client_transaction` 查的是清算完成时间 `complete_time`，新老费率边界由写入端（PD-3266）按交易创建时间截断；因此读取端不做 `complete_time < migrateTime` 截断，月中对半开账户老表与新表均查整月后合并相加。
+3. 针对「交易时间与完成时间跨月间隔很久」的延迟清算交易：对初步判为 `newFeeOnly` 的账户执行轻量老表探针 `selectRootAccountIdsWithLegacyTransactions`，命中则自动升为 `split` 双查，未命中则跳过全部重型老表查询，100% 不漏单。
 
 ### 任务二：`getMonthProviderExtends` 双源兼容与三步重构
 
