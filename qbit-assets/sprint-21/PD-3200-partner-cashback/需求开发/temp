@@ -1,0 +1,12 @@
+我有一个开发需求
+关联/Users/martinjiang/IdeaProjects/interlace_partner_service合伙人项目
+/Users/martinjiang/VsCodeProjects/martin-dev-log/qbit-assets/sprint-21/PD-3200-partner-cashback/合作伙伴三期需求说明文档v1.2(重点返现分佣)
+我的任务主要是涉及
+1.返现分佣计算规则（系统计算逻辑）
+2.与返现系统的交互逻辑
+之前PartnerMonthlyCommissionCalculationJob合伙人返佣的计算也是我干的
+所以最后这部分给合伙人返现分佣的推送也会是我
+
+我想继续一次需求分析
+需求分析文档输出到/Users/martinjiang/VsCodeProjects/martin-dev-log/qbit-assets/sprint-21/PD-3200-partner-cashback/需求开发
+任务知道本次需求改造的点
