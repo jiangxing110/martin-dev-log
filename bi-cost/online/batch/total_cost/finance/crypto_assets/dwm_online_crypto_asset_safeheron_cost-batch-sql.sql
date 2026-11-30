@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-06-23
--- Updated Time:   2026-07-30 15:36:57
+-- Updated Time:   2026-11-30 12:57:39
 -- 历史名称：sp_init_crypto_asset_safeheron_cost.sql
 -- Description:    金融渠道成本 DWM 批量初始化 - CRYPTO_ASSET / Safeheron
 -- 作业元信息：
@@ -19,18 +19,18 @@
 --********************************************************************--
 -- 作业类型：批处理 (BATCH)
 
-SET 'parallelism.default' = '2';
-SET 'pipeline.default-parallelism' = '2';
-SET 'table.exec.resource.default-parallelism' = '2';
+SET 'parallelism.default' = '1';
+SET 'pipeline.default-parallelism' = '1';
+SET 'table.exec.resource.default-parallelism' = '1';
 SET 'pipeline.operator-chaining' = 'true';
 SET 'table.exec.mini-batch.enabled' = 'false';
-SET 'sink.parallelism' = '2';
+SET 'sink.parallelism' = '1';
 SET 'table.dml-sync' = 'true';
 SET 'execution.checkpointing.interval' = '5min';
 SET 'execution.checkpointing.max-concurrent-checkpoints' = '1';
 SET 'execution.checkpointing.timeout' = '30min';
-SET 'table.optimizer.reuse-source-enabled' = 'false';
-SET 'table.optimizer.reuse-sub-plan-enabled' = 'false';
+SET 'table.optimizer.reuse-source-enabled' = 'true';
+SET 'table.optimizer.reuse-sub-plan-enabled' = 'true';
 SET 'table.optimizer.broadcast.join.enabled' = 'false';
 SET 'restart-strategy.type' = 'fixed-delay';
 SET 'restart-strategy.fixed-delay.attempts' = '1';

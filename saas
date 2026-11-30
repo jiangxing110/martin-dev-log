@@ -23,15 +23,6 @@ decline fee monthly 按照原来api客户月结计费逻辑算费。
 本质就是月结的没有原始交易的手续费
 要往account_fee_transaction 记一笔交易
 
-
-Ran inspect syncSignatureFee implementation
-Analyzed AccountFeeItem.java:L1-30
-Ran locate direct customer monthly active card fee bill generation
-Created PD-3580-开发方案.md
-Edited PD-3783-开发方案.md
-Edited PD-3783-开发方案.md
-Edited PD-3783-开发方案.md
-
 已生成 `PD-3580` 开发方案并同步更新了 `PD-3783` 开发方案：
 
 1. **[PD-3580-开发方案.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/qbit-assets/sprint-21/PD-3580-special-fee-monthly/PD-3580-开发方案.md)**（新建）
