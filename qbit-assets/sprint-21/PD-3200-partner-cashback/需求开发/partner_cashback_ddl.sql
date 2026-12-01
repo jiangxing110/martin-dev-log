@@ -3,7 +3,7 @@
 -- 规范：无物理外键、逻辑删除 delete_time IS NULL、完整中文 COMMENT、对齐 BaseV4
 -- ============================================================================
 
--- 1. 合作伙伴及客户返现分佣生效配置表（多版本，阶梯以内嵌 JSONB 存储）
+-- 1. 合作伙伴及客户返现分佣生效配置主表（多版本，阶梯详情存于 partner_cashback_config_detail）
 CREATE TABLE IF NOT EXISTS partner_cashback_config (
     id                  BIGINT         PRIMARY KEY,
     config_scope        VARCHAR(16)    NOT NULL,
@@ -14,7 +14,6 @@ CREATE TABLE IF NOT EXISTS partner_cashback_config (
     cashback_type       VARCHAR(16)    NOT NULL,
     has_threshold       BOOLEAN        NOT NULL DEFAULT FALSE,
     threshold_amount    NUMERIC(20, 4) NOT NULL DEFAULT 0,
-    tiers_json          JSONB          NOT NULL,
     effective_month     VARCHAR(7)     NOT NULL,
     expire_month        VARCHAR(7),
     effective_time      TIMESTAMP      NOT NULL,
@@ -38,7 +37,7 @@ CREATE INDEX IF NOT EXISTS idx_pcc_effective_month
     ON partner_cashback_config (partner_id, channel, cashback_type, effective_month)
     WHERE delete_time IS NULL;
 
-COMMENT ON TABLE partner_cashback_config IS '合作伙伴及客户返现分佣生效配置表（多版本，审核通过后写入，阶梯以内嵌JSONB存储）';
+COMMENT ON TABLE partner_cashback_config IS '合作伙伴及客户返现分佣生效配置主表（多版本，审核通过后写入，阶梯区间存于 partner_cashback_config_detail）';
 COMMENT ON COLUMN partner_cashback_config.id IS '主键ID，采用雪花算法生成';
 COMMENT ON COLUMN partner_cashback_config.config_scope IS '配置维度：PARTNER-合作伙伴自身返现配置（不写accountFee），CUSTOMER-合作伙伴名下客户合同返点配置（终审通过同步写入accountFee）';
 COMMENT ON COLUMN partner_cashback_config.partner_id IS '合作伙伴账户ID，对应 account.id';
@@ -48,7 +47,6 @@ COMMENT ON COLUMN partner_cashback_config.channel IS '量子卡渠道编码：IQ
 COMMENT ON COLUMN partner_cashback_config.cashback_type IS '返现类型：NR-量子卡消费返现（按净消费计算），RS-量子卡毛利返现（按净交换费毛利计算，BB渠道禁止配置）';
 COMMENT ON COLUMN partner_cashback_config.has_threshold IS '是否启用返现门槛：true-有门槛（当月基数达到threshold_amount才返，按超额部分计算），false-无门槛（threshold_amount固定为0）';
 COMMENT ON COLUMN partner_cashback_config.threshold_amount IS '返现门槛金额，单位USD，精度4位小数；无门槛时固定为0，有门槛时必须大于0';
-COMMENT ON COLUMN partner_cashback_config.tiers_json IS '阶梯返现比例配置JSONB数组，按minAmount升序连续排列，示例：[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.002},{"minAmount":2000000,"maxAmount":null,"rateValue":0.003}]';
 COMMENT ON COLUMN partner_cashback_config.effective_month IS '本版本生效起始账单月（格式YYYY-MM，闭区间包含），由审批通过后的次账单月决定，用于防止历史已出账月份被新费率误重算';
 COMMENT ON COLUMN partner_cashback_config.expire_month IS '本版本被新版本替换后的截止账单月（格式YYYY-MM，闭区间包含）；为NULL表示尚未被新版本替换（当前最新生效版本）';
 COMMENT ON COLUMN partner_cashback_config.effective_time IS '业务合同有效期开始时间，客户维度同步至 accountFee.startTime';
@@ -61,14 +59,13 @@ COMMENT ON COLUMN partner_cashback_config.create_time IS '记录创建时间';
 COMMENT ON COLUMN partner_cashback_config.update_time IS '记录最后更新时间';
 COMMENT ON COLUMN partner_cashback_config.delete_time IS '逻辑删除时间，NULL表示未删除';
 
--- 2. 返现渠道默认梯度配置表（L1 系统内置兜底标准）
-CREATE TABLE IF NOT EXISTS partner_cashback_default_config (
+-- 1.1 合作伙伴及客户返现配置阶梯详情子表（对齐 partner_gross_margin_config_detail 模式）
+CREATE TABLE IF NOT EXISTS partner_cashback_config_detail (
     id                  BIGINT         PRIMARY KEY,
-    channel             VARCHAR(16)    NOT NULL,
-    cashback_type       VARCHAR(16)    NOT NULL,
-    has_threshold       BOOLEAN        NOT NULL DEFAULT FALSE,
-    threshold_amount    NUMERIC(20, 4) NOT NULL DEFAULT 0,
-    tiers_json          JSONB          NOT NULL,
+    config_id           BIGINT         NOT NULL,
+    ladder_min_amount   NUMERIC(20, 4) NOT NULL,
+    ladder_max_amount   NUMERIC(20, 4),
+    rate_value          NUMERIC(10, 6) NOT NULL,
     remarks             VARCHAR(500),
     version             INTEGER        NOT NULL DEFAULT 1,
     create_time         TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -76,24 +73,23 @@ CREATE TABLE IF NOT EXISTS partner_cashback_default_config (
     delete_time         TIMESTAMP
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uk_pcdc_channel_type
-    ON partner_cashback_default_config (channel, cashback_type)
+CREATE INDEX IF NOT EXISTS idx_pccd_config_id
+    ON partner_cashback_config_detail (config_id, ladder_min_amount)
     WHERE delete_time IS NULL;
 
-COMMENT ON TABLE partner_cashback_default_config IS '返现渠道默认梯度配置表（L1系统内置兜底标准，新建合作伙伴配置时默认回填）';
-COMMENT ON COLUMN partner_cashback_default_config.id IS '主键ID，采用雪花算法生成';
-COMMENT ON COLUMN partner_cashback_default_config.channel IS '量子卡渠道编码：IQ / BZ / BB';
-COMMENT ON COLUMN partner_cashback_default_config.cashback_type IS '返现类型：NR-消费返现，RS-毛利返现（BB渠道无RS记录）';
-COMMENT ON COLUMN partner_cashback_default_config.has_threshold IS '默认是否启用返现门槛：true-有门槛，false-无门槛';
-COMMENT ON COLUMN partner_cashback_default_config.threshold_amount IS '默认返现门槛金额，单位USD，精度4位小数；无门槛时为0';
-COMMENT ON COLUMN partner_cashback_default_config.tiers_json IS '默认阶梯配置JSONB数组，结构同 partner_cashback_config.tiers_json';
-COMMENT ON COLUMN partner_cashback_default_config.remarks IS '备注信息';
-COMMENT ON COLUMN partner_cashback_default_config.version IS '乐观锁版本号';
-COMMENT ON COLUMN partner_cashback_default_config.create_time IS '记录创建时间';
-COMMENT ON COLUMN partner_cashback_default_config.update_time IS '记录最后更新时间';
-COMMENT ON COLUMN partner_cashback_default_config.delete_time IS '逻辑删除时间，NULL表示未删除';
+COMMENT ON TABLE partner_cashback_config_detail IS '合作伙伴及客户返现配置阶梯详情表（关联 partner_cashback_config，按左闭右开区间配置梯度）';
+COMMENT ON COLUMN partner_cashback_config_detail.id IS '主键ID，采用雪花算法生成';
+COMMENT ON COLUMN partner_cashback_config_detail.config_id IS '关联返现配置主表 partner_cashback_config.id';
+COMMENT ON COLUMN partner_cashback_config_detail.ladder_min_amount IS '阶梯最小金额（USD，闭区间包含）';
+COMMENT ON COLUMN partner_cashback_config_detail.ladder_max_amount IS '阶梯最大金额（USD，开区间不包含；NULL表示无上限）';
+COMMENT ON COLUMN partner_cashback_config_detail.rate_value IS '该阶梯对应的返现比例（小数，如0.002表示0.2%、0.70表示70%）';
+COMMENT ON COLUMN partner_cashback_config_detail.remarks IS '备注信息';
+COMMENT ON COLUMN partner_cashback_config_detail.version IS '乐观锁版本号';
+COMMENT ON COLUMN partner_cashback_config_detail.create_time IS '记录创建时间';
+COMMENT ON COLUMN partner_cashback_config_detail.update_time IS '记录最后更新时间';
+COMMENT ON COLUMN partner_cashback_config_detail.delete_time IS '逻辑删除时间，NULL表示未删除';
 
--- 3. 合伙人月度返现分佣渠道汇总快照表
+-- 2. 合伙人月度返现分佣渠道汇总快照表
 CREATE TABLE IF NOT EXISTS partner_cashback_commission_summary (
     id                              BIGINT         PRIMARY KEY,
     settlement_month                DATE           NOT NULL,
@@ -214,12 +210,19 @@ COMMENT ON COLUMN partner_cashback_commission_detail.create_time IS '记录创�
 COMMENT ON COLUMN partner_cashback_commission_detail.update_time IS '记录最后更新时间';
 COMMENT ON COLUMN partner_cashback_commission_detail.delete_time IS '逻辑删除时间，NULL表示未删除';
 
--- 5. 初始化 L1 渠道默认梯度配置数据（IQ / BZ / BB，BB 无 RS）
-INSERT INTO partner_cashback_default_config (id, channel, cashback_type, has_threshold, threshold_amount, tiers_json, remarks)
-VALUES
-    (1001, 'IQ', 'NR', TRUE, 300000, '[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.002},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.003},{"minAmount":5000000,"maxAmount":null,"rateValue":0.005}]'::jsonb, 'IQ渠道默认NR消费返现梯度'),
-    (1002, 'BZ', 'NR', TRUE, 300000, '[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.002},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.003},{"minAmount":5000000,"maxAmount":null,"rateValue":0.005}]'::jsonb, 'BZ渠道默认NR消费返现梯度'),
-    (1003, 'BB', 'NR', TRUE, 300000, '[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.001},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.003},{"minAmount":5000000,"maxAmount":10000000,"rateValue":0.005},{"minAmount":10000000,"maxAmount":null,"rateValue":0.01}]'::jsonb, 'BB渠道默认NR消费返现梯度'),
-    (1004, 'IQ', 'RS', FALSE, 0, '[{"minAmount":0,"maxAmount":2000000,"rateValue":0.70},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.75},{"minAmount":5000000,"maxAmount":25000000,"rateValue":0.80},{"minAmount":25000000,"maxAmount":null,"rateValue":0.85}]'::jsonb, 'IQ渠道默认RS毛利返现梯度'),
-    (1005, 'BZ', 'RS', FALSE, 0, '[{"minAmount":0,"maxAmount":10000000,"rateValue":0.60},{"minAmount":10000000,"maxAmount":25000000,"rateValue":0.70},{"minAmount":25000000,"maxAmount":50000000,"rateValue":0.80},{"minAmount":50000000,"maxAmount":null,"rateValue":0.90}]'::jsonb, 'BZ渠道默认RS毛利返现梯度')
-ON CONFLICT DO NOTHING;
+-- 4. 初始化 L1 渠道默认梯度至既有系统配置表 "systemConfig"（IQ / BZ / BB，BB 无 RS，支持幂等重跑）
+INSERT INTO "systemConfig" ("key", "value", "type", "status", "visibleToUser", "version", "createTime", "updateTime")
+SELECT
+    'partner_cashback_default_config',
+    '[{"channel":"IQ","cashbackType":"NR","hasThreshold":true,"thresholdAmount":300000,"tiers":[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.002},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.003},{"minAmount":5000000,"maxAmount":null,"rateValue":0.005}],"remarks":"IQ渠道默认NR消费返现梯度"},{"channel":"BZ","cashbackType":"NR","hasThreshold":true,"thresholdAmount":300000,"tiers":[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.002},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.003},{"minAmount":5000000,"maxAmount":null,"rateValue":0.005}],"remarks":"BZ渠道默认NR消费返现梯度"},{"channel":"BB","cashbackType":"NR","hasThreshold":true,"thresholdAmount":300000,"tiers":[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.001},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.003},{"minAmount":5000000,"maxAmount":10000000,"rateValue":0.005},{"minAmount":10000000,"maxAmount":null,"rateValue":0.01}],"remarks":"BB渠道默认NR消费返现梯度"},{"channel":"IQ","cashbackType":"RS","hasThreshold":false,"thresholdAmount":0,"tiers":[{"minAmount":0,"maxAmount":2000000,"rateValue":0.70},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.75},{"minAmount":5000000,"maxAmount":25000000,"rateValue":0.80},{"minAmount":25000000,"maxAmount":null,"rateValue":0.85}],"remarks":"IQ渠道默认RS毛利返现梯度"},{"channel":"BZ","cashbackType":"RS","hasThreshold":false,"thresholdAmount":0,"tiers":[{"minAmount":0,"maxAmount":10000000,"rateValue":0.60},{"minAmount":10000000,"maxAmount":25000000,"rateValue":0.70},{"minAmount":25000000,"maxAmount":50000000,"rateValue":0.80},{"minAmount":50000000,"maxAmount":null,"rateValue":0.90}],"remarks":"BZ渠道默认RS毛利返现梯度"}]',
+    'array',
+    'Active',
+    false,
+    1,
+    now(),
+    now()
+WHERE NOT EXISTS (
+    SELECT 1 FROM "systemConfig"
+    WHERE "key" = 'partner_cashback_default_config'
+      AND "deleteTime" IS NULL
+);

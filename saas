@@ -69,3 +69,16 @@ partner_cashback_commission_detail 这两个表为什么 客户名称合伙人�
 interlace-assets-api
 给我输出一份开发记录文档 
 记录改的文件 方法做用 输出到/Users/martinjiang/VsCodeProjects/martin-dev-log/qbit-assets/sprint-21/PD-3200-partner-cashback/需求开发
+
+PartnerCashbackEstimateService
+PartnerCashbackCommissionService
+PartnerCashbackConfigApplyService
+PartnerCashbackConverter
+PartnerCashbackEstimateService
+PartnerCashbackFeign
+PartnerMonthlyCommissionSyncServiceImpl
+代码行内注释不够细
+
+
+COMMENT ON COLUMN partner_monthly_cashback_summary.channel_display_name IS '前端与Excel展示的渠道BIN名称：IQ BIN / BZ BIN / BB BIN';
+COMMENT ON COLUMN partner_monthly_cashback_summary.providers_json IS 'Assets推送的底层Provider名称列表JSON（如["QbitIssuingCardRecharge49387576"]）';

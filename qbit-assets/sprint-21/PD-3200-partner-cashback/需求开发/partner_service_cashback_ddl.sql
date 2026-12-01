@@ -18,8 +18,6 @@ CREATE TABLE IF NOT EXISTS partner_monthly_cashback_summary (
     partner_account_id              VARCHAR(64)     NOT NULL,
     commission_mode                 VARCHAR(32)     NOT NULL,
     channel                         VARCHAR(16)     NOT NULL,
-    channel_display_name            VARCHAR(32)     NOT NULL,
-    providers_json                  TEXT,
     cashback_type                   VARCHAR(16)     NOT NULL,
     config_id                       BIGINT,
     customer_count                  INTEGER         NOT NULL DEFAULT 0,
@@ -55,8 +53,6 @@ COMMENT ON COLUMN partner_monthly_cashback_summary.source_detail_id IS 'Assets�
 COMMENT ON COLUMN partner_monthly_cashback_summary.partner_account_id IS '合伙人账户ID';
 COMMENT ON COLUMN partner_monthly_cashback_summary.commission_mode IS '佣金方式：FlexibleMarkup-弹性加价（独立返现），BasePriceMarkup-底价加价（差额返现）';
 COMMENT ON COLUMN partner_monthly_cashback_summary.channel IS '根据Assets推送的底层providers映射出的渠道编码：IQ / BZ / BB';
-COMMENT ON COLUMN partner_monthly_cashback_summary.channel_display_name IS '前端与Excel展示的渠道BIN名称：IQ BIN / BZ BIN / BB BIN';
-COMMENT ON COLUMN partner_monthly_cashback_summary.providers_json IS 'Assets推送的底层Provider名称列表JSON（如["QbitIssuingCardRecharge49387576"]）';
 COMMENT ON COLUMN partner_monthly_cashback_summary.cashback_type IS '返现类型：NR-量子卡消费返现，RS-量子卡毛利返现';
 COMMENT ON COLUMN partner_monthly_cashback_summary.config_id IS '命中的合作伙伴返现配置ID';
 COMMENT ON COLUMN partner_monthly_cashback_summary.customer_count IS '统计时配置了该返现的已过KYC客户去重数';
@@ -88,8 +84,6 @@ CREATE TABLE IF NOT EXISTS partner_monthly_cashback_detail (
     customer_name                   VARCHAR(255),
     commission_mode                 VARCHAR(32)     NOT NULL,
     channel                         VARCHAR(16)     NOT NULL,
-    channel_display_name            VARCHAR(32)     NOT NULL,
-    providers_json                  TEXT,
     cashback_type                   VARCHAR(16)     NOT NULL,
     purchase_amount                 NUMERIC(36, 18) NOT NULL DEFAULT 0,
     refund_amount                   NUMERIC(36, 18) NOT NULL DEFAULT 0,
@@ -127,8 +121,6 @@ COMMENT ON COLUMN partner_monthly_cashback_detail.customer_account_id IS '推荐
 COMMENT ON COLUMN partner_monthly_cashback_detail.customer_name IS '客户名称快照（由Assets推送带入，跨库展示用）';
 COMMENT ON COLUMN partner_monthly_cashback_detail.commission_mode IS '佣金方式：FlexibleMarkup / BasePriceMarkup';
 COMMENT ON COLUMN partner_monthly_cashback_detail.channel IS '根据底层providers映射出的渠道编码：IQ / BZ / BB';
-COMMENT ON COLUMN partner_monthly_cashback_detail.channel_display_name IS '渠道BIN展示名：IQ BIN / BZ BIN / BB BIN';
-COMMENT ON COLUMN partner_monthly_cashback_detail.providers_json IS 'Assets推送的底层Provider名称列表JSON';
 COMMENT ON COLUMN partner_monthly_cashback_detail.cashback_type IS '返现类型：NR / RS';
 COMMENT ON COLUMN partner_monthly_cashback_detail.purchase_amount IS '客户当月消费总金额（USD）';
 COMMENT ON COLUMN partner_monthly_cashback_detail.refund_amount IS '客户当月退款总金额（USD）';
