@@ -34,3 +34,38 @@ decline fee monthly 按照原来api客户月结计费逻辑算费。
    - 明确与 `PD-3266`（写入截断）和 `PD-3580`（无原始订单月结费清算落库）的三方职责边界。
 
 下一步如果你想先切回 `PD-3783` 补齐 `QuantumCardActiveCardBillServiceImpl` 活跃卡费新费率优先查询，或者直接开始 `PD-3580`，告诉我一声即可。
+
+
+
+OK 现在我只要负责 
+1.合伙人返现费率配置 
+2.返现返佣计算
+3，
+
+1.合伙人本身的基于返现的配置不在cash_back生成
+2.其实这个需求不存在什么低价加价弹性加价
+Referral Partner / Sales Agent 弹性加价	
+客户一个fee 配置 
+合伙人一个费率配置。  独立返现（按客户逐笔全额计入）	
+White Label	底价加价	
+客户一个fee 配置 
+合伙人一个费率配置  
+差额返现（全部客户按月汇总后相减）	
+他们都有自己的返现费率
+
+
+补充 
+1.合伙人端返现费率回显也是我
+2.表结构
+2.1 返现配置梯度子表：partner_cashback_config_detail 我觉得这个不需要
+2.2 ,
+    
+
+partner_cashback_commission_summary
+partner_cashback_commission_detail 这两个表为什么 客户名称合伙人名称也要存
+我觉得没有必要吧
+
+
+interlace-assets-api
+给我输出一份开发记录文档 
+记录改的文件 方法做用 输出到/Users/martinjiang/VsCodeProjects/martin-dev-log/qbit-assets/sprint-21/PD-3200-partner-cashback/需求开发
