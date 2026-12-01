@@ -447,9 +447,9 @@ revenue_base AS (
 global_account_channel_cost AS (
   SELECT
     source_month AS settlement_month,
-    COALESCE(aar.root_id, c.account_id) AS root_account_id,
+    COALESCE(aar.root_id::varchar, c.account_id::varchar) AS root_account_id,
     'group_account' AS product,
-    c.provider,
+    NULL::varchar AS provider,
     SUM(COALESCE(c.cost_amount, 0))::numeric(20,4) AS cogs
   FROM "dwm"."dwm_finance_channel_cost_p" c
   LEFT JOIN account_root_relation aar
@@ -458,15 +458,17 @@ global_account_channel_cost AS (
     AND c.source_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
     AND c.product_line = 'GLOBAL_ACCOUNT'
     AND c.provider IN ('BZ', 'CL')
-  GROUP BY c.source_month, COALESCE(aar.root_id, c.account_id), c.provider
+  GROUP BY
+    c.source_month,
+    COALESCE(aar.root_id::varchar, c.account_id::varchar)
 ),
 -- v2: 结汇成本 SETTLEMENT_COST（从 dwm_finance_channel_cost_p 读取分摊后的成本）
 global_account_settlement_cost AS (
   SELECT
     source_month AS settlement_month,
-    COALESCE(aar.root_id, c.account_id) AS root_account_id,
+    COALESCE(aar.root_id::varchar, c.account_id::varchar) AS root_account_id,
     'group_account' AS product,
-    c.provider,
+    NULL::varchar AS provider,
     SUM(COALESCE(c.cost_amount, 0))::numeric(20,4) AS cogs
   FROM "dwm"."dwm_finance_channel_cost_p" c
   LEFT JOIN account_root_relation aar
@@ -475,7 +477,9 @@ global_account_settlement_cost AS (
     AND c.source_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
     AND c.product_line = 'GLOBAL_ACCOUNT'
     AND c.cost_type = 'SETTLEMENT_COST'
-  GROUP BY c.source_month, COALESCE(aar.root_id, c.account_id), c.provider
+  GROUP BY
+    c.source_month,
+    COALESCE(aar.root_id::varchar, c.account_id::varchar)
 ),
 qbit_card_bb_month_net_amount AS (
   SELECT
@@ -638,9 +642,9 @@ qbit_card_physical_gp AS (
 global_account_offline_fee_cost AS (
   SELECT
     date_trunc('month', ptr.submit_time)::date AS settlement_month,
-    COALESCE(aar.root_id, ptr.account_id) AS root_account_id,
+    COALESCE(aar.root_id::varchar, ptr.account_id::varchar) AS root_account_id,
     'group_account' AS product,
-    'OFFLINE' AS provider,
+    NULL::varchar AS provider,
     SUM(
       COALESCE(
         NULLIF(
@@ -669,7 +673,9 @@ global_account_offline_fee_cost AS (
       0
     ) > 0
     AND date_trunc('month', ptr.submit_time)::date >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
-  GROUP BY date_trunc('month', ptr.submit_time)::date, COALESCE(aar.root_id, ptr.account_id)
+  GROUP BY
+    date_trunc('month', ptr.submit_time)::date,
+    COALESCE(aar.root_id::varchar, ptr.account_id::varchar)
 ),
 -- v2: bi_month_tag 中的线下退款（含 account_id，按 product_line 区分归属）
 offline_refund_cost AS (
