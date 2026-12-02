@@ -4,7 +4,8 @@
 -- ============================================================================
 
 -- 1. 合作伙伴及客户返现分佣生效配置主表（多版本，阶梯详情存于 partner_cashback_config_detail）
-CREATE TABLE IF NOT EXISTS partner_cashback_config (
+DROP TABLE IF EXISTS partner_cashback_config;
+CREATE TABLE partner_cashback_config (
     id                  BIGINT         PRIMARY KEY,
     config_scope        VARCHAR(16)    NOT NULL,
     partner_id          VARCHAR(64)    NOT NULL,
@@ -60,7 +61,8 @@ COMMENT ON COLUMN partner_cashback_config.update_time IS '记录最后更新时�
 COMMENT ON COLUMN partner_cashback_config.delete_time IS '逻辑删除时间，NULL表示未删除';
 
 -- 1.1 合作伙伴及客户返现配置阶梯详情子表（对齐 partner_gross_margin_config_detail 模式）
-CREATE TABLE IF NOT EXISTS partner_cashback_config_detail (
+DROP TABLE IF EXISTS partner_cashback_config_detail;
+CREATE TABLE partner_cashback_config_detail (
     id                  BIGINT         PRIMARY KEY,
     config_id           BIGINT         NOT NULL,
     ladder_min_amount   NUMERIC(20, 4) NOT NULL,
@@ -90,7 +92,8 @@ COMMENT ON COLUMN partner_cashback_config_detail.update_time IS '记录最后更
 COMMENT ON COLUMN partner_cashback_config_detail.delete_time IS '逻辑删除时间，NULL表示未删除';
 
 -- 2. 合伙人月度返现分佣渠道汇总快照表
-CREATE TABLE IF NOT EXISTS partner_cashback_commission_summary (
+DROP TABLE IF EXISTS partner_cashback_commission_summary;
+CREATE TABLE partner_cashback_commission_summary (
     id                              BIGINT         PRIMARY KEY,
     settlement_month                DATE           NOT NULL,
     partner_id                      VARCHAR(64)    NOT NULL,
@@ -147,8 +150,9 @@ COMMENT ON COLUMN partner_cashback_commission_summary.create_time IS '记录创�
 COMMENT ON COLUMN partner_cashback_commission_summary.update_time IS '记录最后更新时间';
 COMMENT ON COLUMN partner_cashback_commission_summary.delete_time IS '逻辑删除时间，NULL表示未删除';
 
--- 4. 合伙人月度返现分佣客户贡献明细快照表
-CREATE TABLE IF NOT EXISTS partner_cashback_commission_detail (
+-- 3. 合伙人月度返现分佣客户贡献明细快照表
+DROP TABLE IF EXISTS partner_cashback_commission_detail;
+CREATE TABLE partner_cashback_commission_detail (
     id                              BIGINT         PRIMARY KEY,
     summary_id                      BIGINT         NOT NULL,
     settlement_month                DATE           NOT NULL,
@@ -210,9 +214,12 @@ COMMENT ON COLUMN partner_cashback_commission_detail.create_time IS '记录创�
 COMMENT ON COLUMN partner_cashback_commission_detail.update_time IS '记录最后更新时间';
 COMMENT ON COLUMN partner_cashback_commission_detail.delete_time IS '逻辑删除时间，NULL表示未删除';
 
--- 4. 初始化 L1 渠道默认梯度至既有系统配置表 "systemConfig"（IQ / BZ / BB，BB 无 RS，支持幂等重跑）
+-- 4. 初始化 L1 渠道默认梯度至既有系统配置表 "systemConfig"（IQ / BZ / BB，BB 无 RS，先删后插）
+DELETE FROM "systemConfig"
+WHERE "key" = 'partner_cashback_default_config';
+
 INSERT INTO "systemConfig" ("key", "value", "type", "status", "visibleToUser", "version", "createTime", "updateTime")
-SELECT
+VALUES (
     'partner_cashback_default_config',
     '[{"channel":"IQ","cashbackType":"NR","hasThreshold":true,"thresholdAmount":300000,"tiers":[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.002},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.003},{"minAmount":5000000,"maxAmount":null,"rateValue":0.005}],"remarks":"IQ渠道默认NR消费返现梯度"},{"channel":"BZ","cashbackType":"NR","hasThreshold":true,"thresholdAmount":300000,"tiers":[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.002},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.003},{"minAmount":5000000,"maxAmount":null,"rateValue":0.005}],"remarks":"BZ渠道默认NR消费返现梯度"},{"channel":"BB","cashbackType":"NR","hasThreshold":true,"thresholdAmount":300000,"tiers":[{"minAmount":300000,"maxAmount":2000000,"rateValue":0.001},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.003},{"minAmount":5000000,"maxAmount":10000000,"rateValue":0.005},{"minAmount":10000000,"maxAmount":null,"rateValue":0.01}],"remarks":"BB渠道默认NR消费返现梯度"},{"channel":"IQ","cashbackType":"RS","hasThreshold":false,"thresholdAmount":0,"tiers":[{"minAmount":0,"maxAmount":2000000,"rateValue":0.70},{"minAmount":2000000,"maxAmount":5000000,"rateValue":0.75},{"minAmount":5000000,"maxAmount":25000000,"rateValue":0.80},{"minAmount":25000000,"maxAmount":null,"rateValue":0.85}],"remarks":"IQ渠道默认RS毛利返现梯度"},{"channel":"BZ","cashbackType":"RS","hasThreshold":false,"thresholdAmount":0,"tiers":[{"minAmount":0,"maxAmount":10000000,"rateValue":0.60},{"minAmount":10000000,"maxAmount":25000000,"rateValue":0.70},{"minAmount":25000000,"maxAmount":50000000,"rateValue":0.80},{"minAmount":50000000,"maxAmount":null,"rateValue":0.90}],"remarks":"BZ渠道默认RS毛利返现梯度"}]',
     'array',
@@ -221,8 +228,4 @@ SELECT
     1,
     now(),
     now()
-WHERE NOT EXISTS (
-    SELECT 1 FROM "systemConfig"
-    WHERE "key" = 'partner_cashback_default_config'
-      AND "deleteTime" IS NULL
 );

@@ -3,14 +3,17 @@
 -- 规范：无物理外键、逻辑删除 delete_time IS NULL、完整中文 COMMENT、金额 NUMERIC
 -- ============================================================================
 
--- 1. 月度佣金主表新增返现分佣金额列
+-- 1. 月度佣金主表新增返现分佣金额列（已有主表，先删列再加列）
 ALTER TABLE partner_monthly_commission
-    ADD COLUMN IF NOT EXISTS cashback_commission NUMERIC(36, 18) NOT NULL DEFAULT 0;
+    DROP COLUMN IF EXISTS cashback_commission;
+ALTER TABLE partner_monthly_commission
+    ADD COLUMN cashback_commission NUMERIC(36, 18) NOT NULL DEFAULT 0;
 
 COMMENT ON COLUMN partner_monthly_commission.cashback_commission IS '当月返现分佣实返总额（USD，底价加价已做 max(0, ΣD) 封底）';
 
 -- 2. 合伙人月度返现分佣渠道汇总表（接收 Assets 推送，支撑客户端按月汇总与汇总构成页）
-CREATE TABLE IF NOT EXISTS partner_monthly_cashback_summary (
+DROP TABLE IF EXISTS partner_monthly_cashback_summary;
+CREATE TABLE partner_monthly_cashback_summary (
     id                              BIGSERIAL       PRIMARY KEY,
     monthly_commission_id           BIGINT          NOT NULL,
     settlement_month                DATE            NOT NULL,
@@ -73,7 +76,8 @@ COMMENT ON COLUMN partner_monthly_cashback_summary.update_time IS '更新时间'
 COMMENT ON COLUMN partner_monthly_cashback_summary.delete_time IS '逻辑删除时间，NULL表示未删除';
 
 -- 3. 合伙人月度返现分佣客户贡献明细表（支撑客户端客户返现页签与Excel返现明细Sheet）
-CREATE TABLE IF NOT EXISTS partner_monthly_cashback_detail (
+DROP TABLE IF EXISTS partner_monthly_cashback_detail;
+CREATE TABLE partner_monthly_cashback_detail (
     id                              BIGSERIAL       PRIMARY KEY,
     monthly_commission_id           BIGINT          NOT NULL,
     cashback_summary_id             BIGINT          NOT NULL,
