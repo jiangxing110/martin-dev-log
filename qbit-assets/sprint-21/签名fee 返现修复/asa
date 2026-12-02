@@ -1,0 +1,33 @@
+SELECT
+    act.id,
+    act.account_id,
+    (fee->>'count')::numeric AS count,
+    (fee->>'amount')::numeric AS amount,
+    (fee->>'count')::numeric * 0.04 AS calculated_amount
+FROM public.api_client_transaction act
+CROSS JOIN LATERAL jsonb_array_elements(
+    COALESCE(act.fees::jsonb, '[]'::jsonb)
+) AS fee
+WHERE fee->>'type' = 'schemeSignatureFee'
+  AND (fee->>'amount')::numeric = 0
+  AND act.account_id IN (
+      SELECT af2."accountId"
+      FROM public."accountFee" af2
+      WHERE af2."deleteTime" IS NULL
+        AND af2."feeType" = 'QuantumCardBZRSProfitCashBack'
+  )
+LIMIT 100;
+
+
+SELECT *
+FROM public.cash_back_bonuses cbb WHERE delete_time is null
+and project ='QuantumCardBZRSProfitCashBack'
+LIMIT 100;
+
+
+SELECT *
+FROM public."accountFee" af  
+WHERE 1=1
+--"accountId" in ('9a6e4d51-d5cf-471f-8c13-9922c1213638','00000000-0000-0000-0000-000000000000')
+and "deleteTime" is null and "feeType" in ('SchemeSignatureFee_Caas','SchemeSignatureFee')
+LIMIT 100;
