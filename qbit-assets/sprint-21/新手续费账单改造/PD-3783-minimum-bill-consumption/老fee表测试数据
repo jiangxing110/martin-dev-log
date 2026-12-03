@@ -1,0 +1,143 @@
+SELECT DISTINCT ON (elem->>'type')
+    elem->>'type' AS fee_type,
+    act.*
+FROM "public"."api_client_transaction" act,
+     LATERAL jsonb_array_elements(act.fees::jsonb) AS elem
+WHERE act.delete_time IS NULL
+  AND act.fees IS NOT NULL
+  AND act.fees::text <> ''
+  AND elem->>'type' IN (
+      'settlementFee',
+      'crossBorderFee',
+      'authFee',
+      'cardCreationFee',
+      'verificationFee',
+      'fxFee',
+      'declineFee',
+      'atmWithdrawalFee',
+      'cardProductionFee',
+      'applePayAuthFee',
+      'postageFee',
+      'refundFee',
+      'reversalFee',
+      'refundClientFee'
+  )
+  and status='Closed'
+ORDER BY
+    elem->>'type',
+    (COALESCE(NULLIF(elem->>'amount', '')::numeric, 0) > 0) DESC,
+    act.complete_time DESC,
+    act.id DESC;
+
+-- PD-3783 老费率表 api_client_transaction 测试数据
+-- 3 个账户 × 2026-11 每天 30 天 × 14 种 fee_type = 1260 行。
+-- 每行沿用对应样例的 transaction_id、provider、create_time、update_time、version；
+-- 仅重新生成 id、替换 account_id / remarks / fees，并将 complete_time 设为 2026-11 每天 12:00（上海时间）。
+-- fees JSON 每行只保留对应的一个 fee_type，amount 统一设为 "1"（每账户每种费用整月汇总 = 30）。
+-- ID 使用当前表 MAX(id) + 行号，避免依赖数据库中未确认存在的 snowflake 函数。
+
+-- 0. 先清理上次插入的测试数据
+DELETE FROM public.api_client_transaction
+WHERE remarks = '新费率低效计算test'
+  AND account_id IN (
+      '154e83ed-f280-4781-bea8-97a863fc9c7f'::uuid,
+      'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'::uuid,
+      'fc3827ec-58e9-4f42-a661-a3aa658c3e61'::uuid
+  );
+
+WITH target_accounts(account_id) AS (
+    VALUES
+        ('154e83ed-f280-4781-bea8-97a863fc9c7f'::uuid),
+        ('da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'::uuid),
+        ('fc3827ec-58e9-4f42-a661-a3aa658c3e61'::uuid)
+),
+target_days(complete_time) AS (
+    SELECT generate_series(
+        '2026-11-01 12:00:00+08'::timestamptz,
+        '2026-11-30 12:00:00+08'::timestamptz,
+        interval '1 day'
+    )
+),
+fee_templates(fee_type, transaction_id, provider, source_create_time, source_update_time, source_version, fee_amount) AS (
+    VALUES
+        ('applePayAuthFee',   '1e6729bb-484f-48be-b379-79a73cc35bc5'::uuid, 'QbitIssuingCardRecharge49387519', '2026-11-11T18:23:27.426+08:00'::timestamptz, '2026-11-11T18:55:36.77929+08:00'::timestamptz, 6, 0.02::numeric),
+        ('atmWithdrawalFee',  '1e6729bb-484f-48be-b379-79a73cc35bc5'::uuid, 'QbitIssuingCardRecharge49387519', '2026-11-11T18:23:27.426+08:00'::timestamptz, '2026-11-11T18:55:36.77929+08:00'::timestamptz, 6, 2.00::numeric),
+        ('authFee',           '4e53870d-3792-4dbd-99fd-6cd4b8990254'::uuid, 'BlueBancCard',                    '2026-11-25T06:00:03.34+08:00'::timestamptz,    '2026-11-25T06:00:05.166025+08:00'::timestamptz, 2, 0.15::numeric),
+        ('cardCreationFee',   'f9a8d685-febe-4609-aa4e-6522cf900405'::uuid, 'I2cCardRecharge45492416',         '2026-11-11T06:00:02.764+08:00'::timestamptz, '2026-11-11T18:34:20.814285+08:00'::timestamptz, 4, 1.00::numeric),
+        ('cardProductionFee', '6a92b98e-c720-4c74-abf9-047ec09aa0f2'::uuid, 'I2cCardRecharge45492416',         '2026-11-11T06:00:03.623+08:00'::timestamptz, '2026-11-11T18:34:22.550923+08:00'::timestamptz, 4, 100.00::numeric),
+        ('crossBorderFee',    '1e6729bb-484f-48be-b379-79a73cc35bc5'::uuid, 'QbitIssuingCardRecharge49387519', '2026-11-11T18:23:27.426+08:00'::timestamptz, '2026-11-11T18:55:36.77929+08:00'::timestamptz, 6, 0.14::numeric),
+        ('declineFee',        'd4a53c92-3386-4677-a589-c852a3f59d53'::uuid, 'I2cCardRecharge45492416',         '2026-11-07T06:00:10.122+08:00'::timestamptz, '2026-11-07T06:00:11.118722+08:00'::timestamptz, 2, 0.00::numeric),
+        ('fxFee',             'ae1accca-ea9f-4344-be72-56beed2d1ecb'::uuid, 'BlueBancCard',                    '2026-03-18T13:38:36.305+08:00'::timestamptz, '2026-11-10T14:12:42.230792+08:00'::timestamptz, 6, 0.09::numeric),
+        ('postageFee',        'c7cb64ff-2d65-4124-b7b4-5ac26361342a'::uuid, 'I2cCardRecharge45492416',         '2026-11-11T06:00:04.64+08:00'::timestamptz,  '2026-11-11T18:34:24.401759+08:00'::timestamptz, 4, 74.75::numeric),
+        ('refundClientFee',   'acbccb34-69f8-4322-892f-7a2d7c52657b'::uuid, 'BlueBancCardRecharge',             '2026-08-15T06:00:05.712+08:00'::timestamptz, '2026-11-10T14:12:52.036467+08:00'::timestamptz, 7, 0.00::numeric),
+        ('refundFee',         'ec496b6c-d751-4e62-8c69-36efda682952'::uuid, 'BlueBancCardRecharge',             '2026-10-16T06:00:32.374+08:00'::timestamptz, '2026-11-04T13:53:12.822685+08:00'::timestamptz, 4, 0.07::numeric),
+        ('reversalFee',       '8f3e9599-aee7-45e2-95ea-da59726bbe9d'::uuid, 'BlueBancCardRecharge',             '2026-11-11T18:23:27.55+08:00'::timestamptz,  '2026-11-11T18:35:38.690362+08:00'::timestamptz, 6, 1.00::numeric),
+        ('settlementFee',     'a6994919-8946-48da-b781-6dfb805bc0d1'::uuid, 'BlueBancCard',                    '2026-11-26T06:00:05.807+08:00'::timestamptz, '2026-11-26T06:00:09.475193+08:00'::timestamptz, 2, 0.20::numeric),
+        ('verificationFee',   'a2e93a4c-3835-491a-91d5-305fd1833895'::uuid, 'BlueBancCard',                    '2026-11-25T06:00:03.341+08:00'::timestamptz, '2026-11-25T06:00:05.345432+08:00'::timestamptz, 2, 5.00::numeric)
+),
+rows_to_insert AS (
+    SELECT
+        ta.account_id,
+        td.complete_time,
+        ft.*,
+        row_number() OVER (ORDER BY ta.account_id, td.complete_time, ft.fee_type) AS row_no
+    FROM target_accounts ta
+    CROSS JOIN target_days td
+    CROSS JOIN fee_templates ft
+),
+id_base AS (
+    SELECT COALESCE(MAX(id), 0) AS max_id
+    FROM public.api_client_transaction
+)
+INSERT INTO public.api_client_transaction (
+    id, create_time, update_time, delete_time, version, remarks,
+    account_id, transaction_id, fees, business_module,
+    complete_time, provider, status
+)
+SELECT
+    id_base.max_id + rows_to_insert.row_no,
+    rows_to_insert.source_create_time,
+    rows_to_insert.source_update_time,
+    NULL,
+    rows_to_insert.source_version,
+    '新费率低效计算test',
+    rows_to_insert.account_id,
+    rows_to_insert.transaction_id,
+    jsonb_build_array(jsonb_build_object(
+        'type', rows_to_insert.fee_type,
+        'amount', '1',
+        'currency', 'USD'
+    )),
+    'quantum',
+    rows_to_insert.complete_time,
+    rows_to_insert.provider,
+    'Closed'
+FROM rows_to_insert
+CROSS JOIN id_base;
+
+-- 插入后校验：预期每个账户 420 行、14 种 fee_type；总计 1260 行。
+SELECT
+    act.account_id,
+    COUNT(*) AS total_rows,
+    COUNT(DISTINCT elem->>'type') AS fee_type_count,
+    MIN(act.complete_time) AS min_complete_time,
+    MAX(act.complete_time) AS max_complete_time
+FROM public.api_client_transaction act
+CROSS JOIN LATERAL jsonb_array_elements(act.fees::jsonb) AS elem
+WHERE act.remarks = '新费率低效计算test'
+  AND act.account_id IN (
+      '154e83ed-f280-4781-bea8-97a863fc9c7f'::uuid,
+      'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'::uuid,
+      'fc3827ec-58e9-4f42-a661-a3aa658c3e61'::uuid
+  )
+GROUP BY act.account_id
+ORDER BY act.account_id;
+
+-- 如需清理本批数据，取消注释后执行：
+-- DELETE FROM public.api_client_transaction
+-- WHERE remarks = '新费率低效计算test'
+--   AND account_id IN (
+--       '154e83ed-f280-4781-bea8-97a863fc9c7f'::uuid,
+--       'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'::uuid,
+--       'fc3827ec-58e9-4f42-a661-a3aa658c3e61'::uuid
+--   );

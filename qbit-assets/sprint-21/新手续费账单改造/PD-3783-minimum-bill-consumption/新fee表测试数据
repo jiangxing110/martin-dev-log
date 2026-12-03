@@ -1,0 +1,231 @@
+
+1.月结低效改造交易原始表关联关系 account_fee_transaction.transaction_id
+-- AccountDeposit
+SELECT *FROM "qbitCardWalletTransaction" tr  WHERE "transactionId" ='eadc5043-242b-40c0-ad0c-d9f91864f9ce'
+-- QuantumCardMakeCardFee,QuantumCardMetalMakeCardFee,QuantumCardCeramicMakeCardFee
+SELECT * FROM "qbitCardWalletTransaction" qcwt WHERE "transactionId" in ('bf9610b4-6bfa-401a-b27f-766ac71f8d7a','06c87055-a250-4c2d-b03e-111f8eeabdf3','d9075a8e-c921-444c-92bc-905502339311')
+-- QuantumCardOpenFee
+SELECT * FROM "qbitCardWalletTransaction" qct WHERE "transactionId" in ('c1eacbc4-7c9a-47ce-951a-5291e83c8d3a')
+-- QuantumCardShoppingFee
+SELECT * FROM "qbitCardWalletTransaction" qcwt WHERE "transactionId" ='b0efac9f-0452-48c5-a2aa-69f37e0aa662'
+-- QuantumCardATMFee,QuantumCardApplePayFee,
+SELECT * FROM qbit_card_transaction qct WHERE "transactionId" ='4d1c8724-2eed-452f-9609-2afa666a17d8'
+-- QuantumCardAuthorizationFee,QuantumCardCrossBorderBaseFee,QuantumCardCrossBorderFee,QuantumCardSettlementFee,QuantumCardVerificationFee 
+-- QuantumCardFxFee,QuantumCardFxPassThroughFee,QuantumCardRefundCustomerRefundFee,QuantumCardRefundFee,QuantumCardReversalFee, 
+SELECT * FROM qbit_card_transaction qct WHERE "transactionId" IN ( '0d9914bd-6a8f-4d4d-8c49-237121fda442', '55978dae-03fa-4363-9cc0-ab045bc5b896','78058e62-1078-4631-8cb2-67de10959097', 'aa046ab3-2609-456d-a3cb-f8de31e1cfa6',  'aba9c6bf-a273-4b92-a514-3b6e57829fd6','9035764c-f72c-47ea-a174-0f2145414651')
+
+-- 手续费查询
+SELECT DISTINCT ON (act.fee_name)
+    act.*
+FROM public.account_fee_transaction act
+WHERE act.fee_name IN (
+    'AccountDeposit',
+    'QuantumCardATMFee',
+    'QuantumCardApplePayFee',
+    'QuantumCardAuthorizationFee',
+    'QuantumCardCeramicMakeCardFee',
+    'QuantumCardCrossBorderBaseFee',
+    'QuantumCardCrossBorderFee',
+    'QuantumCardFxFee',
+    'QuantumCardFxPassThroughFee',
+    'QuantumCardMakeCardFee',   
+    'QuantumCardMetalMakeCardFee',    
+    'QuantumCardOpenFee',    
+    'QuantumCardRefundCustomerRefundFee',    
+    'QuantumCardRefundFee',
+    'QuantumCardReversalFee',
+    'QuantumCardSettlementFee',    
+    'QuantumCardShoppingFee',    
+    'QuantumCardVerificationFee'
+)
+AND act.delete_time IS NULL
+ORDER BY
+    act.fee_name,
+    act.create_time DESC,
+    act.id DESC;
+
+我们想要根据下面的交易mock 一批数据
+INSERT INTO table_name ("id", "remarks", "create_time", "update_time", "delete_time", "version", "account_id", "business_id", "transaction_id", "source_id", "fee_id", "fee_name", "deduction_node", "rate_type", "transaction_country", "direction", "amount", "rate", "collection_rate", "fee", "collection_fee", "status", "is_settled", "is_commission") VALUES
+(2128368544140345345, '', '2026-12-03T13:59:38.253671+08:00', '2026-12-03T13:59:52.689411+08:00', NULL, 2, '19bd195f-45c2-44e7-b274-bd0fe96161ef', 'f3a70161-edc1-4fd8-96ca-f44486c277ff', 'eadc5043-242b-40c0-ad0c-d9f91864f9ce', 'f3a70161-edc1-4fd8-96ca-f44486c277ff', '2128339543321591809', 'AccountDeposit', 'realtime', 'percentage', 'all', 'debit', 100000.000000000000, 0.000000000000, 0.000000000000, 0.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2128434617489362946, '', '2026-12-03T18:22:11.661522+08:00', '2026-12-03T18:22:11.661522+08:00', NULL, 2, '19bd195f-45c2-44e7-b274-bd0fe96161ef', '546f7ddd-849a-4984-8c99-4d3b69a07769', '4d1c8724-2eed-452f-9609-2afa666a17d8', 'c4095f09-a3fe-4e7e-9e2b-cd4432be6ddf-Consumption', '2128402646491029506', 'QuantumCardATMFee', 'realtime', 'percentage', 'all', 'debit', 50.000000000000, 0.020000000000, 0.000000000000, 0.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2128434617799741442, '', '2026-12-03T18:22:11.661522+08:00', '2026-12-03T18:22:11.661522+08:00', NULL, 2, '19bd195f-45c2-44e7-b274-bd0fe96161ef', '546f7ddd-849a-4984-8c99-4d3b69a07769', '4d1c8724-2eed-452f-9609-2afa666a17d8', 'c4095f09-a3fe-4e7e-9e2b-cd4432be6ddf-Consumption', '2128419543781515266', 'QuantumCardApplePayFee', 'monthly', 'percentage', 'all', 'debit', 50.000000000000, 0.080000000000, 0.000000000000, 4.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2128436944166260737, '', '2026-12-03T18:31:26.578314+08:00', '2026-12-03T18:31:26.390146+08:00', NULL, 2, '19bd195f-45c2-44e7-b274-bd0fe96161ef', '1d7edf4f-8469-490d-8cc2-e8381d36763c', '0d9914bd-6a8f-4d4d-8c49-237121fda442', 'd6eb4687-8802-4d57-a7ac-318451bae60e_Fee_Consumption', '2128340339467599874', 'QuantumCardAuthorizationFee', 'realtime', 'fixed', 'international', 'debit', 10.000000000000, 0.150000000000, 0.000000000000, 0.150000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2086304325358440450, '', '2026-08-09T12:11:27.467825+08:00', '2026-08-09T12:11:29.745704+08:00', NULL, 2, 'aceec2a9-1fb5-479a-ad0b-2f33994574af', 'c080d093-540a-424a-a3a4-97b824615d50', 'd9075a8e-c921-444c-92bc-905502339311', 'd9075a8e-c921-444c-92bc-905502339311', '2084982072188362754', 'QuantumCardCeramicMakeCardFee', 'realtime', 'fixed', 'all', 'debit', 0.000000000000, 110.000000000000, 0.010000000000, 110.000000000000, 0.010000000000, 'Closed', FALSE, FALSE),
+(2128437013166735361, NULL, '2026-12-03T18:31:43.044+08:00', '2026-12-03T18:31:42.68473+08:00', NULL, 2, '19bd195f-45c2-44e7-b274-bd0fe96161ef', '1d7edf4f-8469-490d-8cc2-e8381d36763c', '55978dae-03fa-4363-9cc0-ab045bc5b896', '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409912187330561', 'QuantumCardCrossBorderBaseFee', 'monthly', 'percentage', 'all', 'debit', 10.000000000000, 0.010000000000, 0.000000000000, 0.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2128437012806025218, NULL, '2026-12-03T18:31:42.958+08:00', '2026-12-03T18:31:42.68473+08:00', NULL, 2, '19bd195f-45c2-44e7-b274-bd0fe96161ef', '1d7edf4f-8469-490d-8cc2-e8381d36763c', '55978dae-03fa-4363-9cc0-ab045bc5b896', '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409912753561602', 'QuantumCardCrossBorderFee', 'monthly', 'percentage', 'all', 'debit', 10.000000000000, 0.070000000000, 0.000000000000, 2.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2128437014718627841, NULL, '2026-12-03T18:31:43.413+08:00', '2026-12-03T18:31:42.68473+08:00', NULL, 2, '19bd195f-45c2-44e7-b274-bd0fe96161ef', '1d7edf4f-8469-490d-8cc2-e8381d36763c', '55978dae-03fa-4363-9cc0-ab045bc5b896', '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409913277849602', 'QuantumCardFxFee', 'monthly', 'percentage', 'all', 'debit', 10.000000000000, 0.070000000000, 0.000000000000, 2.000000000000, 0.000000000000, 'Fail', FALSE, FALSE),
+(2128437015087726593, NULL, '2026-12-03T18:31:43.502+08:00', '2026-12-03T18:31:42.68473+08:00', NULL, 2, '19bd195f-45c2-44e7-b274-bd0fe96161ef', '1d7edf4f-8469-490d-8cc2-e8381d36763c', '55978dae-03fa-4363-9cc0-ab045bc5b896', '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409913848274945', 'QuantumCardFxPassThroughFee', 'monthly', 'percentage', 'all', 'debit', 10.000000000000, 0.010000000000, 0.000000000000, 0.000000000000, 0.000000000000, 'Fail', FALSE, FALSE),
+(2123699207399845890, '', '2026-11-20T16:45:22.110892+08:00', '2026-11-20T16:45:25.387063+08:00', NULL, 2, 'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f', 'fcafd215-8430-440b-925b-14417dcff35d', 'bf9610b4-6bfa-401a-b27f-766ac71f8d7a', 'bf9610b4-6bfa-401a-b27f-766ac71f8d7a', '2123698882890739713', 'QuantumCardMakeCardFee', 'realtime', 'fixed', 'all', 'debit', 0.000000000000, 11.000000000000, 1.000000000000, 11.000000000000, 1.000000000000, 'Closed', FALSE, FALSE),
+(2086304730435932161, '', '2026-08-09T12:13:04.04632+08:00', '2026-08-09T12:13:05.972639+08:00', NULL, 2, 'aceec2a9-1fb5-479a-ad0b-2f33994574af', 'b6c439be-3d4c-4dfd-bb6b-9adf02afe9cb', '06c87055-a250-4c2d-b03e-111f8eeabdf3', '06c87055-a250-4c2d-b03e-111f8eeabdf3', '2084982073979330562', 'QuantumCardMetalMakeCardFee', 'realtime', 'fixed', 'all', 'debit', 0.000000000000, 50.000000000000, 0.010000000000, 50.000000000000, 0.010000000000, 'Fail', FALSE, FALSE),
+(2128404048389124098, '', '2026-12-03T16:20:43.628+08:00', '2026-12-03T16:20:43.628+08:00', NULL, 1, '19bd195f-45c2-44e7-b274-bd0fe96161ef', '546f7ddd-849a-4984-8c99-4d3b69a07769', 'c1eacbc4-7c9a-47ce-951a-5291e83c8d3a', 'c1eacbc4-7c9a-47ce-951a-5291e83c8d3a', '2128402640954548225', 'QuantumCardOpenFee', 'realtime', 'fixed', 'all', 'debit', 0.000000000000, 0.000000000000, 0.000000000000, 0.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2084607938753302530, '', '2026-08-04T19:50:37.398+08:00', '2026-08-04T19:50:37.398+08:00', NULL, 1, 'aceec2a9-1fb5-479a-ad0b-2f33994574af', '437b8278-3dc1-4648-9491-b6e431298ee0', '78058e62-1078-4631-8cb2-67de10959097', '1a7d4e9c-f42d-4983-8e0b-64ba2889846d', '2083130586294652930', 'QuantumCardRefundCustomerRefundFee', 'realtime', 'fixed', 'all', 'debit', 8.000000000000, 0.000000000000, 0.000000000000, 0.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2125553940203118594, '', '2026-11-25T19:35:24.884+08:00', '2026-11-25T19:35:24.884+08:00', NULL, 1, 'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f', '3155751a-bf14-490f-89ba-787d820e85da', 'aa046ab3-2609-456d-a3cb-f8de31e1cfa6', '03c67415-fa8e-46e7-8cd9-1de63883552c', '2123378936868503570', 'QuantumCardRefundFee', 'realtime', 'percentage', 'all', 'debit', 2000.000000000000, 0.030000000000, 0.010000000000, 2.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2127706416089722881, '', '2026-12-01T18:08:35.126+08:00', '2026-12-01T18:08:35.126+08:00', NULL, 1, 'bccc7727-4748-4af9-b8e9-f947e920352a', '34b48930-e134-4a97-bd05-fa41f95020ae', 'aba9c6bf-a273-4b92-a514-3b6e57829fd6', '2127611072100098050', '2125864973270626306', 'QuantumCardReversalFee', 'realtime', 'fixed', 'all', 'debit', 10.000000000000, 1.000000000000, 0.000000000000, 1.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2128437026437513218, '', '2026-12-03T18:31:46.208+08:00', '2026-12-03T18:31:46.208+08:00', NULL, 1, '19bd195f-45c2-44e7-b274-bd0fe96161ef', '1d7edf4f-8469-490d-8cc2-e8381d36763c', '55978dae-03fa-4363-9cc0-ab045bc5b896', '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409914427088898', 'QuantumCardSettlementFee', 'monthly', 'percentage', 'international', 'debit', 10.000000000000, 0.080000000000, 0.000000000000, 2.000000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2123699202790305793, '', '2026-11-20T16:45:20.867241+08:00', '2026-11-20T16:45:25.387063+08:00', NULL, 2, 'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f', 'fcafd215-8430-440b-925b-14417dcff35d', 'b0efac9f-0452-48c5-a2aa-69f37e0aa662', 'fcafd215-8430-440b-925b-14417dcff35d', '2123378936876892187', 'QuantumCardShoppingFee', 'realtime', 'fixed', 'all', 'debit', 1.000000000000, 5.000000000000, 0.000000000000, 23.550000000000, 0.000000000000, 'Closed', FALSE, FALSE),
+(2127611014728499202, '', '2026-12-01T11:49:29.471784+08:00', '2026-12-01T11:49:29.471784+08:00', NULL, 2, 'bccc7727-4748-4af9-b8e9-f947e920352a', '34b48930-e134-4a97-bd05-fa41f95020ae', '9035764c-f72c-47ea-a174-0f2145414651', '2127610998951436289_Fee_Consumption', '2125864980245753857', 'QuantumCardVerificationFee', 'realtime', 'fixed', 'domestic', 'debit', 10.000000000000, 0.100000000000, 0.000000000000, 0.100000000000, 0.000000000000, 'Closed', FALSE, FALSE);
+参考上面的交易我想给下面这三个accountId造这两种数据
+154e83ed-f280-4781-bea8-97a863fc9c7f,
+da997a1f-b6f7-4cf5-a6eb-af45fe90e56f, 
+fc3827ec-58e9-4f42-a661-a3aa658c3e61
+1.remarks='新费率低效计算test'
+2.完成时间我要改成2026年11月每一天都要上面的交易笔 总计3*30*18 
+3.transaction_id 就用上面的不用改我们只改id和account_id,状态都是完成,deduction_node都改成monthly
+
+
+
+-- ============================================================================
+-- 以下为 PD-3783 测试数据构建 SQL（3 个账号 × 2026年11月 30 天 × 18 种费用 = 1620 条）
+-- 说明：
+-- 1. id 使用 generate_snowflake_id()，remarks 统一为 '新费率低效计算test'
+-- 2. create_time / update_time 覆盖 2026-11-01 ~ 2026-11-30 每天 12:00:00+08
+-- 3. transaction_id / business_id / source_id 等沿用上方 18 条样本
+-- 4. status 全部统一为 'Closed'，deduction_node 全部统一为 'monthly'，fee 全部统一为 1（每种费用每账号整月汇总 = 30）
+-- ============================================================================
+
+WITH target_accounts(account_id) AS (
+    VALUES
+        ('154e83ed-f280-4781-bea8-97a863fc9c7f'::uuid),
+        ('da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'::uuid),
+        ('fc3827ec-58e9-4f42-a661-a3aa658c3e61'::uuid)
+),
+target_days(day_time) AS (
+    SELECT generate_series(
+        '2026-11-01 12:00:00+08'::timestamptz,
+        '2026-11-30 12:00:00+08'::timestamptz,
+        interval '1 day'
+    )
+),
+fee_templates(
+    business_id, transaction_id, source_id, fee_id, fee_name,
+    rate_type, transaction_country, direction,
+    amount, rate, collection_rate, fee, collection_fee
+) AS (
+    VALUES
+        ('f3a70161-edc1-4fd8-96ca-f44486c277ff'::uuid, 'eadc5043-242b-40c0-ad0c-d9f91864f9ce'::uuid, 'f3a70161-edc1-4fd8-96ca-f44486c277ff', '2128339543321591809', 'AccountDeposit',                     'percentage', 'all',           'debit', 100000.000000000000::numeric, 0.000000000000::numeric,   0.000000000000::numeric, 0.000000000000::numeric,   0.000000000000::numeric),
+        ('546f7ddd-849a-4984-8c99-4d3b69a07769'::uuid, '4d1c8724-2eed-452f-9609-2afa666a17d8'::uuid, 'c4095f09-a3fe-4e7e-9e2b-cd4432be6ddf-Consumption', '2128402646491029506', 'QuantumCardATMFee',        'percentage', 'all',           'debit',     50.000000000000::numeric, 0.020000000000::numeric,   0.000000000000::numeric, 0.000000000000::numeric,   0.000000000000::numeric),
+        ('546f7ddd-849a-4984-8c99-4d3b69a07769'::uuid, '4d1c8724-2eed-452f-9609-2afa666a17d8'::uuid, 'c4095f09-a3fe-4e7e-9e2b-cd4432be6ddf-Consumption', '2128419543781515266', 'QuantumCardApplePayFee',   'percentage', 'all',           'debit',     50.000000000000::numeric, 0.080000000000::numeric,   0.000000000000::numeric, 4.000000000000::numeric,   0.000000000000::numeric),
+        ('1d7edf4f-8469-490d-8cc2-e8381d36763c'::uuid, '0d9914bd-6a8f-4d4d-8c49-237121fda442'::uuid, 'd6eb4687-8802-4d57-a7ac-318451bae60e_Fee_Consumption', '2128340339467599874', 'QuantumCardAuthorizationFee', 'fixed',   'international', 'debit',     10.000000000000::numeric, 0.150000000000::numeric,   0.000000000000::numeric, 0.150000000000::numeric,   0.000000000000::numeric),
+        ('c080d093-540a-424a-a3a4-97b824615d50'::uuid, 'd9075a8e-c921-444c-92bc-905502339311'::uuid, 'd9075a8e-c921-444c-92bc-905502339311', '2084982072188362754', 'QuantumCardCeramicMakeCardFee',       'fixed',      'all',           'debit',      0.000000000000::numeric, 110.000000000000::numeric, 0.010000000000::numeric, 110.000000000000::numeric, 0.010000000000::numeric),
+        ('1d7edf4f-8469-490d-8cc2-e8381d36763c'::uuid, '55978dae-03fa-4363-9cc0-ab045bc5b896'::uuid, '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409912187330561', 'QuantumCardCrossBorderBaseFee',       'percentage', 'all',           'debit',     10.000000000000::numeric, 0.010000000000::numeric,   0.000000000000::numeric, 0.000000000000::numeric,   0.000000000000::numeric),
+        ('1d7edf4f-8469-490d-8cc2-e8381d36763c'::uuid, '55978dae-03fa-4363-9cc0-ab045bc5b896'::uuid, '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409912753561602', 'QuantumCardCrossBorderFee',           'percentage', 'all',           'debit',     10.000000000000::numeric, 0.070000000000::numeric,   0.000000000000::numeric, 2.000000000000::numeric,   0.000000000000::numeric),
+        ('1d7edf4f-8469-490d-8cc2-e8381d36763c'::uuid, '55978dae-03fa-4363-9cc0-ab045bc5b896'::uuid, '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409913277849602', 'QuantumCardFxFee',                    'percentage', 'all',           'debit',     10.000000000000::numeric, 0.070000000000::numeric,   0.000000000000::numeric, 2.000000000000::numeric,   0.000000000000::numeric),
+        ('1d7edf4f-8469-490d-8cc2-e8381d36763c'::uuid, '55978dae-03fa-4363-9cc0-ab045bc5b896'::uuid, '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409913848274945', 'QuantumCardFxPassThroughFee',         'percentage', 'all',           'debit',     10.000000000000::numeric, 0.010000000000::numeric,   0.000000000000::numeric, 0.000000000000::numeric,   0.000000000000::numeric),
+        ('fcafd215-8430-440b-925b-14417dcff35d'::uuid, 'bf9610b4-6bfa-401a-b27f-766ac71f8d7a'::uuid, 'bf9610b4-6bfa-401a-b27f-766ac71f8d7a', '2123698882890739713', 'QuantumCardMakeCardFee',              'fixed',      'all',           'debit',      0.000000000000::numeric, 11.000000000000::numeric,  1.000000000000::numeric, 11.000000000000::numeric,  1.000000000000::numeric),
+        ('b6c439be-3d4c-4dfd-bb6b-9adf02afe9cb'::uuid, '06c87055-a250-4c2d-b03e-111f8eeabdf3'::uuid, '06c87055-a250-4c2d-b03e-111f8eeabdf3', '2084982073979330562', 'QuantumCardMetalMakeCardFee',         'fixed',      'all',           'debit',      0.000000000000::numeric, 50.000000000000::numeric,  0.010000000000::numeric, 50.000000000000::numeric,  0.010000000000::numeric),
+        ('546f7ddd-849a-4984-8c99-4d3b69a07769'::uuid, 'c1eacbc4-7c9a-47ce-951a-5291e83c8d3a'::uuid, 'c1eacbc4-7c9a-47ce-951a-5291e83c8d3a', '2128402640954548225', 'QuantumCardOpenFee',                  'fixed',      'all',           'debit',      0.000000000000::numeric, 0.000000000000::numeric,   0.000000000000::numeric, 0.000000000000::numeric,   0.000000000000::numeric),
+        ('437b8278-3dc1-4648-9491-b6e431298ee0'::uuid, '78058e62-1078-4631-8cb2-67de10959097'::uuid, '1a7d4e9c-f42d-4983-8e0b-64ba2889846d', '2083130586294652930', 'QuantumCardRefundCustomerRefundFee',  'fixed',      'all',           'debit',      8.000000000000::numeric, 0.000000000000::numeric,   0.000000000000::numeric, 0.000000000000::numeric,   0.000000000000::numeric),
+        ('3155751a-bf14-490f-89ba-787d820e85da'::uuid, 'aa046ab3-2609-456d-a3cb-f8de31e1cfa6'::uuid, '03c67415-fa8e-46e7-8cd9-1de63883552c', '2123378936868503570', 'QuantumCardRefundFee',                'percentage', 'all',           'debit',   2000.000000000000::numeric, 0.030000000000::numeric,   0.010000000000::numeric, 2.000000000000::numeric,   0.000000000000::numeric),
+        ('34b48930-e134-4a97-bd05-fa41f95020ae'::uuid, 'aba9c6bf-a273-4b92-a514-3b6e57829fd6'::uuid, '2127611072100098050',                  '2125864973270626306', 'QuantumCardReversalFee',              'fixed',      'all',           'debit',     10.000000000000::numeric, 1.000000000000::numeric,   0.000000000000::numeric, 1.000000000000::numeric,   0.000000000000::numeric),
+        ('1d7edf4f-8469-490d-8cc2-e8381d36763c'::uuid, '55978dae-03fa-4363-9cc0-ab045bc5b896'::uuid, '1bc661e6-5211-414e-afb2-11050c3d1867', '2128409914427088898', 'QuantumCardSettlementFee',            'percentage', 'international', 'debit',     10.000000000000::numeric, 0.080000000000::numeric,   0.000000000000::numeric, 2.000000000000::numeric,   0.000000000000::numeric),
+        ('fcafd215-8430-440b-925b-14417dcff35d'::uuid, 'b0efac9f-0452-48c5-a2aa-69f37e0aa662'::uuid, 'fcafd215-8430-440b-925b-14417dcff35d', '2123378936876892187', 'QuantumCardShoppingFee',              'fixed',      'all',           'debit',      1.000000000000::numeric, 5.000000000000::numeric,   0.000000000000::numeric, 23.550000000000::numeric,  0.000000000000::numeric),
+        ('34b48930-e134-4a97-bd05-fa41f95020ae'::uuid, '9035764c-f72c-47ea-a174-0f2145414651'::uuid, '2127610998951436289_Fee_Consumption',  '2125864980245753857', 'QuantumCardVerificationFee',          'fixed',      'domestic',      'debit',     10.000000000000::numeric, 0.100000000000::numeric,   0.000000000000::numeric, 0.100000000000::numeric,   0.000000000000::numeric)
+)
+INSERT INTO "public"."account_fee_transaction" (
+    "id", "remarks", "create_time", "update_time", "delete_time", "version",
+    "account_id", "business_id", "transaction_id", "source_id", "fee_id",
+    "fee_name", "deduction_node", "rate_type", "transaction_country",
+    "direction", "amount", "rate", "collection_rate", "fee", "collection_fee",
+    "status", "is_settled", "is_commission"
+)
+SELECT
+    generate_snowflake_id(),
+    '新费率低效计算test',
+    td.day_time,
+    td.day_time,
+    NULL,
+    2,
+    ta.account_id,
+    ft.business_id,
+    ft.transaction_id,
+    ft.source_id,
+    ft.fee_id,
+    ft.fee_name,
+    'monthly',
+    ft.rate_type,
+    ft.transaction_country,
+    ft.direction,
+    ft.amount,
+    ft.rate,
+    ft.collection_rate,
+    1.000000000000::numeric,
+    ft.collection_fee,
+    'Closed',
+    FALSE,
+    FALSE
+FROM target_accounts ta
+CROSS JOIN target_days td
+CROSS JOIN fee_templates ft;
+
+-- 校验插入结果（预期每个账号 540 条，3 个账号共 1620 条）
+-- SELECT "account_id", COUNT(*) AS total_cnt, COUNT(DISTINCT "fee_name") AS fee_type_cnt,
+--        MIN("create_time") AS min_time, MAX("create_time") AS max_time
+-- FROM "public"."account_fee_transaction"
+-- WHERE "remarks" = '新费率低效计算test'
+-- GROUP BY "account_id"
+-- ORDER BY "account_id";
+
+-- 清理测试数据 SQL
+-- DELETE FROM "public"."account_fee_transaction" WHERE "remarks" = '新费率低效计算test';
+
+-- ============================================================================
+-- 同步调整关联原始表时间与状态（确保 2026年11月 月结统计 INNER JOIN 全部命中）
+-- 说明：
+-- 1. AccountFeeTransactionMapper.xml 关联 qbit_card_transaction 时会同时过滤：
+--    - qct."status" = 'Closed'
+--    - qct."completeTime" >= '2026-11-01' AND qct."completeTime" < '2026-12-01'
+--    - qct."createTime" >= ('2026-11-01'::timestamp - INTERVAL '1.5 months') AND qct."createTime" < '2026-12-01'
+-- 2. 关联 "Transaction"（开卡/制卡/邮寄/充值）时按 aft.create_time 过滤时间，仅要求 origin_tx."status" = 'Closed'
+-- 3. 建议执行 UPDATE 前先跑下方备份查询记录原值，方便测完还原
+-- ============================================================================
+
+-- 1. 备份原值查询（执行 UPDATE 前可先查一次留底）
+-- SELECT "id", "transactionId", "status", "createTime", "completeTime"
+-- FROM "public"."qbit_card_transaction"
+-- WHERE "transactionId" IN (
+--     '4d1c8724-2eed-452f-9609-2afa666a17d8',
+--     '0d9914bd-6a8f-4d4d-8c49-237121fda442',
+--     '55978dae-03fa-4363-9cc0-ab045bc5b896',
+--     '78058e62-1078-4631-8cb2-67de10959097',
+--     'aa046ab3-2609-456d-a3cb-f8de31e1cfa6',
+--     'aba9c6bf-a273-4b92-a514-3b6e57829fd6',
+--     '9035764c-f72c-47ea-a174-0f2145414651'
+-- );
+-- SELECT "id", "status", "createTime"
+-- FROM "public"."Transaction"
+-- WHERE "id" IN (
+--     'eadc5043-242b-40c0-ad0c-d9f91864f9ce',
+--     'bf9610b4-6bfa-401a-b27f-766ac71f8d7a',
+--     '06c87055-a250-4c2d-b03e-111f8eeabdf3',
+--     'd9075a8e-c921-444c-92bc-905502339311',
+--     'c1eacbc4-7c9a-47ce-951a-5291e83c8d3a',
+--     'b0efac9f-0452-48c5-a2aa-69f37e0aa662'
+-- );
+
+-- 2. 将 7 笔卡交易原始记录调整到 2026年11月 且状态为 Closed
+UPDATE "public"."qbit_card_transaction"
+SET
+    "status"       = 'Closed',
+    "createTime"   = '2026-11-15 12:00:00+08'::timestamptz,
+    "completeTime" = '2026-11-15 12:00:00'
+WHERE "transactionId" IN (
+    '4d1c8724-2eed-452f-9609-2afa666a17d8',
+    '0d9914bd-6a8f-4d4d-8c49-237121fda442',
+    '55978dae-03fa-4363-9cc0-ab045bc5b896',
+    '78058e62-1078-4631-8cb2-67de10959097',
+    'aa046ab3-2609-456d-a3cb-f8de31e1cfa6',
+    'aba9c6bf-a273-4b92-a514-3b6e57829fd6',
+    '9035764c-f72c-47ea-a174-0f2145414651'
+);
+
+-- 3. 确保 6 笔钱包/开卡/制卡/邮寄对应的 "Transaction" 记录状态为 Closed
+UPDATE "public"."Transaction"
+SET "status" = 'Closed'
+WHERE "id" IN (
+    'eadc5043-242b-40c0-ad0c-d9f91864f9ce',
+    'bf9610b4-6bfa-401a-b27f-766ac71f8d7a',
+    '06c87055-a250-4c2d-b03e-111f8eeabdf3',
+    'd9075a8e-c921-444c-92bc-905502339311',
+    'c1eacbc4-7c9a-47ce-951a-5291e83c8d3a',
+    'b0efac9f-0452-48c5-a2aa-69f37e0aa662'
+);
