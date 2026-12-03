@@ -25,6 +25,50 @@ decline fee monthly 按照原来api客户月结计费逻辑算费。
 
 
 
+'IssuerCardServiceFeesInt_Caas',
+'IssuerTransactionFeesByAuthIntByDomestic_Caas',
+'IssuerTransactionFeesByAuthInt_Caas',
+'IssuerTransactionFeesSettlementIntByDomestic_Caas',
+'IssuerTransactionFeesSettlementInt_Caas',
+'SchemeRefundByDomestic_Caas',
+'SchemeRefundByInternational_Caas',
+'SchemeReversalByDomestic_Caas',
+'SchemeReversalByInternational_Caas',
+'SchemeSignatureFee_Caas',
+'SchemeVerificationFeeByDomestic_Caas',
+'SchemeVerificationFeeByInternational_Caas',
+'VisaRiskManagerInt_Caas',    
+    
+    
 
+
+    
+  /**
+   * 发卡行卡服务费(Domestic)
+   */
+  IssuerCardServiceFeesIntByDomestic_Caas = 'IssuerCardServiceFeesIntByDomestic_Caas',  
+
+  /**
+   * Visa风险订单服务费(Domestic)
+   */
+  VisaRiskManagerIntByDomestic_Caas = 'VisaRiskManagerIntByDomestic_Caas',
+IssuerCardServiceFeesIntByDomestic_Caas
+
+
+  /**
+   * Visa风险订单服务费(Domestic)
+   */
+  VisaRiskManagerIntByDomestic_Caas = 'VisaRiskManagerIntByDomestic_Caas',
+VisaRiskManagerIntByDomestic_Caas
+VisaRiskManagerIntByDomestic
+
+
+ApiClientSchemeFeeMonthlyTransactionExportJob我要大改的是这个:
+1.查这三个root_id的交易数据
+('4a3bb457-d294-4ddd-8f1c-bde22b59d3fb'::uuid)
+('ff22382b-df2e-4a76-b92e-bc32e3b8b089'::uuid)
+('9a6e4d51-d5cf-471f-8c13-9922c1213638'::uuid)
+2.查询param.setProviders(SCHEME_FEE_PROVIDERS);
+3.日期5月1号到12月1号
 
 

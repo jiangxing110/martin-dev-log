@@ -33,7 +33,7 @@
 - **定位**：月结账单**算费主汇总入口**接入新费率体系。
 - **核心内容**：
   - 重构 `ApiClientTransactionServiceImpl.getApiClientMonthlySettlementFee`，接入 `MonthlyFeeSourceRoutingService` 三态分流 + 跨月延迟清算老表探针兜底。
-  - 渠道扩展统计 `getMonthProviderExtends` 兼容老表与新表合并，按单渠道正净消费占比分摊 `TOP_UP_FEE`（含尾差兜底）；保持 15 项 CaaS 低消公式与 7 项实时实收 `*_CLOSED` 口径不变。
+  - 渠道扩展统计 `getMonthProviderExtends` 兼容老表与新表合并（恢复 Greenplum 净消费先行隔离 + 专用线程池并发）；保持 15 项 CaaS 低消公式与 7 项实时实收 `*_CLOSED` 口径不变。
   - 活跃卡费（API 客户 & 直客共用 `QuantumCardActiveCardBillServiceImpl`）、三方 KYC 费（`KycVerificationFee`）、KYC-PM 费（`KycPmVerificationFee`）均兼容「优先查新表 `account_fee_item`，未命中兜底老表 `accountFee`」。
 - **文档**：
   - [`PD-3783-开发方案.md`](./PD-3783-minimum-bill-consumption/PD-3783-开发方案.md)
