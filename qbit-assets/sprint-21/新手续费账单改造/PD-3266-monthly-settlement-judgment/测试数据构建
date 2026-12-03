@@ -1,0 +1,267 @@
+INSERT INTO "public"."qbit_card_transaction" ("id", "remarks", "createTime", "updateTime", "deleteTime", "version", "accountId", "cardId", "currency", "status", "displayStatus", "provider", "settleAmount", "originalAmount", "fee", "detail", "businessType", "sourceId", "transactionTime", "merchantShow", "specialSourceData", "transactionId", "systemTraceAuditNumber", "authorizationCode", "statusLog", "comments", "transactionCurrency", "transactionAmount", "relatedQbitTxId", "paymentLabel", "platformLabel", "secondLabel", "completeTime", "released", "thirdCompleteTime", "id_", "isShow") VALUES
+('a787e3fc-8111-420b-81aa-03a6f3e7912c', NULL, '2026-12-01T18:10:00.359398+08:00', '2026-12-01T18:10:01.028+08:00', NULL, 2, 'bccc7727-4748-4af9-b8e9-f947e920352a', '34b48930-e134-4a97-bd05-fa41f95020ae', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492418', 10, 10, 0.2, 'TeTuIRER NAME New York USA', 'Consumption', 'e800d968-97b2-4f38-a221-a04fe176d00b', '2026-12-01T18:10:00.435+08:00', TRUE, '{"applePayCollectionFee":0,"applePayFee":0,"atmCollectionFee":0,"atmFee":0,"authVerificationFee":0,"bindCardVerificationFee":0,"code":[1001],"collectionFee":0,"conversionRate":"10000.000000000","costAfterExchange":0,"country":"USA","crossBorderFeeBaseCollectionRate":0,"crossBorderFeeBaseRate":0,"cross_border_collection_fee":0,"cross_border_fee":0,"exchangeRate":1.0000,"feeIncludesFxCrossBorder":true,"fx_markup_collection_fee":0,"fx_markup_collection_fee_rate":0,"fx_markup_fee":0,"fx_markup_fee_rate":0,"fx_markup_pass_through_fee":0,"fx_markup_pass_through_fee_rate":0,"markupCollectionFee":0,"markupCollectionRate":0,"markupFee":0,"markupRate":0,"markup_collection_fee":0,"markup_collection_fee_rate":0,"markup_fee":0,"markup_fee_rate":0,"mcc":"6666","name":"TeTuIRER NAME","originalCurrency":"USD","originalCurrencyAmount":10,"originalExchangeRate":1,"originalUSDAmount":0,"qbitRate":0,"rate":0,"schemeRefundFee":0,"schemeReversalFee":0,"schemeSettleFee":0,"schemeSettleFeeRate":0,"settleCollectionFee":0.000000000000,"settleCollectionFeeRate":0.000000000000,"settleCollectionFeeRateV2":0,"settleFee":0.200000000000,"settleFeeRate":0.200000000000,"settleFeeRateV2":0,"thirdpartySettleAmount":10,"thirdpartySettleCurrency":"USD"}', '22975fd6-3c98-4f2f-9091-3e31bf8fa698', NULL, NULL, '[{"status":"Closed","updatedAt":"2026-12-01T10:10:01.028Z"}]', '', 'USD', 10, NULL, '', '', '', '2026-12-01 18:10:01.056', FALSE, '2026-12-01 11:50:01.828', 2127706773901602818, TRUE),
+('b4c09d75-4c5c-496f-acff-63874f2e6a1d', '订单清算金额修正，关联原始订单编号: 2612011008247104', '2026-12-01T13:48:27.8273+08:00', '2026-12-01T13:48:30.874+08:00', NULL, 2, '0853608e-f7de-4749-9fcf-84f877a27fdb', 'f2eb2c97-bc29-48ef-b2d2-7e43595e8682', 'USD', 'Closed', 'Closed', 'QbitIssuingCardRecharge49387519', 90, 90, 5, 'TRANSIT1 CITY NAME HK(ATM APPLE)', 'Consumption', '8fef59a5-d472-4e19-9e65-6fd945599779-Consumption', '2026-12-01T13:48:27.772+08:00', TRUE, '{"billAmount":100,"billCurrency":"USD","transactionId":"8fef59a5-d472-4e19-9e65-6fd945599779","name":"","mcc":"5444","mccCategory":"","city":"","country":"","state":"","zipcode":"","mid":"","code":[1103,1119,1120],"originalCurrencyAmount":100,"originalCurrency":"CNY","thirdpartySettleAmount":100,"thirdpartySettleCurrency":"USD","rate":0,"originalUSDAmount":100,"costAfterExchange":0,"markupRate":0.0145,"markupFee":1.3,"rpRate":0,"rpFee":0,"qbitRate":0,"isSuccess":false,"markup_fee":0,"markup_fee_rate":0,"crossBorderFeeBaseRate":0,"cross_border_fee":0,"fx_markup_fee":1.3,"fx_markup_fee_rate":0.001,"rateSource":"","amountAccount":100,"currencyCodeAccount":"USD","atmFee":1.8,"settleFee":0.9,"settleFeeRate":0,"markupCollectionRate":0.0005,"markupCollectionFee":0,"markup_collection_fee":0,"fx_markup_collection_fee":0.05,"fx_markup_collection_fee_rate":0.0005,"markup_collection_fee_rate":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"crossBorderFeeBaseCollectionRate":0,"atmCollectionFee":0,"cross_border_collection_fee":0,"atmCollectionRate":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0,"applePayFee":1,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"applePayCollectionFee":0,"schemeSettleFeeRate":0,"schemeSettleFee":0,"feeIncludesFxCrossBorder":true}', '91b5f791-dd8d-4091-8ab5-1a64f980f08c', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-12-01T05:48:29.564Z"},{"status":"Closed","updatedAt":"2026-12-01T05:48:30.135Z"}]', '', 'USD', 90, 'afa0db9a-17ea-4760-9d1f-3446e20041a8', 'ApplePay', 'Transit', '', '2026-12-01 13:48:27.772', FALSE, '2026-12-01 13:48:27.772', 2127640954102378497, TRUE),
+('a3c4ba29-fa4c-4ca3-b9b3-5e6e1d673385', 'reversalTx', '2026-12-01T11:49:28.03+08:00', '2026-12-01T18:08:35.211+08:00', NULL, 3, 'bccc7727-4748-4af9-b8e9-f947e920352a', '34b48930-e134-4a97-bd05-fa41f95020ae', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492418', 10, 10, 1.2, 'MTRrTRER NAME New York USA', 'Consumption', '2127610998951436289', '2026-12-01T11:49:25.905+08:00', TRUE, '{"originalCurrencyAmount":10,"originalCurrency":"USD","thirdpartySettleAmount":10,"thirdpartySettleCurrency":"USD","markupFee":0,"markupRate":0,"markup_fee":0,"fx_markup_fee":0,"fx_markup_fee_rate":0,"markup_fee_rate":0,"cross_border_fee":0,"cross_border_collection_fee":0,"settleFee":1.2,"settleFeeRate":1,"schemeSettleFeeRate":0,"schemeSettleFee":0,"schemeRefundFee":0,"schemeReversalFee":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"atmFee":0,"atmCollectionFee":0,"crossBorderFeeBaseCollectionRate":0,"crossBorderFeeBaseRate":0,"markupCollectionFee":0,"markupCollectionRate":0,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"markup_collection_fee":0,"markup_collection_fee_rate":0,"fx_markup_collection_fee":0,"fx_markup_collection_fee_rate":0,"collectionFee":0,"bindCardVerificationFee":0,"authVerificationFee":0,"failReason":"","name":"MTRrTRER NAME","mcc":"6666","mccCategory":"","city":"New York","country":"USA","state":"","mid":"147554111100069","mti":"0100","applePayFee":0,"applePayCollectionFee":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0.02,"rate":1,"originalUSDAmount":10,"costAfterExchange":10,"qbitRate":1,"rateSource":"","isSuccess":true,"code":[1010,1006],"payType":"ONLINE","conversionRate":"10000.000000000","feeIncludesFxCrossBorder":true,"finalExtraFrozenAmount":0,"threeHoldAmount":0}', '39f15f52-9880-4407-b9a4-7f547f3777dc', '888411111114', '4454KS', '[{"status":"Pending","updatedAt":"2026-12-01T03:49:28.728Z"},{"status":"Closed","updatedAt":"2026-12-01T10:08:35.212Z"}]', '', 'USD', 10, NULL, '其他', '其他', '', '2026-12-01 18:08:35.24', FALSE, '2026-12-01 11:49:44.417', 2127611008038584322, TRUE),
+('a8d92d77-56b0-408f-89f7-9c6fd3768180', '订单清算金额修正，关联原始订单编号: 2612011008247106', '2026-12-01T11:23:43.534396+08:00', '2026-12-01T11:23:57.704+08:00', NULL, 2, '0853608e-f7de-4749-9fcf-84f877a27fdb', 'f2eb2c97-bc29-48ef-b2d2-7e43595e8682', 'USD', 'Closed', 'Closed', 'QbitIssuingCardRecharge49387519', 90, 90, 3.7, 'TRANSIT1 CITY NAME HK(ATM APPLE)', 'Consumption', '8efe55db-502c-4376-9f85-78fafc088099-Consumption', '2026-12-01T11:23:43.467+08:00', TRUE, '{"billAmount":100,"billCurrency":"USD","transactionId":"8efe55db-502c-4376-9f85-78fafc088099","name":"","mcc":"5444","mccCategory":"","city":"","country":"","state":"","zipcode":"","mid":"","code":[1103,1119,1120],"originalCurrencyAmount":100,"originalCurrency":"CNY","thirdpartySettleAmount":100,"thirdpartySettleCurrency":"USD","rate":0,"originalUSDAmount":0,"costAfterExchange":0,"markupRate":0,"markupFee":0,"rpRate":0,"rpFee":0,"qbitRate":0,"isSuccess":false,"markup_fee":0,"markup_fee_rate":0,"crossBorderFeeBaseRate":0,"cross_border_fee":0,"fx_markup_fee":0,"fx_markup_fee_rate":0.001,"rateSource":"","amountAccount":100,"currencyCodeAccount":"USD","atmFee":1.8,"settleFee":0.9,"settleFeeRate":0,"markupCollectionRate":0,"markupCollectionFee":0,"markup_collection_fee":0,"fx_markup_collection_fee":0,"fx_markup_collection_fee_rate":0.0005,"markup_collection_fee_rate":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"crossBorderFeeBaseCollectionRate":0,"atmCollectionFee":0,"cross_border_collection_fee":0,"atmCollectionRate":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0,"applePayFee":1,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"applePayCollectionFee":0,"schemeSettleFeeRate":0,"schemeSettleFee":0,"feeIncludesFxCrossBorder":true}', '856fbcb5-24d0-4ec5-808f-8eb5bf35448f', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-12-01T03:23:55.352Z"},{"status":"Closed","updatedAt":"2026-12-01T03:23:56.526Z"}]', '', 'USD', 90, '78f616bf-37fd-413b-ac6d-92a6b1a2ccdf', 'ApplePay', 'Transit', '', '2026-12-01 11:23:43.467', FALSE, '2026-12-01 11:23:43.467', 2127604529487278082, TRUE),
+('78f616bf-37fd-413b-ac6d-92a6b1a2ccdf', '', '2026-12-01T10:08:40.543028+08:00', '2026-12-01T11:23:43.534396+08:00', NULL, 3, '0853608e-f7de-4749-9fcf-84f877a27fdb', 'f2eb2c97-bc29-48ef-b2d2-7e43595e8682', 'USD', 'Closed', 'Closed', 'QbitIssuingCardRecharge49387519', 10, 10, 1.55, 'TRANSIT1 CITY NAME HK(ATM APPLE)', 'Consumption', '8efe55db-502c-4376-9f85-78fafc088099', '2026-12-01T10:08:40.587+08:00', TRUE, '{"originalCurrencyAmount":10,"originalCurrency":"CNY","thirdpartySettleAmount":10,"thirdpartySettleCurrency":"USD","rate":1,"originalUSDAmount":10,"costAfterExchange":10,"markupRate":0.0145,"markupFee":0.15,"rpRate":0,"rpFee":0,"qbitRate":1,"isSuccess":true,"markup_fee":0,"markup_fee_rate":0,"crossBorderFeeBaseRate":0,"cross_border_fee":0,"fx_markup_fee":0.15,"fx_markup_fee_rate":0.001,"rateSource":"","amountAccount":10,"currencyCodeAccount":"USD","atmFee":0.2,"settleFee":0.2,"settleFeeRate":0.1,"markupCollectionRate":0.0005,"markupCollectionFee":0.01,"markup_collection_fee":0,"fx_markup_collection_fee":0.01,"fx_markup_collection_fee_rate":0.0005,"markup_collection_fee_rate":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"crossBorderFeeBaseCollectionRate":0,"atmCollectionFee":0,"cross_border_collection_fee":0,"atmCollectionRate":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0.01,"applePayFee":1,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"applePayCollectionFee":0,"schemeSettleFeeRate":0,"schemeSettleFee":0,"name":"TRANSIT1","mcc":"6511","mccCategory":"","city":"CITY NAME","country":"HK","state":"","zipcode":"","mid":"","code":[1120,1119,1003],"failReason":"","isSendAuthHook":false,"payType":"NA","feeIncludesFxCrossBorder":true,"visaOperationId":"06bc1546-dd0c-445a-8282-f7ea86d0f0de"}', '937ee84c-83c0-422b-bb02-75edc4fa127e', '017461', NULL, '[{"status":"Pending","updatedAt":"2026-12-01T02:08:41.208Z"},{"status":"Closed","updatedAt":"2026-12-01T03:23:50.074Z"}]', '', 'CNY', 10, NULL, 'ApplePay', 'Transit', '', '2026-12-01 11:23:45.479', FALSE, NULL, 2127604488060137473, TRUE),
+('afa0db9a-17ea-4760-9d1f-3446e20041a8', '', '2026-12-01T10:08:15.598924+08:00', '2026-12-01T13:48:27.8273+08:00', NULL, 3, '0853608e-f7de-4749-9fcf-84f877a27fdb', 'f2eb2c97-bc29-48ef-b2d2-7e43595e8682', 'USD', 'Closed', 'Closed', 'QbitIssuingCardRecharge49387519', 10, 10, 1.55, 'TRANSIT1 CITY NAME HK(ATM APPLE)', 'Consumption', '8fef59a5-d472-4e19-9e65-6fd945599779', '2026-12-01T10:08:15.645+08:00', TRUE, '{"originalCurrencyAmount":10,"originalCurrency":"CNY","thirdpartySettleAmount":10,"thirdpartySettleCurrency":"USD","rate":1,"originalUSDAmount":10,"costAfterExchange":10,"markupRate":0.0145,"markupFee":0.15,"rpRate":0,"rpFee":0,"qbitRate":1,"isSuccess":true,"markup_fee":0,"markup_fee_rate":0,"crossBorderFeeBaseRate":0,"cross_border_fee":0,"fx_markup_fee":0.15,"fx_markup_fee_rate":0.001,"rateSource":"","amountAccount":10,"currencyCodeAccount":"USD","atmFee":0.2,"settleFee":0.2,"settleFeeRate":0.1,"markupCollectionRate":0.0005,"markupCollectionFee":0.01,"markup_collection_fee":0,"fx_markup_collection_fee":0.01,"fx_markup_collection_fee_rate":0.0005,"markup_collection_fee_rate":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"crossBorderFeeBaseCollectionRate":0,"atmCollectionFee":0,"cross_border_collection_fee":0,"atmCollectionRate":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0.01,"applePayFee":1,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"applePayCollectionFee":0,"schemeSettleFeeRate":0,"schemeSettleFee":0,"name":"TRANSIT1","mcc":"6511","mccCategory":"","city":"CITY NAME","country":"HK","state":"","zipcode":"","mid":"","code":[1120,1119,1003],"failReason":"","isSendAuthHook":false,"payType":"NA","feeIncludesFxCrossBorder":true,"visaOperationId":"a0ace1cb-556e-4ecf-84c6-a23d6aca5c3b"}', '7e1abae2-9ba5-4b83-8137-7ee977274407', '017461', NULL, '[{"status":"Pending","updatedAt":"2026-12-01T02:08:16.346Z"},{"status":"Closed","updatedAt":"2026-12-01T05:48:28.979Z"}]', '', 'CNY', 10, NULL, 'ApplePay', 'Transit', '', '2026-12-01 13:48:28.435', FALSE, NULL, 2127640945428557825, TRUE),
+('0edb183e-7c24-4d6b-ac82-d78759d69346', '', '2026-11-30T17:16:14.718284+08:00', '2026-12-01T13:30:00.303186+08:00', NULL, 3, 'bccc7727-4748-4af9-b8e9-f947e920352a', '93cf9b30-5982-43c6-ad43-88afa02241bc', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492418', 0, 0, 1, 'MTRrTRER NAME New York USA', 'Consumption', '2127330847395078145', '2026-11-30T17:16:12.567+08:00', TRUE, '{"originalCurrencyAmount":0,"originalCurrency":"USD","thirdpartySettleAmount":0,"finalExtraFrozenAmount":0,"threeHoldAmount":0,"thirdpartySettleCurrency":"USD","rate":1,"originalUSDAmount":0,"costAfterExchange":0,"markupRate":0,"markupFee":0,"rpRate":0,"rpFee":0,"qbitRate":null,"isSuccess":true,"markup_fee":0,"markup_fee_rate":0,"crossBorderFeeBaseRate":0,"cross_border_fee":0,"fx_markup_fee":0,"fx_markup_fee_rate":0,"rateSource":"","amountAccount":0,"currencyCodeAccount":"USD","atmFee":0,"settleFee":1,"settleFeeRate":1,"markupCollectionRate":0,"markupCollectionFee":0,"markup_collection_fee":0,"fx_markup_collection_fee":0,"fx_markup_collection_fee_rate":0,"markup_collection_fee_rate":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"crossBorderFeeBaseCollectionRate":0,"atmCollectionFee":0,"cross_border_collection_fee":0,"atmCollectionRate":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0.02,"applePayFee":0,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"schemeSettleFeeRate":0,"schemeSettleFee":0,"applePayCollectionFee":0,"name":"MTRrTRER NAME","mcc":"4112","mccCategory":"","city":"New York","country":"USA","state":"","zipcode":"","mid":"147554111100069","code":[1010],"failReason":"","payType":"ONLINE","mti":"0100","conversionRate":"10000.000000000","feeIncludesFxCrossBorder":true}', '66b18db4-f0dc-47cd-ad85-fd487abd4b0c', '888315117742', '22R9Z0', '[{"status":"Pending","updatedAt":"2026-11-30T09:16:15.402Z"},{"status":"Closed","updatedAt":"2026-12-01T05:30:01.413Z"}]', '', 'USD', 0, NULL, '其他', '其他', '', '2026-12-01 13:30:00.525', FALSE, NULL, 2127636308973584386, TRUE),
+('84e78e64-3b29-4720-a99d-d9a6763b3519', '', '2026-11-30T14:26:21.940941+08:00', '2026-12-01T13:30:01.501029+08:00', NULL, 3, 'bccc7727-4748-4af9-b8e9-f947e920352a', '93cf9b30-5982-43c6-ad43-88afa02241bc', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492418', 0, 0, 1, 'MTRrTRER NAME New York USA', 'Consumption', '2127288093159907330', '2026-11-30T14:26:19.164+08:00', TRUE, '{"originalCurrencyAmount":0,"originalCurrency":"USD","thirdpartySettleAmount":0,"finalExtraFrozenAmount":0,"threeHoldAmount":0,"thirdpartySettleCurrency":"USD","rate":1,"originalUSDAmount":0,"costAfterExchange":0,"markupRate":0,"markupFee":0,"rpRate":0,"rpFee":0,"qbitRate":null,"isSuccess":true,"markup_fee":0,"markup_fee_rate":0,"crossBorderFeeBaseRate":0,"cross_border_fee":0,"fx_markup_fee":0,"fx_markup_fee_rate":0,"rateSource":"","amountAccount":0,"currencyCodeAccount":"USD","atmFee":0,"settleFee":1,"settleFeeRate":1,"markupCollectionRate":0,"markupCollectionFee":0,"markup_collection_fee":0,"fx_markup_collection_fee":0,"fx_markup_collection_fee_rate":0,"markup_collection_fee_rate":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"crossBorderFeeBaseCollectionRate":0,"atmCollectionFee":0,"cross_border_collection_fee":0,"atmCollectionRate":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0.02,"applePayFee":0,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"schemeSettleFeeRate":0,"schemeSettleFee":0,"applePayCollectionFee":0,"name":"MTRrTRER NAME","mcc":"4112","mccCategory":"","city":"New York","country":"USA","state":"","zipcode":"","mid":"147554111100069","code":[1010],"failReason":"","payType":"ONLINE","mti":"0100","conversionRate":"10000.000000000","feeIncludesFxCrossBorder":true}', 'ed50c186-30ea-4cf4-8d7e-200cf1fd489d', '888315117741', '12R9Z0', '[{"status":"Pending","updatedAt":"2026-11-30T06:26:22.631Z"},{"status":"Closed","updatedAt":"2026-12-01T05:30:02.484Z"}]', '', 'USD', 0, NULL, '其他', '其他', '', '2026-12-01 13:30:01.64', FALSE, NULL, 2127636308973584387, TRUE),
+('a96ac0f4-1bf8-438b-a321-ac4e2831082d', '', '2026-11-27T13:49:26.005238+08:00', '2026-11-28T13:30:00.087998+08:00', NULL, 3, 'bccc7727-4748-4af9-b8e9-f947e920352a', '93cf9b30-5982-43c6-ad43-88afa02241bc', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492418', 0, 0, 1, 'MTRrTRER NAME New York USA', 'Consumption', '2126191636579278850', '2026-11-27T13:49:23.54+08:00', TRUE, '{"originalCurrencyAmount":0,"originalCurrency":"USD","thirdpartySettleAmount":0,"finalExtraFrozenAmount":0,"threeHoldAmount":0,"thirdpartySettleCurrency":"USD","rate":1,"originalUSDAmount":0,"costAfterExchange":0,"markupRate":0,"markupFee":0,"rpRate":0,"rpFee":0,"qbitRate":null,"isSuccess":true,"markup_fee":0,"markup_fee_rate":0,"crossBorderFeeBaseRate":0,"cross_border_fee":0,"fx_markup_fee":0,"fx_markup_fee_rate":0,"rateSource":"","amountAccount":0,"currencyCodeAccount":"USD","atmFee":0,"settleFee":1,"settleFeeRate":1,"markupCollectionRate":0,"markupCollectionFee":0,"markup_collection_fee":0,"fx_markup_collection_fee":0,"fx_markup_collection_fee_rate":0,"markup_collection_fee_rate":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"crossBorderFeeBaseCollectionRate":0,"atmCollectionFee":0,"cross_border_collection_fee":0,"atmCollectionRate":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0.02,"applePayFee":0,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"schemeSettleFeeRate":0,"schemeSettleFee":0,"applePayCollectionFee":0,"name":"MTRrTRER NAME","mcc":"4112","mccCategory":"","city":"New York","country":"USA","state":"","zipcode":"","mid":"147554111100069","code":[1010],"failReason":"","payType":"ONLINE","mti":"0100","conversionRate":"10000.000000000","feeIncludesFxCrossBorder":true}', '66e4c52b-70a5-4ebf-b00b-b70e30005ff4', '888315117739', '81R9Z0', '[{"status":"Pending","updatedAt":"2026-11-27T05:49:26.632Z"},{"status":"Closed","updatedAt":"2026-11-28T05:30:01.106Z"}]', '', 'USD', 0, NULL, '其他', '其他', '', '2026-11-28 13:30:00.155', FALSE, NULL, 2126549144479313922, TRUE),
+('124b7813-d979-4c81-9c1e-e91fb5e30a71', '', '2026-11-25T18:00:43.731675+08:00', '2026-11-26T13:30:00.424985+08:00', NULL, 3, 'bccc7727-4748-4af9-b8e9-f947e920352a', 'a25ae469-ac94-4ab6-b434-970f17fae0d1', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492418', 0, 0, 1, 'DDTupRER NAME New York USA', 'Consumption', '2125530099552280577', '2026-11-25T18:00:40.827+08:00', TRUE, '{"originalCurrencyAmount":0,"originalCurrency":"HKD","thirdpartySettleAmount":0,"finalExtraFrozenAmount":0,"threeHoldAmount":0,"thirdpartySettleCurrency":"USD","rate":1,"originalUSDAmount":0,"costAfterExchange":0,"markupRate":0.01,"markupFee":0,"rpRate":0,"rpFee":0,"qbitRate":null,"isSuccess":true,"markup_fee":0,"markup_fee_rate":0,"crossBorderFeeBaseRate":0,"cross_border_fee":0,"fx_markup_fee":0,"fx_markup_fee_rate":0.01,"rateSource":"","amountAccount":0,"currencyCodeAccount":"USD","atmFee":0,"settleFee":1,"settleFeeRate":1,"markupCollectionRate":0,"markupCollectionFee":0,"markup_collection_fee":0,"fx_markup_collection_fee":0,"fx_markup_collection_fee_rate":0,"markup_collection_fee_rate":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"crossBorderFeeBaseCollectionRate":0,"atmCollectionFee":0,"cross_border_collection_fee":0,"atmCollectionRate":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0.02,"applePayFee":0,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"schemeSettleFeeRate":0,"schemeSettleFee":0,"applePayCollectionFee":0,"name":"DDTupRER NAME","mcc":"2222","mccCategory":"","city":"New York","country":"USA","state":"","zipcode":"","mid":"IVYZHENG1234567","code":[1010],"failReason":"","payType":"ONLINE","mti":"0100","conversionRate":"1.000000000","feeIncludesFxCrossBorder":true}', '003c920b-68f5-4ce8-bc4c-d662bd4633f9', '501130251505', '2511FW', '[{"status":"Pending","updatedAt":"2026-11-25T10:00:44.399Z"},{"status":"Closed","updatedAt":"2026-11-26T05:30:01.529Z"}]', '', 'HKD', 0, NULL, '其他', '其他', '', '2026-11-26 13:30:00.703', FALSE, NULL, 2125824370157334530, TRUE);
+
+
+INSERT INTO "public"."qbit_card_transaction" ("id", "remarks", "createTime", "updateTime", "deleteTime", "version", "accountId", "cardId", "currency", "status", "displayStatus", "provider", "settleAmount", "originalAmount", "fee", "detail", "businessType", "sourceId", "transactionTime", "merchantShow", "specialSourceData", "transactionId", "systemTraceAuditNumber", "authorizationCode", "statusLog", "comments", "transactionCurrency", "transactionAmount", "relatedQbitTxId", "paymentLabel", "platformLabel", "secondLabel", "completeTime", "released", "thirdCompleteTime", "id_", "isShow") VALUES
+('d7b4be6a-357c-4aa4-8f09-0c2e7cc7b108', NULL, '2026-11-30T14:45:48.171717+08:00', '2026-11-30T14:45:48.171717+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', 'c6adb7f1-c1d7-458e-b66b-fa0762d5f9ee', 'USD', 'Closed', 'Closed', 'QbitIssuingCardRecharge49387519', 0, 0, 0, 'meituan CA US', 'System_Fee', '2127292984702038018_System_Fee', '2026-11-30T14:45:50.695+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', '19682533-6255-486b-9439-4f4bdb7f03cd', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-30T06:45:51.336Z"},{"status":"Closed","updatedAt":"2026-11-30T06:45:51.974Z"}]', '', 'USD', 0, '246948ab-05b1-471c-a6b8-c99d0cb800d7', '', '', '', '2026-11-30 14:45:51.411', FALSE, NULL, 2127293006902464514, FALSE),
+('a152824c-a8fe-4a85-8ebe-4070086b3fe4', NULL, '2026-11-30T14:45:27.218795+08:00', '2026-11-30T14:45:27.218795+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', 'c6adb7f1-c1d7-458e-b66b-fa0762d5f9ee', 'USD', 'Closed', 'Closed', 'QbitIssuingCardRecharge49387519', 0, 0, 0, 'XAI CA US', 'System_Fee', '2127292901289914370_System_Fee', '2026-11-30T14:45:29.968+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', '0c385cbd-cb00-4fb7-a020-349cbbbb0cca', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-30T06:45:30.644Z"},{"status":"Closed","updatedAt":"2026-11-30T06:45:31.328Z"}]', '', 'USD', 0, 'e2025a84-6e47-414e-a1fb-a81e64d5f767', '', '', '', '2026-11-30 14:45:30.723', FALSE, NULL, 2127292919967125505, FALSE),
+('f01c26a1-c2d1-424a-82c8-2d0985549cc7', NULL, '2026-11-30T14:44:59.229612+08:00', '2026-11-30T14:44:59.229612+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', 'c6adb7f1-c1d7-458e-b66b-fa0762d5f9ee', 'USD', 'Closed', 'Closed', 'QbitIssuingCardRecharge49387519', 0, 0, 0, 'XAI LLC CA US', 'System_Fee', '2127292782259761153_System_Fee', '2026-11-30T14:45:01.66+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', 'a8680c04-ba41-4a9f-9fef-dc4379296997', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-30T06:45:02.206Z"},{"status":"Closed","updatedAt":"2026-11-30T06:45:02.811Z"}]', '', 'USD', 0, '9460d261-e58e-40c9-b4f4-52a0b28ef9cd', '', '', '', '2026-11-30 14:45:02.279', FALSE, NULL, 2127292801234767874, FALSE),
+('ea9356c4-27c7-41c7-86e9-eec70ae6b668', NULL, '2026-11-27T14:19:54.707008+08:00', '2026-11-27T14:19:54.707008+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', '172b4a83-5873-44a2-9f0c-af8b315b49ed', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492416', 0, 0, 0, 'meituan CA US', 'System_Fee', '2126199308148076546_System_Fee', '2026-11-27T14:19:57.121+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', '0b274ace-6a83-4b80-bd5d-ca89b4802406', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-27T06:19:57.723Z"},{"status":"Closed","updatedAt":"2026-11-27T06:19:58.366Z"}]', '', 'USD', 0, '1cebde8d-91eb-41ca-89ef-c07556249b41', '', '', '', '2026-11-27 14:19:57.791', FALSE, NULL, 2126199327144095746, FALSE),
+('dae6fd04-6fe3-4627-b433-f43c269e28d6', NULL, '2026-11-27T14:19:04.983173+08:00', '2026-11-27T14:19:04.983173+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', '172b4a83-5873-44a2-9f0c-af8b315b49ed', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492416', 0, 0, 0, 'meituan CA US', 'System_Fee', '2126199100756520963_System_Fee', '2026-11-27T14:19:07.488+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', 'ad10b2dd-2591-43a6-b88d-cd43b63604d3', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-27T06:19:08.084Z"},{"status":"Closed","updatedAt":"2026-11-27T06:19:08.726Z"}]', '', 'USD', 0, 'c2a05063-9ac5-44cc-970b-3f18139bf85e', '', '', '', '2026-11-27 14:19:08.157', FALSE, NULL, 2126199118968205314, FALSE),
+('224766d7-ec21-4493-b54f-e9d2b63eaf9d', NULL, '2026-11-27T14:18:57.040403+08:00', '2026-11-27T14:18:57.040403+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', '172b4a83-5873-44a2-9f0c-af8b315b49ed', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492416', 0, 0, 0, 'jindong CA US', 'System_Fee', '2126199068917559298_System_Fee', '2026-11-27T14:18:59.628+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', '9b9567b8-2726-4e76-90e6-95bdc2f00793', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-27T06:19:00.198Z"},{"status":"Closed","updatedAt":"2026-11-27T06:19:00.808Z"}]', '', 'USD', 0, '86180e30-8200-4c1c-b928-8fa52c1a2f3b', '', '', '', '2026-11-27 14:19:00.263', FALSE, NULL, 2126199086000975873, FALSE),
+('2b4b3d70-1cb2-49c1-8655-8dc14f5eb6e6', NULL, '2026-11-27T14:18:30.548837+08:00', '2026-11-27T14:18:30.548837+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', '172b4a83-5873-44a2-9f0c-af8b315b49ed', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492416', 0, 0, 0, 'jindong CA US', 'System_Fee', '2126198956204027905_System_Fee', '2026-11-27T14:18:33.297+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', '416f6600-625b-48ad-97b7-00a65b549c03', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-27T06:18:33.974Z"},{"status":"Closed","updatedAt":"2026-11-27T06:18:34.691Z"}]', '', 'USD', 0, 'c53acb09-9ba7-446a-ac32-93e2bd6f9e1f', '', '', '', '2026-11-27 14:18:34.055', FALSE, NULL, 2126198975560757250, FALSE),
+('f86cb913-f08f-4a93-b4c1-267a06509cb8', NULL, '2026-11-27T14:17:07.689766+08:00', '2026-11-27T14:17:07.689766+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', '172b4a83-5873-44a2-9f0c-af8b315b49ed', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492416', 0, 0, 0, 'jindong CA US', 'System_Fee', '2126198610067288065_System_Fee', '2026-11-27T14:17:10.196+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', '55d499a9-d1e1-4980-8d38-79c8a3e40330', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-27T06:17:10.781Z"},{"status":"Closed","updatedAt":"2026-11-27T06:17:11.346Z"}]', '', 'USD', 0, '7babe741-796c-4861-a38b-18717b4db9be', '', '', '', '2026-11-27 14:17:10.85', FALSE, NULL, 2126198627009900545, FALSE),
+('45163a31-8499-4da5-be96-86cd272a8bf4', NULL, '2026-11-27T14:16:50.772024+08:00', '2026-11-27T14:16:50.772024+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', '172b4a83-5873-44a2-9f0c-af8b315b49ed', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492416', 0, 0, 0, 'meituan CA US', 'System_Fee', '2126198534192328705_System_Fee', '2026-11-27T14:16:53.549+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', 'b6f399df-65bf-4983-bec6-af4a4728e275', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-27T06:16:54.218Z"},{"status":"Closed","updatedAt":"2026-11-27T06:16:54.936Z"}]', '', 'USD', 0, '8115316f-6b5b-42cd-b402-7b287b4a56fd', '', '', '', '2026-11-27 14:16:54.299', FALSE, NULL, 2126198557187321858, FALSE),
+('b274c9b4-2c15-4e8e-ba9b-062f3e182c83', NULL, '2026-11-24T11:58:19.08301+08:00', '2026-11-24T11:58:19.08301+08:00', NULL, 1, '579e92e6-e126-4d2b-b464-54897a414080', 'bf56dbe3-78ec-4df1-a2b5-520be133db83', 'USD', 'Closed', 'Closed', 'I2cCardRecharge45492416', 0, 0, 0, 'meituan CA US', 'System_Fee', '2125076509589352451_System_Fee', '2026-11-24T11:58:21.601+08:00', TRUE, '{"issuerCardServiceFeesIntFee":0,"issuerCardServiceFeesIntRate":0,"issuerTransactionFeesByAuthIntFee":0,"visaRiskManagerIntFee":0,"verificationFee":0}', 'ceaf573f-b98c-4db1-bee4-1b6606d638e9', NULL, NULL, '[{"status":"Pending","updatedAt":"2026-11-24T03:58:22.220Z"},{"status":"Closed","updatedAt":"2026-11-24T03:58:22.881Z"}]', '', 'USD', 0, 'abc268bf-c526-44b8-927b-3853bdff400a', '', '', '', '2026-11-24 11:58:22.296', FALSE, NULL, 2125076530753798146, FALSE);
+
+
+参考上面的交易我想给下面这三个accountId造这两种数据
+154e83ed-f280-4781-bea8-97a863fc9c7f,
+da997a1f-b6f7-4cf5-a6eb-af45fe90e56f, 
+fc3827ec-58e9-4f42-a661-a3aa658c3e61
+1.remarks='martin新老费率test'
+2.完成时间都改成2026-12-02 12:00:00
+
+
+-- ============================================================================
+-- 以下为 PD-3266 测试数据构建 SQL（3 个账号 × 10 笔 Consumption + 10 笔 System_Fee，共 60 笔）
+-- 说明：
+-- 1. 使用 uuid_generate_v4() 生成 id / transactionId，使用 generate_snowflake_id() 生成 id_
+-- 2. remarks 统一为 'martin新老费率test'，completeTime 统一为 '2026-12-02 12:00:00'
+-- 3. cardId 直接使用上方 20 条样本 SQL 中的 cardId（不依赖查 qbitCard 表）
+-- 4. 每笔 System_Fee 的 relatedQbitTxId 自动关联同账号对应的 Consumption 记录 id，
+--    且 specialSourceData 填入非 0 费用，避免被 != 0 条件过滤
+-- ============================================================================
+
+WITH target_accounts(account_id) AS (
+    VALUES
+        ('154e83ed-f280-4781-bea8-97a863fc9c7f'::uuid),
+        ('da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'::uuid),
+        ('fc3827ec-58e9-4f42-a661-a3aa658c3e61'::uuid)
+),
+sample_cards(seq, cons_card_id, sysfee_card_id) AS (
+    VALUES
+        (1,  '34b48930-e134-4a97-bd05-fa41f95020ae'::uuid, 'c6adb7f1-c1d7-458e-b66b-fa0762d5f9ee'::uuid),
+        (2,  'f2eb2c97-bc29-48ef-b2d2-7e43595e8682'::uuid, 'c6adb7f1-c1d7-458e-b66b-fa0762d5f9ee'::uuid),
+        (3,  '34b48930-e134-4a97-bd05-fa41f95020ae'::uuid, 'c6adb7f1-c1d7-458e-b66b-fa0762d5f9ee'::uuid),
+        (4,  'f2eb2c97-bc29-48ef-b2d2-7e43595e8682'::uuid, '172b4a83-5873-44a2-9f0c-af8b315b49ed'::uuid),
+        (5,  'f2eb2c97-bc29-48ef-b2d2-7e43595e8682'::uuid, '172b4a83-5873-44a2-9f0c-af8b315b49ed'::uuid),
+        (6,  'f2eb2c97-bc29-48ef-b2d2-7e43595e8682'::uuid, '172b4a83-5873-44a2-9f0c-af8b315b49ed'::uuid),
+        (7,  '93cf9b30-5982-43c6-ad43-88afa02241bc'::uuid, '172b4a83-5873-44a2-9f0c-af8b315b49ed'::uuid),
+        (8,  '93cf9b30-5982-43c6-ad43-88afa02241bc'::uuid, '172b4a83-5873-44a2-9f0c-af8b315b49ed'::uuid),
+        (9,  '93cf9b30-5982-43c6-ad43-88afa02241bc'::uuid, '172b4a83-5873-44a2-9f0c-af8b315b49ed'::uuid),
+        (10, 'a25ae469-ac94-4ab6-b434-970f17fae0d1'::uuid, 'bf56dbe3-78ec-4df1-a2b5-520be133db83'::uuid)
+),
+inserted_consumption AS (
+    INSERT INTO "public"."qbit_card_transaction" (
+        "id", "remarks", "createTime", "updateTime", "deleteTime", "version",
+        "accountId", "cardId", "currency", "status", "displayStatus", "provider",
+        "settleAmount", "originalAmount", "fee", "detail", "businessType", "sourceId",
+        "transactionTime", "merchantShow", "specialSourceData", "transactionId",
+        "systemTraceAuditNumber", "authorizationCode", "statusLog", "comments",
+        "transactionCurrency", "transactionAmount", "relatedQbitTxId",
+        "paymentLabel", "platformLabel", "secondLabel",
+        "completeTime", "released", "thirdCompleteTime", "id_", "isShow"
+    )
+    SELECT
+        uuid_generate_v4(),
+        'martin新老费率test',
+        '2026-12-02 11:50:00+08'::timestamptz + (sc.seq || ' seconds')::interval,
+        '2026-12-02 12:00:00+08'::timestamptz,
+        NULL,
+        2,
+        ta.account_id,
+        sc.cons_card_id,
+        'USD',
+        'Closed',
+        'Closed',
+        'QbitIssuingCardRecharge49387519',
+        90,
+        90,
+        5,
+        'TRANSIT1 CITY NAME HK(ATM APPLE)',
+        'Consumption',
+        'martin-pd3266-cons-' || LEFT(ta.account_id::text, 8) || '-' || LPAD(sc.seq::text, 2, '0') || '-' || generate_snowflake_id()::text,
+        '2026-12-02 11:50:00+08'::timestamptz + (sc.seq || ' seconds')::interval,
+        TRUE,
+        '{"billAmount":100,"billCurrency":"USD","name":"TRANSIT1","mcc":"5444","mccCategory":"","city":"CITY NAME","country":"HK","state":"","zipcode":"","mid":"","code":[1103,1119,1120],"originalCurrencyAmount":100,"originalCurrency":"CNY","thirdpartySettleAmount":100,"thirdpartySettleCurrency":"USD","rate":1,"originalUSDAmount":100,"costAfterExchange":100,"markupRate":0.0145,"markupFee":1.3,"rpRate":0,"rpFee":0,"qbitRate":1,"isSuccess":true,"markup_fee":0,"markup_fee_rate":0,"crossBorderFeeBaseRate":0,"cross_border_fee":0,"fx_markup_fee":1.3,"fx_markup_fee_rate":0.001,"rateSource":"","amountAccount":100,"currencyCodeAccount":"USD","atmFee":1.8,"settleFee":0.9,"settleFeeRate":0,"markupCollectionRate":0.0005,"markupCollectionFee":0,"markup_collection_fee":0,"fx_markup_collection_fee":0.05,"fx_markup_collection_fee_rate":0.0005,"markup_collection_fee_rate":0,"settleCollectionFee":0,"settleCollectionFeeRate":0,"crossBorderFeeBaseCollectionRate":0,"atmCollectionFee":0,"cross_border_collection_fee":0,"atmCollectionRate":0,"settleCollectionFeeRateV2":0,"settleFeeRateV2":0,"applePayFee":1,"fx_markup_pass_through_fee_rate":0,"fx_markup_pass_through_fee":0,"applePayCollectionFee":0,"schemeSettleFeeRate":0,"schemeSettleFee":0,"feeIncludesFxCrossBorder":true}',
+        uuid_generate_v4(),
+        NULL,
+        NULL,
+        '[{"status":"Pending","updatedAt":"2026-12-02T03:59:00.000Z"},{"status":"Closed","updatedAt":"2026-12-02T04:00:00.000Z"}]',
+        '',
+        'USD',
+        90,
+        NULL,
+        'ApplePay',
+        'Transit',
+        '',
+        '2026-12-02 12:00:00',
+        FALSE,
+        '2026-12-02 12:00:00',
+        generate_snowflake_id(),
+        TRUE
+    FROM target_accounts ta
+    CROSS JOIN sample_cards sc
+    RETURNING "id", "accountId", "createTime",
+              EXTRACT(SECOND FROM ("createTime" - '2026-12-02 11:50:00+08'::timestamptz))::int AS seq
+)
+INSERT INTO "public"."qbit_card_transaction" (
+    "id", "remarks", "createTime", "updateTime", "deleteTime", "version",
+    "accountId", "cardId", "currency", "status", "displayStatus", "provider",
+    "settleAmount", "originalAmount", "fee", "detail", "businessType", "sourceId",
+    "transactionTime", "merchantShow", "specialSourceData", "transactionId",
+    "systemTraceAuditNumber", "authorizationCode", "statusLog", "comments",
+    "transactionCurrency", "transactionAmount", "relatedQbitTxId",
+    "paymentLabel", "platformLabel", "secondLabel",
+    "completeTime", "released", "thirdCompleteTime", "id_", "isShow"
+)
+SELECT
+    uuid_generate_v4(),
+    'martin新老费率test',
+    ic."createTime" + interval '30 seconds',
+    '2026-12-02 12:00:00+08'::timestamptz,
+    NULL,
+    1,
+    ic."accountId",
+    sc.sysfee_card_id,
+    'USD',
+    'Closed',
+    'Closed',
+    'QbitIssuingCardRecharge49387519',
+    0,
+    0,
+    0.5,
+    'meituan CA US',
+    'System_Fee',
+    generate_snowflake_id()::text || '_System_Fee',
+    ic."createTime" + interval '30 seconds',
+    TRUE,
+    '{"issuerCardServiceFeesIntFee":0.2,"issuerCardServiceFeesIntRate":0.002,"issuerTransactionFeesByAuthIntFee":0.15,"visaRiskManagerIntFee":0.1,"verificationFee":0.05}',
+    uuid_generate_v4(),
+    NULL,
+    NULL,
+    '[{"status":"Pending","updatedAt":"2026-12-02T03:59:30.000Z"},{"status":"Closed","updatedAt":"2026-12-02T04:00:00.000Z"}]',
+    '',
+    'USD',
+    0,
+    ic."id",
+    '',
+    '',
+    '',
+    '2026-12-02 12:00:00',
+    FALSE,
+    NULL,
+    generate_snowflake_id(),
+    FALSE
+FROM inserted_consumption ic
+JOIN sample_cards sc ON sc.seq = ic.seq;
+
+-- 校验插入结果（预期每个账号 Consumption 10 条、System_Fee 10 条，共 60 条）
+-- SELECT "accountId", "businessType", COUNT(*) AS cnt, MIN("completeTime") AS min_ct, MAX("completeTime") AS max_ct
+-- FROM "public"."qbit_card_transaction"
+-- WHERE "remarks" = 'martin新老费率test'
+-- GROUP BY "accountId", "businessType"
+-- ORDER BY "accountId", "businessType";
+
+-- 清理测试数据 SQL
+-- DELETE FROM "public"."qbit_card_transaction" WHERE "remarks" = 'martin新老费率test';
+
+
+('da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'),
+('154e83ed-f280-4781-bea8-97a863fc9c7f');
+SchemeServiceFee
+INSERT INTO "public"."account_fee_item" ("id", "remarks", "create_time", "update_time", "delete_time", "version", "template_id", "fee_name", "channel", "channel_field", "transaction_country", "deduction_node", "rate_type", "max_amount", "min_amount", "rate_value", "effective_time", "expiration_time", "ladder_max_amount", "ladder_min_amount", "account_id", "collection_rate_value", "related_id", "partner_commission_fee_id", "root_rate_value", "account_fee_id") 
+VALUES (2128022803419631617, 'migration-full', '2026-12-02T15:05:47.742525+08:00', '2026-12-02T15:05:47.742525+08:00', NULL, 1, 2054857047239700482, 'CryptoAddressScanner', NULL, NULL, 'all', 'realtime', 'fixed', NULL, NULL, 1.200000000000, '2026-08-13T00:00:00+08:00', '2099-11-28T23:02:54+08:00', NULL, 0.000000000000, 'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f', 0.000000000000, '84462905-23ac-487d-92e7-69c0206f8894', NULL, 1.200000000000, NULL);
+
+
+-- ============================================================================
+-- 以下为 2 个客户补充 account_fee_item 的 SchemeServiceFee 测试数据
+-- 说明：
+-- 1. id 使用 generate_snowflake_id()，remarks 统一为 'martin新老费率test'
+-- 2. 实际切入新 Scheme Fee 时刻 = GREATEST(effective_time, create_time)
+--    - 当前样本 create_time = '2026-12-02 15:05:47+08'（晚于上方交易的 11:50:xx，用于测「切入前放行」）
+--    - 如需测试「切入后被截断/跳过」，可将 create_time 改为早于交易时间，例如 '2026-12-02 10:00:00+08'
+-- ============================================================================
+
+INSERT INTO "public"."account_fee_item" (
+    "id", "remarks", "create_time", "update_time", "delete_time", "version",
+    "template_id", "fee_name", "channel", "channel_field", "transaction_country",
+    "deduction_node", "rate_type", "max_amount", "min_amount", "rate_value",
+    "effective_time", "expiration_time", "ladder_max_amount", "ladder_min_amount",
+    "account_id", "collection_rate_value", "related_id",
+    "partner_commission_fee_id", "root_rate_value", "account_fee_id"
+) VALUES
+(
+    generate_snowflake_id(),
+    'martin新老费率test',
+    '2026-12-02T15:05:47.742525+08:00',
+    '2026-12-02T15:05:47.742525+08:00',
+    NULL,
+    1,
+    2054857047239700482,
+    'SchemeServiceFee',
+    NULL,
+    NULL,
+    'all',
+    'realtime',
+    'fixed',
+    NULL,
+    NULL,
+    1.200000000000,
+    '2026-08-13T00:00:00+08:00',
+    '2099-11-28T23:02:54+08:00',
+    NULL,
+    0.000000000000,
+    'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f',
+    0.000000000000,
+    uuid_generate_v4(),
+    NULL,
+    1.200000000000,
+    NULL
+),
+(
+    generate_snowflake_id(),
+    'martin新老费率test',
+    '2026-12-02T15:05:47.742525+08:00',
+    '2026-12-02T15:05:47.742525+08:00',
+    NULL,
+    1,
+    2054857047239700482,
+    'SchemeServiceFee',
+    NULL,
+    NULL,
+    'all',
+    'realtime',
+    'fixed',
+    NULL,
+    NULL,
+    1.200000000000,
+    '2026-08-13T00:00:00+08:00',
+    '2099-11-28T23:02:54+08:00',
+    NULL,
+    0.000000000000,
+    '154e83ed-f280-4781-bea8-97a863fc9c7f',
+    0.000000000000,
+    uuid_generate_v4(),
+    NULL,
+    1.200000000000,
+    NULL
+);
+
+-- 校验 SchemeServiceFee 插入结果
+-- SELECT "id", "account_id", "fee_name", "effective_time", "create_time", "expiration_time", "remarks"
+-- FROM "public"."account_fee_item"
+-- WHERE "remarks" = 'martin新老费率test';
+
+-- 清理 SchemeServiceFee 测试数据 SQL
+-- DELETE FROM "public"."account_fee_item" WHERE "remarks" = 'martin新老费率test';

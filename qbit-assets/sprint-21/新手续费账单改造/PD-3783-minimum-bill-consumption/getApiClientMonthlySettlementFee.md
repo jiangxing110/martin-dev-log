@@ -21,6 +21,7 @@
 2. **三态分流 + 写入端边界闭环 + 轻量老表探针**：通过 `MonthlyFeeSourceRoutingService` 自动区分整月老 / 整月新 / 月中对半开；写入端（PD-3266）按交易创建时间严格控制边界，读取端不按 `complete_time` 截断老表（月中对半开老表与新表均查整月），整月新用轻量老表探针兜底跨月延迟清算，避免漏掉迁移前 `Pending`、迁移后 `Closed` 的交易。
 3. **渠道扩展统计 `getMonthProviderExtends` 双源兼容与三步拆分**：新增 4 个新表 SQL，拆分为 `loadProviderExtendSources`（恢复 Greenplum 净消费先行隔离 + 专用线程池并发）、`mergeProviderExtendSources`、`fillAccountNetConsumeTotal`，老表 5 项 + 新表 4 项 + 活跃卡 1 项按 `(accountId, provider)` 累加合并。
 4. **KYC 与活跃卡月费新老兼容**：KYC 费用按 `routingPlan` 分流且与 `incomeVO != null` 解耦；活跃卡月费通过 `loadActiveCardFeeItemsByAccounts` 批量预加载新表配置消除 N+1，未命中自动兜底老表。
+5. **`TOP_UP_FEE` 按单渠道正净消费占比分摊**：总额取新表 `AccountDeposit` 汇总，按各渠道 `consumeAmount - refundAmount - reversalAmount > 0` 占比分摊并做尾差兜底（无正净消费时保留账户级汇总行不被清零）。
 
 ## 3. 架构设计（4 阶段流水线）
 
@@ -75,11 +76,12 @@ getApiClientMonthlySettlementFee(filter)
 2. 活跃卡月费（API 客户与直客共用）：
    - 通过 `loadActiveCardFeeItemsByAccounts` 批量预加载全部账户的 `QuantumCardActiveFee`，彻底消除循环内 N+1 查询，未命中自动兜底老表 `accountFee`。
 
-### 任务四：`buildExtendData` 清理与 `split` 缺失扩展保护
+### 任务四：`buildExtendData` 中 `TOP_UP_FEE` 净消费占比分摊与 `split` 缺失扩展保护
 
-1. 使用 `LinkedHashSet` 合并 `QbitCardOnlineProviderEnum.getOnlineValues()`、`extendMap.keySet()` 与 `monthFeeProviderMap` 中实际出现的渠道。
-2. 当某渠道缺失 `extendVO` 时，仍保留 `monthFeeProviderMap` 中已有的渠道费用明细（扩展字段填安全零值），防止 `reconcileProviderFeeSummaries` 覆写丢失老表金额。
-3. 清理历史死分支，保持账单结构兼容。
+1. **`TOP_UP_FEE` 按单渠道正净消费占比分摊（`allocateTopUpFeeByNetConsume`）**：总额取新表 `AccountDeposit` 汇总，按各渠道 `consumeAmount - refundAmount - reversalAmount > 0` 占比分摊（前 N-1 项 `RoundingMode.DOWN` 保留 2 位，最后一项尾差兜底）；无正净消费时不生成 0 值明细，保留账户级汇总行。
+2. 使用 `LinkedHashSet` 合并 `QbitCardOnlineProviderEnum.getOnlineValues()`、`extendMap.keySet()` 与 `monthFeeProviderMap` 中实际出现的渠道。
+3. 当某渠道缺失 `extendVO` 时，仍保留 `monthFeeProviderMap` 中已有的渠道费用明细（扩展字段填安全零值），防止 `reconcileProviderFeeSummaries` 覆写丢失老表金额。
+4. 清理历史死分支，保持账单结构兼容。
 
 ## 5. 涉及文件
 

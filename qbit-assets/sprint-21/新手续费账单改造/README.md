@@ -20,8 +20,8 @@
 ### 1. `PD-3266-monthly-settlement-judgment`（底座 & 老表写入防双写）
 - **定位**：整个新手续费账单改造的**前置基础分支**，被 `PD-3783`、`PD-3675`、`PD-3580` 三个下游分支共同依赖。
 - **核心内容**：
-  - 写入端截断：老月结同步任务（`sync_caas_month_tx`、`RevenueSharingSchemeFeeServiceImpl.syncSchemeFees`）通过 `LegacyMonthlySyncAccountFilter` 按交易创建时间截断，防止新费率生效后创建的交易重复写入老表 `api_client_transaction`。
-  - 共用分流底座：提供 `MonthlyFeeSourceRouter`、`MonthlyFeeSourceRoutingService`（三态分流：整月老 / 月中对半开 / 整月新）以及轻量老表探针 `selectRootAccountIdsWithLegacyTransactions`（兜底跨月延迟清算）。
+  - 写入端按费用域独立截断：常规 9 项费用与 Scheme Fee（`SYSTEM_FEE_COLLECT` + RS `syncSchemeFees`）分别按 `quantumCardNonSchemeFeeValues()` / `quantumCardSchemeFeeValues()` 截断老月结区间，统一收口到 `MonthlyFeeSourceRoutingService.truncateStatementMonthMap(...)`（底层 SQL 聚合 `selectEarliestMigrateTimeByAccounts` + 500 条分批）。
+  - 共用分流底座：提供 `MonthlyFeeSourceRouter`（入口去重）、`MonthlyFeeSourceRoutingService`（三态分流：整月老 / 月中对半开 / 整月新，排除 Scheme Fee）以及轻量老表探针 `selectRootAccountIdsWithLegacyTransactions`（500 条分批兜底跨月延迟清算）。
   - 枚举对齐：下沉新增枚举 `DeclineFeeMonthly`、`KycVerificationFee`、`KycPmVerificationFee`。
 - **文档**：
   - [`PD-3266-开发方案.md`](./PD-3266-monthly-settlement-judgment/PD-3266-开发方案.md)
@@ -33,7 +33,7 @@
 - **定位**：月结账单**算费主汇总入口**接入新费率体系。
 - **核心内容**：
   - 重构 `ApiClientTransactionServiceImpl.getApiClientMonthlySettlementFee`，接入 `MonthlyFeeSourceRoutingService` 三态分流 + 跨月延迟清算老表探针兜底。
-  - 渠道扩展统计 `getMonthProviderExtends` 兼容老表与新表合并（恢复 Greenplum 净消费先行隔离 + 专用线程池并发）；保持 15 项 CaaS 低消公式与 7 项实时实收 `*_CLOSED` 口径不变。
+  - 渠道扩展统计 `getMonthProviderExtends` 兼容老表与新表合并（恢复 Greenplum 净消费先行隔离 + 专用线程池并发），按单渠道正净消费占比分摊 `TOP_UP_FEE`（含尾差兜底）；保持 15 项 CaaS 低消公式与 7 项实时实收 `*_CLOSED` 口径不变。
   - 活跃卡费（API 客户 & 直客共用 `QuantumCardActiveCardBillServiceImpl`）、三方 KYC 费（`KycVerificationFee`）、KYC-PM 费（`KycPmVerificationFee`）均兼容「优先查新表 `account_fee_item`，未命中兜底老表 `accountFee`」。
 - **文档**：
   - [`PD-3783-开发方案.md`](./PD-3783-minimum-bill-consumption/PD-3783-开发方案.md)
