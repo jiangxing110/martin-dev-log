@@ -229,3 +229,108 @@ WHERE "id" IN (
     'c1eacbc4-7c9a-47ce-951a-5291e83c8d3a',
     'b0efac9f-0452-48c5-a2aa-69f37e0aa662'
 );
+
+
+
+DeclineFeeMonthly,KycVerificationFee,KycPmVerificationFee,QuantumCardActiveFee
+INSERT INTO table_name ("channel") VALUES
+('BlueBanc'),('I2c'),
+('QbitIssuing'),
+(NULL);
+
+
+INSERT INTO table_name ("id", "remarks", "create_time", "update_time", "delete_time", "version", "template_id", "fee_name", "channel", "channel_field", "transaction_country", "deduction_node", "rate_type", "max_amount", "min_amount", "rate_value", "effective_time", "expiration_time", "ladder_max_amount", "ladder_min_amount", "account_id", "collection_rate_value", "related_id", "partner_commission_fee_id", "root_rate_value", "account_fee_id") VALUES
+(2128336511779323906, '', '2026-12-03T11:52:18.873495+08:00', '2026-12-03T11:52:18.873495+08:00', NULL, 1, NULL, 'DeclineFeeMonthly', 'QbitIssuing', '49387576', 'all', 'monthly', 'fixed', NULL, NULL, 0.500000000000, '2026-08-13T00:00:00+08:00', '2099-01-01T00:00:00+08:00', NULL, 1.000000000000, 'c049d5dc-6eca-4f97-85d9-b3e2f50ea2e0', 0.000000000000, '0f2dda1d-4bc0-41f6-82f3-4d3a4ec105a6', NULL, 0.500000000000, NULL),
+(2128115479097122818, '账户开通同步根模板费用', '2026-12-02T21:14:02.408157+08:00', '2026-12-02T21:14:02.408157+08:00', NULL, 1, 2054476247235284994, 'KycPmVerificationFee', NULL, NULL, 'all', 'monthly', 'fixed', NULL, NULL, 0.850000000000, '2026-08-13T00:00:00+08:00', '2099-11-28T23:02:54+08:00', NULL, 0.000000000000, '6c9ba5a6-7f7b-41df-b2b7-ebfec6543693', 0.000000000000, '78c5eef6-68b9-428c-bfd1-174860ec8973', NULL, 0.850000000000, NULL),
+(2128115478962905089, '账户开通同步根模板费用', '2026-12-02T21:14:02.408157+08:00', '2026-12-02T21:14:02.408157+08:00', NULL, 1, 2054476247235284994, 'KycVerificationFee', NULL, NULL, 'all', 'monthly', 'fixed', NULL, NULL, 1.500000000000, '2026-08-13T00:00:00+08:00', '2099-11-28T23:02:54+08:00', NULL, 0.000000000000, '6c9ba5a6-7f7b-41df-b2b7-ebfec6543693', 0.000000000000, '78c5eef6-68b9-428c-bfd1-174860ec8972', NULL, 1.500000000000, NULL),
+(2128477004513177601, '账户开通同步根模板费用', '2026-12-03T21:10:35.586126+08:00', '2026-12-03T21:10:35.586126+08:00', NULL, 1, 2054479724258758658, 'QuantumCardActiveFee', 'I2c', '45492416', 'all', 'monthly', 'fixed', NULL, NULL, 0.250000000000, '2026-08-13T00:00:00+08:00', '2099-12-31T08:00:00+08:00', NULL, 0.000000000000, '3aed0ceb-5086-43be-8aae-d817b671ae0e', 0.000000000000, 'b553e7d3-2303-42a2-a2c3-b4fa07ba4f61', NULL, 0.250000000000, NULL);
+参考上面的交易我想给下面这三个accountId造这两种数据
+154e83ed-f280-4781-bea8-97a863fc9c7f,
+da997a1f-b6f7-4cf5-a6eb-af45fe90e56f, 
+fc3827ec-58e9-4f42-a661-a3aa658c3e61
+1.remarks='新费率无订单费用test',创建时间,有效时间都是11月12号
+2.deduction_node=monthly
+3.DeclineFeeMonthly,QuantumCardActiveFee  channel要BlueBanc,I2c,QbitIssuing三个渠道都要
+
+
+-- ============================================================================
+-- 以下为 PD-3783 无订单费用 account_fee_item 测试数据构建 SQL
+-- （3 个账号 × 8 条 = 24 条）
+-- 明细：
+-- - DeclineFeeMonthly     × 3 渠道（BlueBanc / I2c / QbitIssuing），rate_value = 0.50
+-- - QuantumCardActiveFee  × 3 渠道（BlueBanc / I2c / QbitIssuing），rate_value = 0.25
+-- - KycPmVerificationFee  × 1 条（channel = NULL），rate_value = 0.85
+-- - KycVerificationFee    × 1 条（channel = NULL），rate_value = 1.50
+-- 说明：
+-- 1. id 使用 generate_snowflake_id()，related_id 使用 uuid_generate_v4()
+-- 2. remarks = '新费率无订单费用test'，deduction_node = 'monthly'
+-- 3. create_time / update_time / effective_time 统一为 2026-11-12 00:00:00+08
+-- ============================================================================
+
+WITH target_accounts(account_id) AS (
+    VALUES
+        ('154e83ed-f280-4781-bea8-97a863fc9c7f'::uuid),
+        ('da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'::uuid),
+        ('fc3827ec-58e9-4f42-a661-a3aa658c3e61'::uuid)
+),
+fee_templates(template_id, fee_name, channel, channel_field, rate_value, ladder_min_amount) AS (
+    VALUES
+        (NULL::bigint,                'DeclineFeeMonthly',    'BlueBanc',    NULL::varchar, 0.500000000000::numeric, 1.000000000000::numeric),
+        (NULL::bigint,                'DeclineFeeMonthly',    'I2c',         NULL::varchar, 0.500000000000::numeric, 1.000000000000::numeric),
+        (NULL::bigint,                'DeclineFeeMonthly',    'QbitIssuing', NULL::varchar, 0.500000000000::numeric, 1.000000000000::numeric),
+        (2054479724258758658::bigint, 'QuantumCardActiveFee', 'BlueBanc',    NULL::varchar, 0.250000000000::numeric, 0.000000000000::numeric),
+        (2054479724258758658::bigint, 'QuantumCardActiveFee', 'I2c',         NULL::varchar, 0.250000000000::numeric, 0.000000000000::numeric),
+        (2054479724258758658::bigint, 'QuantumCardActiveFee', 'QbitIssuing', NULL::varchar, 0.250000000000::numeric, 0.000000000000::numeric),
+        (2054476247235284994::bigint, 'KycPmVerificationFee', NULL::varchar, NULL::varchar, 0.850000000000::numeric, 0.000000000000::numeric),
+        (2054476247235284994::bigint, 'KycVerificationFee',   NULL::varchar, NULL::varchar, 1.500000000000::numeric, 0.000000000000::numeric)
+)
+INSERT INTO "public"."account_fee_item" (
+    "id", "remarks", "create_time", "update_time", "delete_time", "version",
+    "template_id", "fee_name", "channel", "channel_field", "transaction_country",
+    "deduction_node", "rate_type", "max_amount", "min_amount", "rate_value",
+    "effective_time", "expiration_time", "ladder_max_amount", "ladder_min_amount",
+    "account_id", "collection_rate_value", "related_id",
+    "partner_commission_fee_id", "root_rate_value", "account_fee_id"
+)
+SELECT
+    generate_snowflake_id(),
+    '新费率无订单费用test',
+    '2026-11-12 00:00:00+08'::timestamptz,
+    '2026-11-12 00:00:00+08'::timestamptz,
+    NULL,
+    1,
+    ft.template_id,
+    ft.fee_name,
+    ft.channel,
+    ft.channel_field,
+    'all',
+    'monthly',
+    'fixed',
+    NULL,
+    NULL,
+    ft.rate_value,
+    '2026-11-12 00:00:00+08'::timestamptz,
+    '2099-12-31 08:00:00+08'::timestamptz,
+    NULL,
+    ft.ladder_min_amount,
+    ta.account_id,
+    0.000000000000::numeric,
+    uuid_generate_v4(),
+    NULL,
+    ft.rate_value,
+    NULL
+FROM target_accounts ta
+CROSS JOIN fee_templates ft;
+
+-- 校验插入结果（预期每个账号 8 条，3 个账号共 24 条）
+-- SELECT "account_id", "fee_name", "channel", "rate_value", "deduction_node", "create_time", "effective_time"
+-- FROM "public"."account_fee_item"
+-- WHERE "remarks" = '新费率无订单费用test'
+-- ORDER BY "account_id", "fee_name", "channel";
+
+-- 清理测试数据 SQL
+-- DELETE FROM "public"."account_fee_item" WHERE "remarks" = '新费率无订单费用test';
+
+        // "154e83ed-f280-4781-bea8-97a863fc9c7f", 部分月结
+        // "da997a1f-b6f7-4cf5-a6eb-af45fe90e56f", 新月结
+        // "fc3827ec-58e9-4f42-a661-a3aa658c3e61"  老月结
