@@ -1,3 +1,35 @@
+   ('4a3bb457-d294-4ddd-8f1c-bde22b59d3fb'::uuid), 26.05.01-28.4.1
+    ('ff22382b-df2e-4a76-b92e-bc32e3b8b089'::uuid) 26.06.01-27.04.30 
+    ('9a6e4d51-d5cf-471f-8c13-9922c1213638'::uuid) 26-07-01-27.10.1 这个是他们的scheme 的费率时间
+
+ff22382b-df2e-4a76-b92e-bc32e3b8b089 6.04 -now 
+9a6e4d51-d5cf-471f-8c13-9922c1213638 8.19-8.22
+4a3bb457-d294-4ddd-8f1c-bde22b59d3fb 9.24 -11.17
+
+
+{"accountIds":["ff22382b-df2e-4a76-b92e-bc32e3b8b089"],"startDate":"2026-06-04 00:00:00","endDate":"2026-07-01 00:00:00"}
+{"accountIds":["ff22382b-df2e-4a76-b92e-bc32e3b8b089"],"startDate":"2026-07-01 00:00:00","endDate":"2026-08-01 00:00:00"}
+{"accountIds":["ff22382b-df2e-4a76-b92e-bc32e3b8b089"],"startDate":"2026-08-01 00:00:00","endDate":"2026-09-01 00:00:00"}
+{"accountIds":["ff22382b-df2e-4a76-b92e-bc32e3b8b089"],"startDate":"2026-09-01 00:00:00","endDate":"2026-09-15 00:00:00"}
+{"accountIds":["ff22382b-df2e-4a76-b92e-bc32e3b8b089"],"startDate":"2026-09-15 00:00:00","endDate":"2026-10-01 00:00:00"}
+{"accountIds":["ff22382b-df2e-4a76-b92e-bc32e3b8b089"],"startDate":"2026-10-01 00:00:00","endDate":"2026-11-10 00:00:00"}
+
+
+
+{"accountIds":["9a6e4d51-d5cf-471f-8c13-9922c1213638"],"startDate":"2026-08-17 00:00:00","endDate":"2026-08-23 00:00:00"}
+
+
+
+{"accountIds":["4a3bb457-d294-4ddd-8f1c-bde22b59d3fb"],"startDate":"2026-09-24 00:00:00","endDate":"2026-10-01 00:00:00"}
+{"accountIds":["4a3bb457-d294-4ddd-8f1c-bde22b59d3fb"],"startDate":"2026-10-01 00:00:00","endDate":"2026-11-01 00:00:00"}
+{"accountIds":["4a3bb457-d294-4ddd-8f1c-bde22b59d3fb"],"startDate":"2026-11-01 00:00:00","endDate":"2026-11-10 00:00:00"}
+
+
+ff22382b-df2e-4a76-b92e-bc32e3b8b089 6.04-9.15
+
+
+
+
 一、2026 年 2 月（6 组）
 账户：e83b6e59-cd6b-4f77-9c0e-388ec2486bc4
 {"accountIds":["e83b6e59-cd6b-4f77-9c0e-388ec2486bc4"],"startDate":"2026-02-11 00:00:00","endDate":"2026-02-21 00:00:00"}

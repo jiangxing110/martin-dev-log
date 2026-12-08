@@ -52,7 +52,7 @@ COMMENT ON COLUMN partner_cashback_config.effective_month IS '本版本生效起
 COMMENT ON COLUMN partner_cashback_config.expire_month IS '本版本被新版本替换后的截止账单月（格式YYYY-MM，闭区间包含）；为NULL表示尚未被新版本替换（当前最新生效版本）';
 COMMENT ON COLUMN partner_cashback_config.effective_time IS '业务合同有效期开始时间，客户维度同步至 accountFee.startTime';
 COMMENT ON COLUMN partner_cashback_config.expiration_time IS '业务合同有效期结束时间（默认自生效起1年，可编辑），客户维度同步至 accountFee.endTime';
-COMMENT ON COLUMN partner_cashback_config.status IS '版本生命周期状态：ACTIVE-当前生效版本，REPLACED-已被新版本替代（仍保留供历史账单月查询），EXPIRED-已过合同有效期';
+COMMENT ON COLUMN partner_cashback_config.status IS '版本生命周期状态：PENDING-待审批版本（不生效、不参与算佣），ACTIVE-当前生效版本，REPLACED-已被新版本替代（仍保留供历史账单月查询）';
 COMMENT ON COLUMN partner_cashback_config.approval_id IS '触发本次生效的统一佣金审核单ID，用于审批追溯与审计对账';
 COMMENT ON COLUMN partner_cashback_config.remarks IS '配置备注信息';
 COMMENT ON COLUMN partner_cashback_config.version IS '配置递增版本号/乐观锁版本号，从1开始';

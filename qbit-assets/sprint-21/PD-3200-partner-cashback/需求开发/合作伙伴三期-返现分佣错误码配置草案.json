@@ -1,0 +1,429 @@
+{
+  "types": [
+    {
+      "id": "2130143716023279617",
+      "name": "新合伙人",
+      "parentId": "1909577572209463298",
+      "code": 117,
+      "fullCode": "110117"
+    }
+  ],
+  "codes": [
+    {
+      "id": "2130186895156322305",
+      "code": "11011700001",
+      "typeId": "2130143716023279617",
+      "message": "返现配置参数无效，请检查必填项",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": "2130186895156322307",
+      "code": "11011700001",
+      "typeId": "2130143716023279617",
+      "message": "返现配置参数无效，请检查必填项",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": "2130186895156322306",
+      "code": "11011700001",
+      "typeId": "2130143716023279617",
+      "message": "Invalid cashback configuration parameters. Please check required fields.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": "2130186895156322308",
+      "code": "11011700001",
+      "typeId": "2130143716023279617",
+      "message": "Invalid cashback configuration parameters. Please check required fields.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700002",
+      "typeId": "2130143716023279617",
+      "message": "毛利分佣模式不支持配置返现",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700002",
+      "typeId": "2130143716023279617",
+      "message": "毛利分佣模式不支持配置返现",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700002",
+      "typeId": "2130143716023279617",
+      "message": "Gross profit share mode does not support cashback configuration.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700002",
+      "typeId": "2130143716023279617",
+      "message": "Gross profit share mode does not support cashback configuration.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700003",
+      "typeId": "2130143716023279617",
+      "message": "当前渠道不支持该返现类型",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700003",
+      "typeId": "2130143716023279617",
+      "message": "当前渠道不支持该返现类型",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700003",
+      "typeId": "2130143716023279617",
+      "message": "The selected channel does not support this cashback type.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700003",
+      "typeId": "2130143716023279617",
+      "message": "The selected channel does not support this cashback type.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700004",
+      "typeId": "2130143716023279617",
+      "message": "合作伙伴角色与所选佣金方式不匹配",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700004",
+      "typeId": "2130143716023279617",
+      "message": "合作伙伴角色与所选佣金方式不匹配",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700004",
+      "typeId": "2130143716023279617",
+      "message": "Partner role does not match the selected commission mode.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700004",
+      "typeId": "2130143716023279617",
+      "message": "Partner role does not match the selected commission mode.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700005",
+      "typeId": "2130143716023279617",
+      "message": "有效期结束时间必须晚于开始时间",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700005",
+      "typeId": "2130143716023279617",
+      "message": "有效期结束时间必须晚于开始时间",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700005",
+      "typeId": "2130143716023279617",
+      "message": "Expiration time must be later than effective time.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700005",
+      "typeId": "2130143716023279617",
+      "message": "Expiration time must be later than effective time.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700006",
+      "typeId": "2130143716023279617",
+      "message": "启用返现门槛时，门槛金额必须大于 0",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700006",
+      "typeId": "2130143716023279617",
+      "message": "启用返现门槛时，门槛金额必须大于 0",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700006",
+      "typeId": "2130143716023279617",
+      "message": "Threshold amount must be greater than 0 when threshold is enabled.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700006",
+      "typeId": "2130143716023279617",
+      "message": "Threshold amount must be greater than 0 when threshold is enabled.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700007",
+      "typeId": "2130143716023279617",
+      "message": "阶梯返现比例配置非法，请检查区间连续性与比例范围",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700007",
+      "typeId": "2130143716023279617",
+      "message": "阶梯返现比例配置非法，请检查区间连续性与比例范围",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700007",
+      "typeId": "2130143716023279617",
+      "message": "Invalid cashback tier configuration. Please check tier continuity and rate range.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700007",
+      "typeId": "2130143716023279617",
+      "message": "Invalid cashback tier configuration. Please check tier continuity and rate range.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700009",
+      "typeId": "2130143716023279617",
+      "message": "客户在当前渠道已存在互斥的返现费率配置，NR 与 RS 不能共存",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700009",
+      "typeId": "2130143716023279617",
+      "message": "客户在当前渠道已存在互斥的返现费率配置，NR 与 RS 不能共存",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700009",
+      "typeId": "2130143716023279617",
+      "message": "Conflicting cashback fee configuration exists for this customer on the channel; NR and RS cannot coexist.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700009",
+      "typeId": "2130143716023279617",
+      "message": "Conflicting cashback fee configuration exists for this customer on the channel; NR and RS cannot coexist.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700010",
+      "typeId": "2130143716023279617",
+      "message": "请先为该合作伙伴配置对应渠道的返现费率，再配置客户返现",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700010",
+      "typeId": "2130143716023279617",
+      "message": "请先为该合作伙伴配置对应渠道的返现费率，再配置客户返现",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700010",
+      "typeId": "2130143716023279617",
+      "message": "Please configure the partner's cashback rate for this channel before configuring customer cashback.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700010",
+      "typeId": "2130143716023279617",
+      "message": "Please configure the partner's cashback rate for this channel before configuring customer cashback.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700011",
+      "typeId": "2130143716023279617",
+      "message": "客户返现比例不能高于合作伙伴对应区间的返现配置",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700011",
+      "typeId": "2130143716023279617",
+      "message": "客户返现比例不能高于合作伙伴对应区间的返现配置",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700011",
+      "typeId": "2130143716023279617",
+      "message": "Customer cashback rate cannot exceed the partner's cashback rate for the corresponding tier.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700011",
+      "typeId": "2130143716023279617",
+      "message": "Customer cashback rate cannot exceed the partner's cashback rate for the corresponding tier.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700012",
+      "typeId": "2130143716023279617",
+      "message": "返现配置生效处理中，请稍后重试",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700012",
+      "typeId": "2130143716023279617",
+      "message": "返现配置生效处理中，请稍后重试",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700012",
+      "typeId": "2130143716023279617",
+      "message": "Cashback configuration is being applied. Please try again later.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700012",
+      "typeId": "2130143716023279617",
+      "message": "Cashback configuration is being applied. Please try again later.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700013",
+      "typeId": "2130143716023279617",
+      "message": "当前维度已存在待审批的返现配置，不能重复新增，请直接编辑",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700013",
+      "typeId": "2130143716023279617",
+      "message": "当前维度已存在待审批的返现配置，不能重复新增，请直接编辑",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700013",
+      "typeId": "2130143716023279617",
+      "message": "A pending cashback configuration already exists for this scope. Please edit it directly instead of creating a new one.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700013",
+      "typeId": "2130143716023279617",
+      "message": "A pending cashback configuration already exists for this scope. Please edit it directly instead of creating a new one.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700014",
+      "typeId": "2130143716023279617",
+      "message": "待审批的返现配置不存在或状态已变更",
+      "language": "zh_CN",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700014",
+      "typeId": "2130143716023279617",
+      "message": "待审批的返现配置不存在或状态已变更",
+      "language": "zh_CN",
+      "brandName": "Interlace"
+    },
+    {
+      "id": null,
+      "code": "11011700014",
+      "typeId": "2130143716023279617",
+      "message": "The pending cashback configuration does not exist or its status has changed.",
+      "language": "en_US",
+      "brandName": "QBIT"
+    },
+    {
+      "id": null,
+      "code": "11011700014",
+      "typeId": "2130143716023279617",
+      "message": "The pending cashback configuration does not exist or its status has changed.",
+      "language": "en_US",
+      "brandName": "Interlace"
+    }
+  ]
+}

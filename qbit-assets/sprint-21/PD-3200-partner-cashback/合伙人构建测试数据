@@ -1,0 +1,179 @@
+构建返佣数据
+1.合伙人 8051d443-677e-4581-bfff-93c3d45211ea 邀请码id='9ae73af3-7860-43a7-8f99-8b6ae05b8722'
+2.毛利返佣客户bd9a670b-fb7e-46c0-84a3-9a74cbb888b7
+2.NR返现客户:
+'579e92e6-e126-4d2b-b464-54897a414080': BZ QI 
+'bccc7727-4748-4af9-b8e9-f947e920352a': BZ
+154e83ed-f280-4781-bea8-97a863fc9c7f,
+e7388e93-6310-442f-8a11-14dfe766ecfe,
+aceec2a9-1fb5-479a-ad0b-2f33994574af,
+da997a1f-b6f7-4cf5-a6eb-af45fe90e56f
+  RS返现客户:
+'579e92e6-e126-4d2b-b464-54897a414080':  QI   
+'69e3818f-4b12-4f31-9642-091641e4f092':  BZ 
+154e83ed-f280-4781-bea8-97a863fc9c7f,
+e7388e93-6310-442f-8a11-14dfe766ecfe,
+aceec2a9-1fb5-479a-ad0b-2f33994574af,
+da997a1f-b6f7-4cf5-a6eb-af45fe90e56f
+ 
+remarks 改成合伙人返现客户测试 
+
+---
+
+# 合作伙伴返现分佣测试数据构建与配置步骤（可直接执行版）
+
+> - 合伙人 ID：`8051d443-677e-4581-bfff-93c3d45211ea`
+> - 合伙人邀请码 ID：`9ae73af3-7860-43a7-8f99-8b6ae05b8722`
+> - 测试标识备注：`合伙人返现客户测试`
+> - 通道枚举：`IQ` 对应底层 `QI`，`BZ` 对应 `BZ`，`BB` 对应 `BB`（仅支持 NR）
+
+## 第一步：检查并绑定合伙人与 8 个测试客户（qbit-assets 库）
+
+```sql
+-- 1. 查合伙人类型（决定 commission_mode：
+--    InterlacePartnerWhiteLabel -> BasePriceMarkup
+--    InterlacePartnerReferral / InterlacePartnerSalesAgent -> FlexibleMarkup）
+SELECT p.id AS partner_id, p.type AS partner_type, rc.id AS referral_code_id
+FROM account p
+LEFT JOIN "referralCode" rc ON rc."accountId" = p.id AND rc."deleteTime" IS NULL
+WHERE p.id = '8051d443-677e-4581-bfff-93c3d45211ea'
+  AND p."deleteTime" IS NULL;
+
+-- 2. 先查出 8 个测试客户原值（建议截图/备份原 referralCodeId 和 remarks 方便测完恢复）
+SELECT c.id, c.type, c."referralCodeId", c.remarks, ae."kycStatus"
+FROM account c
+LEFT JOIN "accountExtend" ae ON ae."accountId" = c.id AND ae."deleteTime" IS NULL
+WHERE c.id IN (
+    'bd9a670b-fb7e-46c0-84a3-9a74cbb888b7', -- 毛利返佣客户
+    '579e92e6-e126-4d2b-b464-54897a414080', -- NR(BZ,IQ) / RS(IQ)
+    'bccc7727-4748-4af9-b8e9-f947e920352a', -- NR(BZ)
+    '69e3818f-4b12-4f31-9642-091641e4f092', -- RS(BZ)
+    '154e83ed-f280-4781-bea8-97a863fc9c7f', -- NR / RS
+    'e7388e93-6310-442f-8a11-14dfe766ecfe', -- NR / RS
+    'aceec2a9-1fb5-479a-ad0b-2f33994574af', -- NR / RS
+    'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'  -- NR / RS
+);
+
+-- 3. 绑定到合伙人邀请码 9ae73af3-7860-43a7-8f99-8b6ae05b8722，并将 account.remarks 改为 合伙人返现客户测试
+UPDATE account
+SET "referralCodeId" = '9ae73af3-7860-43a7-8f99-8b6ae05b8722',
+    remarks = '合伙人返现客户测试'
+WHERE id IN (
+    'bd9a670b-fb7e-46c0-84a3-9a74cbb888b7',
+    '579e92e6-e126-4d2b-b464-54897a414080',
+    'bccc7727-4748-4af9-b8e9-f947e920352a',
+    '69e3818f-4b12-4f31-9642-091641e4f092',
+    '154e83ed-f280-4781-bea8-97a863fc9c7f',
+    'e7388e93-6310-442f-8a11-14dfe766ecfe',
+    'aceec2a9-1fb5-479a-ad0b-2f33994574af',
+    'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'
+);
+```
+
+## 第二步：配置合伙人返现规则
+
+### 方式 A：通过接口配置（推荐，可连带测费率上限校验与 accountFee 同步）
+调用 `POST /api/admin/partner/cashback-configs/apply-approved`，`remarks` 传 `"合伙人返现客户测试"`：
+1. 先配 `configScope = "PARTNER"`：`IQ + NR`、`BZ + NR`、`IQ + RS`、`BZ + RS`。
+2. 再按需配 `configScope = "CUSTOMER"`（如 `579e92e6-...`、`bccc7727-...`、`69e3818f-...`），注意客户阶梯费率不得高于合伙人配置。
+
+### 方式 B：直接灌 SQL 快速测计算引擎
+> 如合伙人是白标（`InterlacePartnerWhiteLabel`），请将 `'FlexibleMarkup'` 替换为 `'BasePriceMarkup'`。
+
+```sql
+-- 合伙人维度主表配置（覆盖 IQ/BZ × NR/RS，有效期 2025-01 ~ 2027-12）
+INSERT INTO partner_cashback_config (
+    id, config_scope, partner_id, account_id, commission_mode,
+    channel, cashback_type, has_threshold, threshold_amount,
+    effective_month, expire_month, effective_time, expiration_time,
+    status, remarks, version
+) VALUES
+(9900001, 'PARTNER', '8051d443-677e-4581-bfff-93c3d45211ea', NULL, 'FlexibleMarkup', 'IQ', 'NR', FALSE, 0, '2025-01', NULL, '2025-01-01 00:00:00', '2027-12-31 23:59:59', 'ACTIVE', '合伙人返现客户测试', 1),
+(9900002, 'PARTNER', '8051d443-677e-4581-bfff-93c3d45211ea', NULL, 'FlexibleMarkup', 'BZ', 'NR', FALSE, 0, '2025-01', NULL, '2025-01-01 00:00:00', '2027-12-31 23:59:59', 'ACTIVE', '合伙人返现客户测试', 1),
+(9900003, 'PARTNER', '8051d443-677e-4581-bfff-93c3d45211ea', NULL, 'FlexibleMarkup', 'IQ', 'RS', FALSE, 0, '2025-01', NULL, '2025-01-01 00:00:00', '2027-12-31 23:59:59', 'ACTIVE', '合伙人返现客户测试', 1),
+(9900004, 'PARTNER', '8051d443-677e-4581-bfff-93c3d45211ea', NULL, 'FlexibleMarkup', 'BZ', 'RS', FALSE, 0, '2025-01', NULL, '2025-01-01 00:00:00', '2027-12-31 23:59:59', 'ACTIVE', '合伙人返现客户测试', 1);
+
+-- 对应阶梯明细（NR 示例：0~100万 0.2%，100万以上 0.3%；RS 示例：0~无上限 50%）
+INSERT INTO partner_cashback_config_detail (
+    id, config_id, ladder_min_amount, ladder_max_amount, rate_value, remarks, version
+) VALUES
+(9900101, 9900001, 0,       1000000, 0.002000, '合伙人返现客户测试', 1),
+(9900102, 9900001, 1000000, NULL,    0.003000, '合伙人返现客户测试', 1),
+(9900103, 9900002, 0,       1000000, 0.002000, '合伙人返现客户测试', 1),
+(9900104, 9900002, 1000000, NULL,    0.003000, '合伙人返现客户测试', 1),
+(9900105, 9900003, 0,       NULL,    0.500000, '合伙人返现客户测试', 1),
+(9900106, 9900004, 0,       NULL,    0.500000, '合伙人返现客户测试', 1);
+```
+
+> 毛利返佣客户 `bd9a670b-fb7e-46c0-84a3-9a74cbb888b7` 需确保 `partner_gross_margin_config` 中合伙人 `8051d443-677e-4581-bfff-93c3d45211ea` 已有生效配置。
+
+## 第三步：核对测试月份源数据（`cash_back_bonuses`）
+
+```sql
+SELECT account_id, month, project, status,
+       purchase_amount, purchase_fail_amount, refund_amount, reversal_amount,
+       channel_rate, scheme_fee, cash_back_amount
+FROM cash_back_bonuses
+WHERE delete_time IS NULL
+  AND status != 'Cancelled'
+  AND month = '2026-03' -- 替换为要测试的结算月
+  AND account_id IN (
+    '579e92e6-e126-4d2b-b464-54897a414080',
+    'bccc7727-4748-4af9-b8e9-f947e920352a',
+    '69e3818f-4b12-4f31-9642-091641e4f092',
+    '154e83ed-f280-4781-bea8-97a863fc9c7f',
+    'e7388e93-6310-442f-8a11-14dfe766ecfe',
+    'aceec2a9-1fb5-479a-ad0b-2f33994574af',
+    'da997a1f-b6f7-4cf5-a6eb-af45fe90e56f'
+  )
+ORDER BY project, account_id;
+```
+
+## 第四步：触发计算与接口验证
+
+1. **XXL-JOB 月度结算 + 推送**：
+   Job 名称：`partner_monthly_commission_calculation_job`
+   单合伙人调试参数：
+   ```json
+   {
+     "partnerAccountId": "8051d443-677e-4581-bfff-93c3d45211ea",
+     "settlementMonth": "2026-03",
+     "snapshotDate": "2026-03-21",
+     "force": true,
+     "sourceBatchNo": "TEST-8051-202603-001"
+   }
+   ```
+2. **当月实时预估接口**：
+   `GET /api/v1/feign/partner/commission/cashback/8051d443-677e-4581-bfff-93c3d45211ea/estimate?month=2026-03`
+
+## 第五步：核对落库结果与清理
+
+```sql
+-- 1. qbit-assets 侧核对汇总与明细
+SELECT * FROM partner_cashback_commission_summary
+WHERE partner_id = '8051d443-677e-4581-bfff-93c3d45211ea' AND delete_time IS NULL
+ORDER BY settlement_month DESC, channel, cashback_type;
+
+SELECT * FROM partner_cashback_commission_detail
+WHERE partner_id = '8051d443-677e-4581-bfff-93c3d45211ea' AND delete_time IS NULL
+ORDER BY channel, cashback_type, account_id;
+
+-- 2. interlace_partner_service 侧核对推送落库结果
+SELECT settlement_month, partner_account_id, gross_margin_commission, markup_commission, cashback_commission
+FROM partner_monthly_commission
+WHERE partner_account_id = '8051d443-677e-4581-bfff-93c3d45211ea' AND deleted_at IS NULL;
+
+SELECT * FROM partner_monthly_cashback_summary
+WHERE partner_account_id = '8051d443-677e-4581-bfff-93c3d45211ea' AND deleted_at IS NULL;
+
+SELECT * FROM partner_monthly_cashback_detail
+WHERE partner_account_id = '8051d443-677e-4581-bfff-93c3d45211ea' AND deleted_at IS NULL;
+
+-- 3. 测完清理测试配置（按 remarks 精准清理）
+DELETE FROM partner_cashback_config_detail WHERE remarks = '合伙人返现客户测试';
+DELETE FROM partner_cashback_config WHERE remarks = '合伙人返现客户测试';
+```
+
+
+
+然后这个费率调整这个接口得注意 状态我们最终的生效状态都要 经审批流审批后生效

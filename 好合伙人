@@ -26,4 +26,38 @@ assets_acceptance_fee_eq_zero,crypto_connect
 不知道这个交易产生的fee 是否已经算到main
 
 
+我觉得        BigDecimal schemeFee = defaultZero(quantumAccountTransferService.getRsSchemeFee(accountId, channel.getProviders(), startTime, endTime, country));
+这个我们之间查询SELECT *
+FROM cash_back_bonuses cbb 
+LIMIT 100; 里对于对schemefee 就可以了 我们要他们下面有RS 返现的客户的scheme
+RS返现的 净消费 schemefee 都可以从这里查询
 
+  /**
+     * 获取当月实时预估使用的 RS 渠道返现比例（正式月结直接读取 cash_back_bonuses.channel_rate，不走此方法）。
+     */
+    private BigDecimal resolveEstimatedRsChannelRate(PartnerCashbackChannelEnum channel, String monthStr) {
+        if (channel == PartnerCashbackChannelEnum.IQ) {
+            // QI 渠道 2026-11 起渠道比例由 3% 调整为 2%
+            return monthStr.compareTo("2026-11") >= 0 ? QI_RS_CHANNEL_RATE_FROM_2026_11 : QI_RS_CHANNEL_RATE_BEFORE_2026_11;
+        }
+        if (channel == PartnerCashbackChannelEnum.BZ) {
+            return BZ_RS_CHANNEL_RATE;
+        }
+        return BigDecimal.ONE;
+    }
+这个逻辑能不能放到cashback的service里去做？因为这个是针对RS返现的渠道比例，放在cashback service里更合理。
+在那边维护一个方法
+
+
+<!-- 查询合伙人名下全部已过 KYC 的归属主客户（若 API 子户/普通子户的母户也归属同一合伙人则排除，避免与 getStatistic 的子户汇总重复计数） -->
+<select id="selectAllKycPassedCustomerIdsByPartnerId" resultType="java.lang.String">
+这个方法 我觉得有问题的 我们要只返回api的母户id 和 普通客户ID
+然后我们再查询NR返现的时候可拿到这些客户的id去查询他们的返现数据
+我看         PurchaseStatisticBO statistic = quantumAccountTransferService.getStatistic(accountId, channel.getProviders(), startTime, endTime, null);
+这个方法可能会出现一个问题 就是qbit_card_transaction这个表数据很大我怕会卡死
+可以参考一下ApiClientTransactionServiceImpl.getPurchaseNetStatisticByTimeChunks这个方法分段查询
+
+PartnerCashbackDataLoader无法解析符号 'QbitCardProviderEnum'
+'com.qbit.common_all.partner.cashback.service.PartnerCashbackDataLoader' 中的 'getStatisticByTimeChunks(java.lang.String, java.util.List<QbitCardProviderEnum>, java.time.LocalDateTime, java.time.LocalDateTime)' 无法应用于 '(java.lang.String, java.util.List<com.qbit.common.enums.qbitCard.QbitCardProviderEnum>, java.time.LocalDateTime, java.time.LocalDateTime)'
+无法解析符号 'QbitCardProviderEnum'
+'com.qbit.common_all.quantum.account.service.QuantumAccountTransferService' 中的 'getStatistic(java.lang.String, java.util.List<com.qbit.common.enums.qbitCard.QbitCardProviderEnum>, java.lang.String, java.lang.String, java.lang.String)' 无法应用于 '(java.lang.String, java.util.List<QbitCardProviderEnum>, java.lang.String, java.lang.String, null)'
