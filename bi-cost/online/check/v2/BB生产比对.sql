@@ -1,6 +1,7 @@
 --********************************************************************--
 -- Author:         Codex
 -- Created Time:   2026-08-17
+-- Updated Time:   2026-12-09 16:00:14
 -- Description:    量子卡 BB V3 渠道成本明细查询，增加渠道返现核对项
 -- Usage:
 --   1. 修改 params 中的 start_date / end_date。
@@ -41,11 +42,11 @@ bb_base AS (
         COALESCE(SUM(bb.v_dom_clearing_vol * 0.0016), 0) AS visa_domestic_dollar_volume_fee,
         COALESCE(SUM(bb.v_int_clearing_vol * 0.0116), 0) AS visa_international_dollar_volume_fee,
 
-        COALESCE(SUM(bb.m_int_decline_count * 0.3595), 0) AS mastercard_international_decline_fee,
+        COALESCE(SUM(CASE WHEN bb.report_date >= DATE '2026-11-01' THEN bb.m_int_decline_count * 0.3 ELSE bb.m_int_decline_count * 0.3595 END), 0) AS mastercard_international_decline_fee,
         COALESCE(SUM(bb.v_int_decline_count * 0.3570), 0) AS visa_international_decline_fee,
         COALESCE(SUM(bb.dom_refund_count * 0.1090), 0) AS domestic_refund_fee,
 
-        COALESCE(SUM(bb.ac_m_int_decline_count * 0.3595), 0) AS ac_mastercard_international_decline_fee,
+        COALESCE(SUM(CASE WHEN bb.report_date >= DATE '2026-11-01' THEN bb.ac_m_int_decline_count * 0.3 ELSE bb.ac_m_int_decline_count * 0.3595 END), 0) AS ac_mastercard_international_decline_fee,
         COALESCE(SUM(bb.ac_v_int_decline_count * 0.3570), 0) AS ac_visa_international_decline_fee,
         COALESCE(SUM(bb.ac_dom_decline_count * 0.0890), 0) AS ac_domestic_decline_fee,
         

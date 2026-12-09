@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-08-05 16:30:00
--- Updated Time:   2026-08-31 19:08:03
+-- Updated Time:   2026-12-09 16:00:14
 -- Description:    总渠道成本日汇总普通物化视图
 -- Notes:
 --   1. 计算口径对齐 dws_online_total_channel_cost_daily-batch-sql.sql。
@@ -40,10 +40,10 @@ WITH channel_cost_source AS (
           + COALESCE(bb.m_int_refund_count, 0) * 0.4845
           + COALESCE(bb.v_int_refund_count, 0) * 0.4770
           + COALESCE(bb.dom_refund_count, 0) * 0.1090
-          + COALESCE(bb.m_int_decline_count, 0) * 0.3595
+          + COALESCE(bb.m_int_decline_count, 0) * CASE WHEN bb.report_date >= DATE '2026-11-01' THEN 0.3 ELSE 0.3595 END
           + COALESCE(bb.v_int_decline_count, 0) * 0.3570
           + COALESCE(bb.dom_decline_count, 0) * 0.0890
-          + COALESCE(bb.ac_m_int_decline_count, 0) * 0.3595
+          + COALESCE(bb.ac_m_int_decline_count, 0) * CASE WHEN bb.report_date >= DATE '2026-11-01' THEN 0.3 ELSE 0.3595 END
           + COALESCE(bb.ac_v_int_decline_count, 0) * 0.3570
           + COALESCE(bb.ac_dom_decline_count, 0) * 0.0890
           + COALESCE(bb.active_card_count, 0) * 0.1000

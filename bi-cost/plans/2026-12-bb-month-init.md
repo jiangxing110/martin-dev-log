@@ -13,7 +13,7 @@
 ## 全局约束
 
 - 月份窗口为 `[2026-12-01, 2027-01-01)`。
-- `ac_master_int_decline_fee` 单价使用 `0.3`。
+- Mastercard International Decline 与 AC Mastercard International Decline 两项从 2026-11-01 起均按 `0.3` 计价；此前月份保持 `0.3595`。
 - BB 返现率口径为 `2.2241% * 0.9840`，写入 2026-11 `BB_CASH_RATE`。
 - QI `param_a-f` 写入 2026-11 对应 tag；销售返现 rate 写 `1.0000`。
 - BB 2026-11 成本 `293,970`、渠道返现 `193,181` 只作历史核对值。
@@ -23,7 +23,7 @@
 ## 评审关注点
 
 - 时间边界、年月分表名需完整指向 2026-12。
-- 单价 `0.3` 仅用于 AC Mastercard International Decline Fee。
+- Mastercard International Decline 与 AC Mastercard International Decline 两项从 2026-11-01 起均按 `0.3` 计价；此前日期按 `0.3595`。
 - 返现率写入方式须符合既有月度核对脚本参数口径，且不能覆盖 11 月历史值。
 - 11 月核对指标应留作历史基准，不能硬编码为 12 月实际成本或返现。
 - 12 月固定成本脚本应继续读取当月 `CHANNEL_COST` 标签，不得误用 11 月金额。
@@ -57,7 +57,7 @@
 - 新建 `bb_cost_check/BB客户成本-v2-2026-12.sql`
 
 - [x] 从 `bb_cost_check` 最新的 v2 月度脚本复制，设置 12 月区间及对应 auth 分表名。
-- [x] 将 `ac_master_int_decline_fee` 计算系数设为 `0.3`，其他 decline fee 单价保持原样。
+- [x] 将 2026-12 核对脚本中的 Mastercard International Decline 与 AC Mastercard International Decline 两项计算系数均设为 `0.3`，其他 decline fee 单价保持原样。
 - [x] 设置 BB cashback rate 为 `0.022241 * 0.9840` 的数值口径，确认不覆盖既往月份 SQL。
 - [x] 检查 SQL 中月份参数、分表名与单价；11 月核对指标不作为 12 月结果常量。
 
@@ -96,5 +96,8 @@
 - [x] 基于逐日对账确认 Card Service 费率精度差异，将 batch/CDC 中 0.00095、0.00145、0.00445 三个乘数的精度统一为 DECIMAL(20,8)。
 - [x] 根据特殊码交叉对账结果，修正 DWM batch/CDC 的 `has_special_code` 计算，使其与销售 SQL 对 `[1001]`、`[1103]`、`[1105]` 的 JSONB 数组包含判断一致。
 - [ ] 按顺序重刷 2026-11 DWM 与 DWS，并复核 ACS VIP、VRM、DCSF 差值。
+- [x] 将 BB 两项 Mastercard International Decline 费率按 `report_date >= 2026-11-01` 切换为 `0.3`，并保留此前日期 `0.3595`。
+- [x] 同步修改销售佣金估算视图与合伙人毛利视图中的两项 BB 成本费率。
+- [ ] 依次刷新销售佣金估算视图和合伙人毛利视图，使 2026-11 起的成本金额生效。
 - [ ] 回刷 2026-11 后比较差异项，确认 QBIT 条件对各成本项的影响。
 - [ ] `usd_amount IS NOT NULL` 暂未补入：DWM 已将 NULL 转成 0，DWS 无法区分原始 NULL 与真实 0。若回刷后 VRM/DCSF 仍有差异，再将原值是否为空作为 DWM 字段传到 DWS 并重跑上游。

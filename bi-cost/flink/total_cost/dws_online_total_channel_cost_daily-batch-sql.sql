@@ -235,10 +235,10 @@ SELECT
       + COALESCE(bb.m_int_refund_count, 0) * 0.4845
       + COALESCE(bb.v_int_refund_count, 0) * 0.4770
       + COALESCE(bb.dom_refund_count, 0) * 0.1090
-      + COALESCE(bb.m_int_decline_count, 0) * 0.3595
+      + COALESCE(bb.m_int_decline_count, 0) * CASE WHEN bb.report_date >= DATE '2026-11-01' THEN 0.3 ELSE 0.3595 END
       + COALESCE(bb.v_int_decline_count, 0) * 0.3570
       + COALESCE(bb.dom_decline_count, 0) * 0.0890
-      + COALESCE(bb.ac_m_int_decline_count, 0) * 0.3595
+      + COALESCE(bb.ac_m_int_decline_count, 0) * CASE WHEN bb.report_date >= DATE '2026-11-01' THEN 0.3 ELSE 0.3595 END
       + COALESCE(bb.ac_v_int_decline_count, 0) * 0.3570
       + COALESCE(bb.ac_dom_decline_count, 0) * 0.0890
       + COALESCE(bb.active_card_count, 0) * 0.1000

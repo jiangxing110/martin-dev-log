@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-11-02
--- Updated Time:   2026-11-26 12:03:58
+-- Updated Time:   2026-12-09 16:00:14
 -- Description:    销售毛利近3个自然月日粒度估算物化视图
 -- Notes:
 --   1. 结构/刷新方式参考 sale-repoet/sales-commission/table-scripts/mv_sales_commission_recent_estimate_v3.sql。
@@ -127,10 +127,10 @@ card_channel_finance_raw AS (
       + COALESCE(b.m_int_refund_count, 0) * 0.4845
       + COALESCE(b.v_int_refund_count, 0) * 0.4770
       + COALESCE(b.dom_refund_count, 0) * 0.1090
-      + COALESCE(b.m_int_decline_count, 0) * 0.3595
+      + COALESCE(b.m_int_decline_count, 0) * CASE WHEN b.report_date >= DATE '2026-11-01' THEN 0.3 ELSE 0.3595 END
       + COALESCE(b.v_int_decline_count, 0) * 0.3570
       + COALESCE(b.dom_decline_count, 0) * 0.0890
-      + COALESCE(b.ac_m_int_decline_count, 0) * 0.3595
+      + COALESCE(b.ac_m_int_decline_count, 0) * CASE WHEN b.report_date >= DATE '2026-11-01' THEN 0.3 ELSE 0.3595 END
       + COALESCE(b.ac_v_int_decline_count, 0) * 0.3570
       + COALESCE(b.ac_dom_decline_count, 0) * 0.0890
       + COALESCE(b.active_card_count, 0) * 0.1000

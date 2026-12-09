@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         Codex
 -- Created Time:   2026-11-09 14:00:00
--- Updated Time:   2026-11-09 17:10:00
+-- Updated Time:   2026-12-09 16:00:14
 -- Description:    按客户和期间逐项查询 BB v2 渠道成本，API 子户并入主户
 -- Usage:
 --   1. 在 PostgreSQL / ADBPG 中直接执行。
@@ -77,10 +77,10 @@ bb_cost_items AS (
     UNION ALL SELECT 160, '成本', 'Mastercard International Refund 费', SUM(COALESCE(m_int_refund_count, 0))::numeric, 0.4845::numeric, SUM(COALESCE(m_int_refund_count, 0) * 0.4845)::numeric FROM bb_scope
     UNION ALL SELECT 170, '成本', 'VISA International Refund 费', SUM(COALESCE(v_int_refund_count, 0))::numeric, 0.4770::numeric, SUM(COALESCE(v_int_refund_count, 0) * 0.4770)::numeric FROM bb_scope
     UNION ALL SELECT 180, '成本', 'Domestic Refund 费', SUM(COALESCE(dom_refund_count, 0))::numeric, 0.1090::numeric, SUM(COALESCE(dom_refund_count, 0) * 0.1090)::numeric FROM bb_scope
-    UNION ALL SELECT 190, '成本', 'Mastercard International Decline 费', SUM(COALESCE(m_int_decline_count, 0))::numeric, 0.3595::numeric, SUM(COALESCE(m_int_decline_count, 0) * 0.3595)::numeric FROM bb_scope
+    UNION ALL SELECT 190, '成本', 'Mastercard International Decline 费', SUM(COALESCE(m_int_decline_count, 0))::numeric, CASE WHEN MIN(report_date) >= DATE '2026-11-01' THEN 0.3::numeric WHEN MAX(report_date) < DATE '2026-11-01' THEN 0.3595::numeric ELSE NULL::numeric END, SUM(CASE WHEN report_date >= DATE '2026-11-01' THEN COALESCE(m_int_decline_count, 0) * 0.3 ELSE COALESCE(m_int_decline_count, 0) * 0.3595 END)::numeric FROM bb_scope
     UNION ALL SELECT 200, '成本', 'VISA International Decline 费', SUM(COALESCE(v_int_decline_count, 0))::numeric, 0.3570::numeric, SUM(COALESCE(v_int_decline_count, 0) * 0.3570)::numeric FROM bb_scope
     UNION ALL SELECT 210, '成本', 'Domestic Decline 费', SUM(COALESCE(dom_decline_count, 0))::numeric, 0.0890::numeric, SUM(COALESCE(dom_decline_count, 0) * 0.0890)::numeric FROM bb_scope
-    UNION ALL SELECT 220, '成本', 'AC Mastercard International Decline 费', SUM(COALESCE(ac_m_int_decline_count, 0))::numeric, 0.3595::numeric, SUM(COALESCE(ac_m_int_decline_count, 0) * 0.3595)::numeric FROM bb_scope
+    UNION ALL SELECT 220, '成本', 'AC Mastercard International Decline 费', SUM(COALESCE(ac_m_int_decline_count, 0))::numeric, CASE WHEN MIN(report_date) >= DATE '2026-11-01' THEN 0.3::numeric WHEN MAX(report_date) < DATE '2026-11-01' THEN 0.3595::numeric ELSE NULL::numeric END, SUM(CASE WHEN report_date >= DATE '2026-11-01' THEN COALESCE(ac_m_int_decline_count, 0) * 0.3 ELSE COALESCE(ac_m_int_decline_count, 0) * 0.3595 END)::numeric FROM bb_scope
     UNION ALL SELECT 230, '成本', 'AC VISA International Decline 费', SUM(COALESCE(ac_v_int_decline_count, 0))::numeric, 0.3570::numeric, SUM(COALESCE(ac_v_int_decline_count, 0) * 0.3570)::numeric FROM bb_scope
     UNION ALL SELECT 240, '成本', 'AC Domestic Decline 费', SUM(COALESCE(ac_dom_decline_count, 0))::numeric, 0.0890::numeric, SUM(COALESCE(ac_dom_decline_count, 0) * 0.0890)::numeric FROM bb_scope
     UNION ALL SELECT 250, '成本', 'Active Card 账户费', SUM(COALESCE(active_card_count, 0))::numeric, 0.1000::numeric, SUM(COALESCE(active_card_count, 0) * 0.1000)::numeric FROM bb_scope

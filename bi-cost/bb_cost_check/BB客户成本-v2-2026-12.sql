@@ -496,7 +496,7 @@ merged AS (
         COALESCE(q5.visa_int_refund_count,0)*0.4770 AS visa_int_refund_fee,
         COALESCE(q5.dom_refund_count,0)*0.1090 AS dom_refund_fee,
 				
-        COALESCE(q6.master_int_decline_count,0)* 0.3595 AS master_int_decline_fee,
+        COALESCE(q6.master_int_decline_count,0)* 0.3 AS master_int_decline_fee,
         COALESCE(q6.visa_int_decline_count,0) * 0.3570 AS visa_int_decline_fee,
         COALESCE(q6.dom_decline_count,0)* 0.0890 AS dom_decline_fee,
 				

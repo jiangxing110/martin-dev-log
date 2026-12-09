@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-08-20
--- Updated Time:   2026-10-12 17:51:45
+-- Updated Time:   2026-12-09 16:00:14
 -- Description:    销售佣金8号前预估物化视图 v3
 -- Notes:
 --   1. 基于 v1，新增结汇成本、线下退款、收入调整、返现调整、线下实体卡制卡费的支持；
@@ -531,10 +531,10 @@ qbit_card_bb_cost AS (
       + COALESCE(b.m_int_refund_count, 0) * 0.4845
       + COALESCE(b.v_int_refund_count, 0) * 0.4770
       + COALESCE(b.dom_refund_count, 0) * 0.1090
-      + COALESCE(b.m_int_decline_count, 0) * 0.3595
+      + COALESCE(b.m_int_decline_count, 0) * CASE WHEN b.report_date >= DATE '2026-11-01' THEN 0.3 ELSE 0.3595 END
       + COALESCE(b.v_int_decline_count, 0) * 0.3570
       + COALESCE(b.dom_decline_count, 0) * 0.0890
-      + COALESCE(b.ac_m_int_decline_count, 0) * 0.3595
+      + COALESCE(b.ac_m_int_decline_count, 0) * CASE WHEN b.report_date >= DATE '2026-11-01' THEN 0.3 ELSE 0.3595 END
       + COALESCE(b.ac_v_int_decline_count, 0) * 0.3570
       + COALESCE(b.ac_dom_decline_count, 0) * 0.0890
       + COALESCE(b.active_card_count, 0) * 0.1000
