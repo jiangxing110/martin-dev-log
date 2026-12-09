@@ -1,21 +1,21 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-08-25 00:00:00
--- Updated Time:   2026-08-31 00:10:00
+-- Updated Time:   2026-12-09 15:41:35
 -- Description:    量子卡交易大宽表两小时窗口增量回刷
 --
 -- 口径：
---   1. 每次执行读取当前时间前 2 小时至当前时间的 qbit_card_transaction_2026q3。
+--   1. 每次执行读取稳定交易表 public."qbit_card_transaction" 中当前时间前 2 小时至当前时间的交易。
 --   2. INSERT 读取当时 lookup 到的卡/卡组/账户/销售字段并固化。
 --   3. UPDATE 读取目标宽表已有维度字段，只替换交易主表字段。
 --   4. qbitCard、account、accountExtend 使用 ODS 表做 JDBC Lookup；qbitCardGroup 直接查询物理表并将 UUID 转为 text。
 --   5. business_code_list 直接来自 specialSourceData.code。
 --   6. qbit_card_group_transaction 不加入本宽表，避免一对多展开。
---   7. 本脚本是按两小时调度的 JDBC 增量回刷，不使用 replication slot；调度窗口为当前时间前 2 小时至当前时间。
+--   7. VVP 需配置本脚本每小时触发一次；本脚本不使用 replication slot，每次读取实际执行时刻前 2 小时至当前时刻的交易。
 --
 --   8. api_account_relation、dim_sale_account_relation_p 和宽表历史快照继续使用 JDBC Lookup。
 --
--- 注意：qbitCard、account、accountExtend 的 ODS 同步任务需先正常运行；本脚本由平台每两小时调度一次。
+-- 注意：qbitCard、account、accountExtend 的 ODS 同步任务需先正常运行。
 --********************************************************************--
 
 SET 'parallelism.default' = '1';
@@ -71,7 +71,7 @@ CREATE TEMPORARY TABLE source_qbit_card_transaction (
 ) WITH (
     'connector' = 'jdbc',
     'url' = 'jdbc:postgresql://${secret_values.PG_TEST_HOST}:${secret_values.PG_TEST_PORT1}/${secret_values.PG_TEST_DATABASE}',
-    'table-name' = '(SELECT "id"::text AS id, "accountId"::text AS accountid, "cardId"::text AS cardid, "provider" AS provider, "businessType" AS businesstype, status AS status, "displayStatus" AS displaystatus, currency AS currency, CAST("settleAmount" AS numeric(20,4)) AS settleamount, CAST("originalAmount" AS numeric(20,4)) AS originalamount, "transactionCurrency" AS transactioncurrency, CAST("transactionAmount" AS numeric(20,4)) AS transactionamount, CAST(fee AS numeric(20,4)) AS fee, detail AS detail, "sourceId" AS sourceid, "transactionTime" AS transactiontime, "completeTime" AS completetime, "transactionId"::text AS transactionid, "relatedQbitTxId"::text AS relatedqbittxid, "paymentLabel" AS paymentlabel, "platformLabel" AS platformlabel, "secondLabel" AS secondlabel, comments AS comments, "authorizationCode" AS authorizationcode, "isShow" AS isshow, released AS released, "thirdCompleteTime" AS thirdcompletetime, "specialSourceData"::text AS specialsourcedata, "createTime" AS createtime, "updateTime" AS updatetime, "deleteTime" AS deletetime, version AS version FROM public."qbit_card_transaction_2026q3" WHERE (("createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND "createTime" < CURRENT_TIMESTAMP) OR ("updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND "updateTime" < CURRENT_TIMESTAMP))) AS qbit_card_transaction_2h_f',
+    'table-name' = '(SELECT "id"::text AS id, "accountId"::text AS accountid, "cardId"::text AS cardid, "provider" AS provider, "businessType" AS businesstype, status AS status, "displayStatus" AS displaystatus, currency AS currency, CAST("settleAmount" AS numeric(20,4)) AS settleamount, CAST("originalAmount" AS numeric(20,4)) AS originalamount, "transactionCurrency" AS transactioncurrency, CAST("transactionAmount" AS numeric(20,4)) AS transactionamount, CAST(fee AS numeric(20,4)) AS fee, detail AS detail, "sourceId" AS sourceid, "transactionTime" AS transactiontime, "completeTime" AS completetime, "transactionId"::text AS transactionid, "relatedQbitTxId"::text AS relatedqbittxid, "paymentLabel" AS paymentlabel, "platformLabel" AS platformlabel, "secondLabel" AS secondlabel, comments AS comments, "authorizationCode" AS authorizationcode, "isShow" AS isshow, released AS released, "thirdCompleteTime" AS thirdcompletetime, "specialSourceData"::text AS specialsourcedata, "createTime" AS createtime, "updateTime" AS updatetime, "deleteTime" AS deletetime, version AS version FROM public."qbit_card_transaction" WHERE (("createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND "createTime" < CURRENT_TIMESTAMP) OR ("updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND "updateTime" < CURRENT_TIMESTAMP))) AS qbit_card_transaction_2h_f',
     'username' = '${secret_values.PG_TEST_USERNAME}',
     'password' = '${secret_values.PG_TEST_PASSWORD}',
     'driver' = 'org.postgresql.Driver',
@@ -99,7 +99,7 @@ CREATE TEMPORARY TABLE lookup_qbit_card (
 ) WITH (
     'connector' = 'jdbc',
     'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
-    'table-name' = '(SELECT qc.id, qc.qbit_card_no_last_four, qc.provider, qc.type, qc.label, qc.group_id, qc.balance_id, qc.first_six, qc.card_belong, qc.physical_card_status, qc.card_mode, qc.status FROM ods.ods_qbit_card qc WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction_2026q3" qt WHERE qt."cardId"::text = qc.id::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS qbit_card_dim_2h_f',
+    'table-name' = '(SELECT qc.id, qc.qbit_card_no_last_four, qc.provider, qc.type, qc.label, qc.group_id, qc.balance_id, qc.first_six, qc.card_belong, qc.physical_card_status, qc.card_mode, qc.status FROM ods.ods_qbit_card qc WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction" qt WHERE qt."cardId"::text = qc.id::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS qbit_card_dim_2h_f',
     'username' = '${secret_values.ADB_PG_USERNAME}',
     'password' = '${secret_values.ADB_PG_PASSWORD}',
     'driver' = 'org.postgresql.Driver',
@@ -116,7 +116,7 @@ CREATE TEMPORARY TABLE lookup_qbit_card_group (
     'connector' = 'jdbc',
     'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
     -- 子查询先将 UUID 主键转为 text，避免 JDBC Lookup 生成 uuid = varchar。
-    'table-name' = '(SELECT qcg."id"::text AS id, qcg."groupName" AS groupname, qcg.status AS status FROM public."qbitCardGroup" qcg WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction_2026q3" qt INNER JOIN ods.ods_qbit_card qc ON qt."cardId"::text = qc.id::text WHERE qc.group_id::text = qcg."id"::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS qbit_card_group_2h_f',
+    'table-name' = '(SELECT qcg."id"::text AS id, qcg."groupName" AS groupname, qcg.status AS status FROM public."qbitCardGroup" qcg WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction" qt INNER JOIN ods.ods_qbit_card qc ON qt."cardId"::text = qc.id::text WHERE qc.group_id::text = qcg."id"::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS qbit_card_group_2h_f',
     'username' = '${secret_values.ADB_PG_USERNAME}',
     'password' = '${secret_values.ADB_PG_PASSWORD}',
     'driver' = 'org.postgresql.Driver',
@@ -139,7 +139,7 @@ CREATE TEMPORARY TABLE lookup_account (
 ) WITH (
     'connector' = 'jdbc',
     'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
-    'table-name' = '(SELECT acc.id, acc.verified_name, acc.parent_account_id, acc.account_type, acc.verified_name_en, acc.country, acc.referral_code_id, acc.type, acc.display_id, acc.tenant_id FROM ods.ods_account acc WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction_2026q3" qt WHERE qt."accountId"::text = acc.id::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS account_dim_2h_f',
+    'table-name' = '(SELECT acc.id, acc.verified_name, acc.parent_account_id, acc.account_type, acc.verified_name_en, acc.country, acc.referral_code_id, acc.type, acc.display_id, acc.tenant_id FROM ods.ods_account acc WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction" qt WHERE qt."accountId"::text = acc.id::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS account_dim_2h_f',
     'username' = '${secret_values.ADB_PG_USERNAME}',
     'password' = '${secret_values.ADB_PG_PASSWORD}',
     'driver' = 'org.postgresql.Driver',
@@ -154,7 +154,7 @@ CREATE TEMPORARY TABLE lookup_account_extend (
 ) WITH (
     'connector' = 'jdbc',
     'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
-    'table-name' = '(SELECT ae.account_id, ae.system_type FROM ods.ods_account_extend ae WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction_2026q3" qt WHERE qt."accountId"::text = ae.account_id::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS account_extend_2h_f',
+    'table-name' = '(SELECT ae.account_id, ae.system_type FROM ods.ods_account_extend ae WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction" qt WHERE qt."accountId"::text = ae.account_id::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS account_extend_2h_f',
     'username' = '${secret_values.ADB_PG_USERNAME}',
     'password' = '${secret_values.ADB_PG_PASSWORD}',
     'driver' = 'org.postgresql.Driver',
@@ -169,7 +169,7 @@ CREATE TEMPORARY TABLE lookup_api_account_relation (
 ) WITH (
     'connector' = 'jdbc',
     'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
-    'table-name' = '(SELECT aar.account_id::text AS account_id, aar.root_id::text AS root_id FROM public.api_account_relation aar WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction_2026q3" qt WHERE qt."accountId"::text = aar.account_id::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS api_account_relation_2h_f',
+    'table-name' = '(SELECT aar.account_id::text AS account_id, aar.root_id::text AS root_id FROM public.api_account_relation aar WHERE EXISTS (SELECT 1 FROM public."qbit_card_transaction" qt WHERE qt."accountId"::text = aar.account_id::text AND ((qt."createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."createTime" < CURRENT_TIMESTAMP) OR (qt."updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND qt."updateTime" < CURRENT_TIMESTAMP)))) AS api_account_relation_2h_f',
     'username' = '${secret_values.ADB_PG_USERNAME}',
     'password' = '${secret_values.ADB_PG_PASSWORD}',
     'driver' = 'org.postgresql.Driver'
@@ -186,7 +186,7 @@ CREATE TEMPORARY TABLE lookup_sale_relation (
 ) WITH (
     'connector' = 'jdbc',
     'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
-    'table-name' = '(WITH tx_accounts AS (SELECT DISTINCT qt."accountId"::text AS account_id FROM public."qbit_card_transaction_2026q3" qt WHERE ("createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND "createTime" < CURRENT_TIMESTAMP) OR ("updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND "updateTime" < CURRENT_TIMESTAMP)), relation_accounts AS (SELECT account_id FROM tx_accounts UNION SELECT aar.root_id::text FROM tx_accounts ta INNER JOIN public.api_account_relation aar ON aar.account_id::text = ta.account_id AND aar.delete_time IS NULL) SELECT sr.relation_account_id::text AS relation_account_id, sr.sale_id::text AS sale_id, sr.am_id::text AS am_id, sr.operation_manager_id::text AS operation_manager_id FROM dim.dim_sale_account_relation_p sr INNER JOIN relation_accounts ra ON ra.account_id = sr.relation_account_id::text) AS sale_account_relation_2h_f',
+    'table-name' = '(WITH tx_accounts AS (SELECT DISTINCT qt."accountId"::text AS account_id FROM public."qbit_card_transaction" qt WHERE ("createTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND "createTime" < CURRENT_TIMESTAMP) OR ("updateTime" >= CURRENT_TIMESTAMP - INTERVAL ''2 hours'' AND "updateTime" < CURRENT_TIMESTAMP)), relation_accounts AS (SELECT account_id FROM tx_accounts UNION SELECT aar.root_id::text FROM tx_accounts ta INNER JOIN public.api_account_relation aar ON aar.account_id::text = ta.account_id AND aar.delete_time IS NULL) SELECT sr.relation_account_id::text AS relation_account_id, sr.sale_id::text AS sale_id, sr.am_id::text AS am_id, sr.operation_manager_id::text AS operation_manager_id FROM dim.dim_sale_account_relation_p sr INNER JOIN relation_accounts ra ON ra.account_id = sr.relation_account_id::text) AS sale_account_relation_2h_f',
     'username' = '${secret_values.ADB_PG_USERNAME}',
     'password' = '${secret_values.ADB_PG_PASSWORD}',
     'driver' = 'org.postgresql.Driver'

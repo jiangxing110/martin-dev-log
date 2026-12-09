@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-08-25 00:00:00
--- Updated Time:   2026-08-28 00:00:00
+-- Updated Time:   2026-12-09 15:41:35
 -- Description:    量子卡交易大宽表批量初始化/回刷（多 JDBC source）
 --********************************************************************--
 
@@ -21,7 +21,7 @@ SET 'restart-strategy.type' = 'fixed-delay';
 SET 'restart-strategy.fixed-delay.attempts' = '1';
 SET 'restart-strategy.fixed-delay.delay' = '60s';
 
--- 交易 source：只负责按 createTime 读取交易事实，不在 JDBC 查询中关联维度。
+-- 交易 source：从稳定表 public."qbit_card_transaction" 读取；调度器以 ${start_time}、${end_time} 提供 createTime 左闭右开窗口。
 CREATE TEMPORARY TABLE source_qbit_card_transaction (
     id STRING,
     account_id STRING,
