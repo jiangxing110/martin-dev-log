@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-06-15
--- Updated Time:   2026-09-21 18:30:33
+-- Updated Time:   2026-12-09 10:31:02
 -- Description:    Quantum QI v2 DWS 批量初始化/回刷
 -- 作业元信息：
 --   作业类型：批处理
@@ -40,7 +40,7 @@ CREATE TEMPORARY TABLE source_bi_month_tag (
     provider        STRING,
     tag             STRING,
     statistics_time TIMESTAMP(6),
-    amount          DECIMAL(20, 4),
+    amount          DECIMAL(20, 8),
     detail          STRING,
     update_time     TIMESTAMP(6),
     delete_time     TIMESTAMP(6),

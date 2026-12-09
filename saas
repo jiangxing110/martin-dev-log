@@ -1,2 +1,27 @@
 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjRjNWVlNzA1LTFkYjgtNDcyOS04OTU0LTJiY2I4NjZiNmZkZCIsImFjY291bnQiOiIrODYxODU1ODI0MTQ0MCIsInJvbGUiOiJBZG1pbiIsImFjY291bnRJZCI6ImZjMzgyN2VjLTU4ZTktNGY0Mi1hNjYxLWEzYWE2NThjM2U2MSIsInBob25lIjoiKzg2MTg1NTgyNDE0NDAiLCJpc01vcmUiOmZhbHNlLCJpYXQiOjE3OTY2Mjk3NzUsImV4cCI6MTc5NjcxNjE3NX0.3WuCu-kOEn9diPcFgIFk7maLLKNKZyo4I6L-6hoddrY
 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjRjNWVlNzA1LTFkYjgtNDcyOS04OTU0LTJiY2I4NjZiNmZkZCIsImFjY291bnQiOiIrODYxODU1ODI0MTQ0MCIsInJvbGUiOiJBZG1pbiIsImFjY291bnRJZCI6ImZjMzgyN2VjLTU4ZTktNGY0Mi1hNjYxLWEzYWE2NThjM2U2MSIsInBob25lIjoiKzg2MTg1NTgyNDE0NDAiLCJpc01vcmUiOmZhbHNlLCJpYXQiOjE3OTY2MzMzODMsImV4cCI6MTc5NjcxOTc4M30.cI-mPNfU1lO7Zvun1MsrvmC9jDAOGgvL4jCrIu_ruxU
+
+1.我们已经到了12月了想要新增一份12月的bb相关的脚本
+/Users/martinjiang/VsCodeProjects/martin-dev-log/bi-cost/flink/quantum-v2/bb/month-init
+2.bb qi 11月成本和返现已经给了
+BB-202611
+BB成本：293,970
+BB渠道返现：193,181
+返现基数：2.2241%*0.9840
+
+QI-202611
+SET myapp.param_a = '0.9438';
+SET myapp.param_b = '0.8800';
+SET myapp.param_c = '1.1222';
+SET myapp.param_d = '1.02579'; --VRM
+SET myapp.param_e = '1.0222'; --CROSS(对客户)
+SET myapp.param_e = '1'; --CROSS(对销售)
+SET myapp.param_f = '1.08528'; --DCSF
+
+QI-202611
+QI成本:682609
+QI固定成本：42600（包含另一份visa账单、bpc、银行手续费、本身固定成本）
+渠道返现：还没算（销售的不乘以参数）
+渠道返现：834300（给客户毛利的乘以参数）
+3.BB渠道11月起 COALESCE(q7.ac_master_int_decline_count,0) * 0.3 AS ac_master_int_decline_fee,
+  这个成本的价格变了

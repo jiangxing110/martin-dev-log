@@ -5,7 +5,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-07-12
--- Updated Time:   2026-10-20 17:30:03
+-- Updated Time:   2026-12-09 10:31:02
 -- Description:    Quantum QI v2 DWS CDC 按月重算写入 v2
 -- 作业元信息：
 --   作业类型：批式 CDC 修复任务
@@ -59,7 +59,7 @@ CREATE TEMPORARY TABLE source_bi_month_tag (
     provider        STRING,
     tag             STRING,
     statistics_time TIMESTAMP(6),
-    amount          DECIMAL(20, 4),
+    amount          DECIMAL(20, 8),
     detail          STRING,
     update_time     TIMESTAMP(6),
     delete_time     TIMESTAMP(6),
