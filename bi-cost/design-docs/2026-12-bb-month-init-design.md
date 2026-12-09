@@ -43,3 +43,7 @@
 ## 后续修正：QI rate 读取精度
 
 检查 2026-11 查询结果后发现 QI batch 与 CDC 的 month-tag source 将 `amount` 声明为 `DECIMAL(20,4)`，导致 5 位 rate（如 VRM `1.02579`、DCSF `1.08528`）读入时降精度。两处已调整为 `DECIMAL(20,8)`，与 DWS rate 列一致。已写入的历史 DWS 行仍需回刷才会更新。
+
+## 后续修正：标记未部署的同名毛利/成本视图
+
+通过生产库的 `pg_matviews` 定义和 DROP 依赖报错，确认生产使用 `online/incremental-view/mv_channel_cost_daily.sql` 与 `online/incremental-view/mv_gross_profit_daily.sql`。将仓库内其他创建相同 `dws` 视图名的候选 DDL 文件重命名并加 `_废弃` 后缀，避免部署时误选。保留生产中的在线增量 v2 两个文件名不变。

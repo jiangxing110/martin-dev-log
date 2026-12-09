@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-08-05 16:30:00
--- Updated Time:   2026-12-09 16:00:14
+-- Updated Time:   2026-12-09 16:33:36
 -- Description:    总渠道成本日汇总增量物化视图
 -- Notes:
 --   1. 计算口径对齐 dws_online_total_channel_cost_daily-batch-sql.sql。

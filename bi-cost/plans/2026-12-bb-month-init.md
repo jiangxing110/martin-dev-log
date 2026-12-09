@@ -101,3 +101,9 @@
 - [ ] 依次刷新销售佣金估算视图和合伙人毛利视图，使 2026-11 起的成本金额生效。
 - [ ] 回刷 2026-11 后比较差异项，确认 QBIT 条件对各成本项的影响。
 - [ ] `usd_amount IS NOT NULL` 暂未补入：DWM 已将 NULL 转成 0，DWS 无法区分原始 NULL 与真实 0。若回刷后 VRM/DCSF 仍有差异，再将原值是否为空作为 DWM 字段传到 DWS 并重跑上游。
+
+## 后续修正：标记未部署的重复视图定义
+
+- [x] 根据生产库 `mv_channel_cost_daily` 内部增量视图对象及 `mv_gross_profit_daily` 的依赖报错，锁定在线增量 v2 两份视图为生产定义。
+- [x] 将其他创建同名 `dws.mv_channel_cost_daily` / `dws.mv_gross_profit_daily` 的视图 DDL 文件加 `_废弃` 后缀；保留生产脚本名不变。
+- [x] 检查仓库内文件路径引用已同步更新，并确认生产版本仍保留原名。
