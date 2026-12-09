@@ -87,3 +87,14 @@
 
 - [x] 将 QI batch 与 CDC 的 `source_bi_month_tag.amount` 从 `DECIMAL(20,4)` 提升至 `DECIMAL(20,8)`，避免 VRM `1.02579`、DCSF `1.08528` 读入时被舍入。
 - [x] 与 DWS rate 字段 `DECIMAL(20,8)` 对齐；尚未执行 SQL 作业，既有 2026-11 DWS 数据需后续回刷。
+
+## 后续修正：QI 交易范围
+
+- [x] 对照 QI 销售毛利 SQL 后，在 batch 与 CDC 的 ACS regular/VIP、VRM、HK regular/VIP、DCSF 以及两类返现基数条件中补上 `is_qbit_provision = TRUE`，避免纳入非 QBIT 交易。
+- [x] 复核回刷结果后补齐 CDC `cost_service_base_amt` 漏掉的 QBIT 条件，与 batch 保持一致。
+- [ ] 核对 DWM 中 2026-11 的 `transaction_time` 与 `create_time` 是否跨月；有实际漏数证据后再决定是否调整 batch JDBC 下推字段。
+- [x] 基于逐日对账确认 Card Service 费率精度差异，将 batch/CDC 中 0.00095、0.00145、0.00445 三个乘数的精度统一为 DECIMAL(20,8)。
+- [x] 根据特殊码交叉对账结果，修正 DWM batch/CDC 的 `has_special_code` 计算，使其与销售 SQL 对 `[1001]`、`[1103]`、`[1105]` 的 JSONB 数组包含判断一致。
+- [ ] 按顺序重刷 2026-11 DWM 与 DWS，并复核 ACS VIP、VRM、DCSF 差值。
+- [ ] 回刷 2026-11 后比较差异项，确认 QBIT 条件对各成本项的影响。
+- [ ] `usd_amount IS NOT NULL` 暂未补入：DWM 已将 NULL 转成 0，DWS 无法区分原始 NULL 与真实 0。若回刷后 VRM/DCSF 仍有差异，再将原值是否为空作为 DWM 字段传到 DWS 并重跑上游。

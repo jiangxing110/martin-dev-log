@@ -5,7 +5,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-07-12
--- Updated Time:   2026-12-09 10:31:02
+-- Updated Time:   2026-12-09 14:41:00
 -- Description:    Quantum QI v2 DWS CDC 按月重算写入 v2
 -- 作业元信息：
 --   作业类型：批式 CDC 修复任务
@@ -181,16 +181,16 @@ SELECT
                  * CAST(0.0135 AS DECIMAL(20, 4))
         ELSE CAST(0 AS DECIMAL(20, 4))
     END) AS DECIMAL(20, 4)) AS cost_reimbursement_base_amt,
-    CAST(SUM(CASE WHEN s.is_hk_region = FALSE AND s.status IN ('Closed', 'Pending') AND s.business_type IN ('Consumption', 'Reversal', 'Credit') THEN
+    CAST(SUM(CASE WHEN s.is_qbit_provision = TRUE AND s.is_hk_region = FALSE AND s.status IN ('Closed', 'Pending') AND s.business_type IN ('Consumption', 'Reversal', 'Credit') THEN
         CASE
-            WHEN ABS(s.billing_amount) < 5 THEN s.billing_amount * CAST(0.00095 AS DECIMAL(20, 4))
-            WHEN ABS(s.billing_amount) < 10 THEN s.billing_amount * CAST(0.00145 AS DECIMAL(20, 4))
+            WHEN ABS(s.billing_amount) < 5 THEN s.billing_amount * CAST(0.00095 AS DECIMAL(20, 8))
+            WHEN ABS(s.billing_amount) < 10 THEN s.billing_amount * CAST(0.00145 AS DECIMAL(20, 8))
             WHEN ABS(s.billing_amount) < 50 THEN s.billing_amount * CAST(0.0022 AS DECIMAL(20, 4))
             WHEN ABS(s.billing_amount) < 250 THEN s.billing_amount * CAST(0.0037 AS DECIMAL(20, 4))
-            ELSE s.billing_amount * CAST(0.00445 AS DECIMAL(20, 4))
+            ELSE s.billing_amount * CAST(0.00445 AS DECIMAL(20, 8))
         END * CASE WHEN s.business_type = 'Consumption' THEN 1 ELSE -1 END
         ELSE CAST(0 AS DECIMAL(20, 4)) END) AS DECIMAL(20, 4)) AS cost_service_base_amt,
-    CAST(SUM(CASE WHEN s.is_hk_region = FALSE AND s.business_type = 'Consumption' AND s.status IN ('Closed', 'Pending') THEN
+    CAST(SUM(CASE WHEN s.is_qbit_provision = TRUE AND s.is_hk_region = FALSE AND s.business_type = 'Consumption' AND s.status IN ('Closed', 'Pending') THEN
         CASE
             WHEN s.billing_amount < 5 THEN 0.01
             WHEN s.billing_amount < 10 THEN 0.055
@@ -198,7 +198,7 @@ SELECT
             WHEN s.billing_amount < 250 THEN 0.12
             ELSE 0.14
         END ELSE 0 END) AS DECIMAL(20, 4)) AS cost_acs_regular_base_amt,
-    CAST(SUM(CASE WHEN s.is_hk_region = FALSE AND s.business_type = 'Consumption' AND s.has_special_code = FALSE THEN
+    CAST(SUM(CASE WHEN s.is_qbit_provision = TRUE AND s.is_hk_region = FALSE AND s.business_type = 'Consumption' AND s.has_special_code = FALSE THEN
         CASE
             WHEN s.billing_amount < 5 THEN 0.04
             WHEN s.billing_amount < 10 THEN 0.22
@@ -206,20 +206,20 @@ SELECT
             WHEN s.billing_amount < 250 THEN 0.48
             ELSE 0.56
         END ELSE 0 END) AS DECIMAL(20, 4)) AS cost_acs_vip_base_amt,
-    CAST(SUM(CASE WHEN s.is_hk_region = FALSE AND s.business_type = 'Consumption' AND s.has_special_code = FALSE THEN 0.09 ELSE 0 END) AS DECIMAL(20, 4)) AS cost_vrm_base_amt,
-    CAST(SUM(CASE WHEN s.is_hk_region = TRUE AND s.business_type = 'Consumption' AND s.status IN ('Closed', 'Pending') THEN
+    CAST(SUM(CASE WHEN s.is_qbit_provision = TRUE AND s.is_hk_region = FALSE AND s.business_type = 'Consumption' AND s.has_special_code = FALSE THEN 0.09 ELSE 0 END) AS DECIMAL(20, 4)) AS cost_vrm_base_amt,
+    CAST(SUM(CASE WHEN s.is_qbit_provision = TRUE AND s.is_hk_region = TRUE AND s.business_type = 'Consumption' AND s.status IN ('Closed', 'Pending') THEN
         CASE
             WHEN s.billing_amount < 5 THEN 0.004
             WHEN s.billing_amount < 50 THEN 0.018
             ELSE 0.032
         END ELSE 0 END) AS DECIMAL(20, 4)) AS cost_hk_regular_base_amt,
-    CAST(SUM(CASE WHEN s.is_hk_region = TRUE AND s.business_type = 'Consumption' AND s.status IN ('Closed', 'Pending') AND s.has_special_code = FALSE THEN
+    CAST(SUM(CASE WHEN s.is_qbit_provision = TRUE AND s.is_hk_region = TRUE AND s.business_type = 'Consumption' AND s.status IN ('Closed', 'Pending') AND s.has_special_code = FALSE THEN
         CASE
             WHEN s.billing_amount < 5 THEN 0.006
             WHEN s.billing_amount < 50 THEN 0.027
             ELSE 0.048
         END ELSE 0 END) AS DECIMAL(20, 4)) AS cost_hk_vip_base_amt,
-    CAST(SUM(CASE WHEN s.is_hk_region = FALSE AND s.business_type = 'Consumption' AND s.has_special_code = FALSE THEN
+    CAST(SUM(CASE WHEN s.is_qbit_provision = TRUE AND s.is_hk_region = FALSE AND s.business_type = 'Consumption' AND s.has_special_code = FALSE THEN
         CASE
             WHEN s.billing_amount <= 50 THEN 0.025
             WHEN s.billing_amount <= 1000 THEN s.billing_amount * CAST(0.0005 AS DECIMAL(20, 4))
@@ -227,12 +227,12 @@ SELECT
             ELSE 0
         END ELSE 0 END) AS DECIMAL(20, 4)) AS cost_dcsf_base_amt,
     CAST(SUM(CASE
-        WHEN s.status IN ('Closed', 'Pending') AND s.is_hk_region = FALSE AND s.business_type IN ('Consumption', 'Reversal', 'Credit')
+        WHEN s.is_qbit_provision = TRUE AND s.status IN ('Closed', 'Pending') AND s.is_hk_region = FALSE AND s.business_type IN ('Consumption', 'Reversal', 'Credit')
             THEN s.billing_amount * CASE WHEN s.business_type = 'Consumption' THEN 1 ELSE -1 END * CAST(0.02 AS DECIMAL(20, 4))
         ELSE CAST(0 AS DECIMAL(20, 4))
     END) AS DECIMAL(20, 4)) AS rebate_interchange_base_amt,
     CAST(SUM(CASE
-        WHEN s.status IN ('Closed', 'Pending') AND s.is_hk_region = FALSE AND s.business_type IN ('Consumption', 'Reversal', 'Credit')
+        WHEN s.is_qbit_provision = TRUE AND s.status IN ('Closed', 'Pending') AND s.is_hk_region = FALSE AND s.business_type IN ('Consumption', 'Reversal', 'Credit')
             THEN s.billing_amount * CASE WHEN s.business_type = 'Consumption' THEN 1 ELSE -1 END * CAST(0.0118 AS DECIMAL(20, 4))
         ELSE CAST(0 AS DECIMAL(20, 4))
     END) AS DECIMAL(20, 4)) AS rebate_incentive_base_amt

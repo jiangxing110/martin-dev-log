@@ -26,3 +26,6 @@ https://github.com/PalmDrive/qbit-assets/pull/8135
   合伙人净消费查询
 2.合伙人子户的返现配置费率不能高于合伙人的配置
 
+
+
+        COALESCE(SUM(bb.m_int_decline_count * 0.3), 0) AS mastercard_international_decline_fee,

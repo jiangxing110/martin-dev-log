@@ -29,6 +29,14 @@
 
 请确认本方案后再建立执行计划并修改 SQL。
 
+## 后续修正：QI 交易范围
+
+对照用户提供的 QI 销售毛利 SQL，发现 DWS 的部分成本和返现基数表达式没有限定 `is_qbit_provision = TRUE`，会将非 QBIT 交易计入。按用户要求修正 QI batch 与 CDC 中 ACS regular/VIP、VRM、HK regular/VIP、DCSF、Card Service 及两类返现基数的过滤条件，使回刷口径一致。后续复核发现 CDC 的 Card Service 条件曾遗漏，已补齐。原始 `usd_amount IS NOT NULL` 判定仍需 DWM 保留空值标志后才能实现，本次先不改上游字段结构。曾怀疑 batch 的 `create_time` 下推会漏掉交易时间窗口内的记录，尚待查询数据验证，未据此改动脚本。
+
+根据 2026-11 的逐日对账，确认 Card Service 的 `0.00095`、`0.00145`、`0.00445` 系数被 `DECIMAL(20,4)` 提前舍入，造成稳定正差。batch 与 CDC 中这三个系数现统一为 `DECIMAL(20,8)`，与月度 rate 精度保持一致；其余费率精度不变。
+
+2026-11 原始交易对账确认 DWM `has_special_code` 与销售毛利 SQL 的 JSON 数组包含判断不一致：13,693 笔销售口径应排除的特殊码交易被 DWM 标为非特殊码。该数量按 2026-11 三项费率估算的超算金额，与 ACS VIP、VRM、DCSF 实际差值分别仅相差约 0.13、0.28、0.05。DWM batch 与 CDC 已改为在 JDBC 源端按 JSONB 数组包含规则计算标记。历史修复顺序为先 batch 重刷 DWM，再 batch 重刷 DWS。
+
 
 ## 后续修正：QI rate 读取精度
 

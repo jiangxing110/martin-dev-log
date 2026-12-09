@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-06-15
--- Updated Time:   2026-09-08 12:22:00
+-- Updated Time:   2026-12-09 14:48:00
 -- 历史名称：sp_init_qi_card_dwm_by_fast.sql
 -- Description:    Quantum QI v2 DWM 批量初始化/回刷
 -- 作业元信息：
@@ -51,6 +51,7 @@ CREATE TEMPORARY TABLE source_qbit_card_transaction (
     business_type       STRING,
     provider            STRING,
     special_source_data STRING,
+    has_special_code    BOOLEAN,
     version             INT,
     remarks             STRING,
     create_time         TIMESTAMP(6),
@@ -63,7 +64,7 @@ CREATE TEMPORARY TABLE source_qbit_card_transaction (
 ) WITH (
     'connector' = 'jdbc',
     'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
-    'table-name' = '(SELECT t.id::text AS id, t."transactionId"::text AS transaction_id, t."accountId"::text AS account_id, t."cardId"::text AS card_id, t.status, t."transactionTime" AS transaction_time, t."businessType" AS business_type, t.provider, CAST(t."specialSourceData" AS text) AS special_source_data, t.version, t.remarks, t."createTime" AS create_time, t."updateTime" AS update_time, t."deleteTime" AS delete_time, e.usd_amount, e.channel_provision, e.country FROM public.qbit_card_transaction t INNER JOIN public.card_bin b ON b.system_provider = t.provider AND b.brand = ''QbitIssuing'' LEFT JOIN public.quantum_card_transaction_extend_p e ON e.transaction_id::text = t."transactionId"::text AND e.channel_provision = ''QBIT'' WHERE t."deleteTime" IS NULL AND t."transactionTime" >= CAST(''${start_time}'' AS TIMESTAMP(6)) AND t."transactionTime" < CAST(''${end_time}'' AS TIMESTAMP(6)) AND t."businessType" IN (''Consumption'', ''Reversal'', ''Credit'')) AS qbit_card_transaction_f',
+    'table-name' = '(SELECT t.id::text AS id, t."transactionId"::text AS transaction_id, t."accountId"::text AS account_id, t."cardId"::text AS card_id, t.status, t."transactionTime" AS transaction_time, t."businessType" AS business_type, t.provider, CAST(t."specialSourceData" AS text) AS special_source_data, COALESCE((t."specialSourceData"->>''code'')::jsonb @> ''[1001]''::jsonb, FALSE) OR COALESCE((t."specialSourceData"->>''code'')::jsonb @> ''[1103]''::jsonb, FALSE) OR COALESCE((t."specialSourceData"->>''code'')::jsonb @> ''[1105]''::jsonb, FALSE) AS has_special_code, t.version, t.remarks, t."createTime" AS create_time, t."updateTime" AS update_time, t."deleteTime" AS delete_time, e.usd_amount, e.channel_provision, e.country FROM public.qbit_card_transaction t INNER JOIN public.card_bin b ON b.system_provider = t.provider AND b.brand = ''QbitIssuing'' LEFT JOIN public.quantum_card_transaction_extend_p e ON e.transaction_id::text = t."transactionId"::text AND e.channel_provision = ''QBIT'' WHERE t."deleteTime" IS NULL AND t."transactionTime" >= CAST(''${start_time}'' AS TIMESTAMP(6)) AND t."transactionTime" < CAST(''${end_time}'' AS TIMESTAMP(6)) AND t."businessType" IN (''Consumption'', ''Reversal'', ''Credit'')) AS qbit_card_transaction_f',
     'username' = '${secret_values.ADB_PG_USERNAME}',
     'password' = '${secret_values.ADB_PG_PASSWORD}',
     'driver' = 'org.postgresql.Driver',
@@ -128,9 +129,7 @@ SELECT
     t.country IN ('HK', 'HKG') AS is_hk_region,
     t.business_type = 'Consumption' AS is_consumption,
     t.business_type IN ('Reversal', 'Credit') AS is_reversal_or_credit,
-    JSON_VALUE(t.special_source_data, '$.code.1001') IS NOT NULL
-        OR JSON_VALUE(t.special_source_data, '$.code.1103') IS NOT NULL
-        OR JSON_VALUE(t.special_source_data, '$.code.1105') IS NOT NULL AS has_special_code,
+    t.has_special_code,
     FALSE AS is_vip_account,
     t.business_type AS business_type,
     t.card_id AS card_id
