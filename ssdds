@@ -1,0 +1,91 @@
+Analyzed SKILL.md:L1-90
+Ran check branch status and recent commits
+Analyzed general-checklist.md:L1-53
+Analyzed backend-checklist.md:L1-73
+Ran inspect changed files in PD-3266 branch
+Ran read diff of core services, jobs, and mapper XMLs
+Ran read diff of RevenueSharingSchemeFeeServiceImpl and ApiClientTransactionServiceImpl
+Ran read diff of AccountFeeServiceImpl and ApiClientMonthFeeEnum
+Ran read full diff of RevenueSharingSchemeFeeServiceImpl
+Ran read full diff of ApiClientTransactionServiceImpl
+Analyzed RevenueSharingSchemeFeeServiceImpl.java:L120-320
+Analyzed MonthlyFeeSourceRouter.java:L1-192
+Analyzed LegacyMonthlySyncAccountFilter.java:L115-170
+Ran check non-whitespace diff of ApiClientFeeEnum
+Ran check account_id_search SQL fragment in OdsApiClientTransactionMapper.xml
+
+对分支 `jx/26/sprint-21/PD-3266/monthly-settlement-judgment`（相对 `develop`，共 22 个文件，+1644 / -182）按 `code-review-customer-check` 与仓库规范完成评审，按优先级汇总如下：
+
+---
+
+### P0｜正确性与幂等安全
+
+#### 1. 查重跨库读 `@DS("dw")` + 先查重后异步算费再写主库，存在重复插入 `api_client_transaction` 风险
+- **涉及规范**：`Idempotency`（幂等与防重）
+- **位置**：
+  - [OperationLogServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/core/service/impl/common/OperationLogServiceImpl.java#L319-L334)
+  - [ApiClientQbitCardTransactionServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/common_all/api/client/bill/service/impl/ApiClientQbitCardTransactionServiceImpl.java#L159-L210)
+- **问题与影响**：
+  - `getExitTransaction` 查询的是 `@DS("dw")`（`odsApiClientTransactionMapper`），写入走默认主库（`apiClientTransactionMapper`）。线上 `dw` 与主库存在同步延迟，连续同步或重跑会查不到刚写入的记录而重复 `INSERT`。
+  - `ApiClientQbitCardTransactionServiceImpl` 在 8 线程异步处理整页 2500 条交易**之前**就执行了 `getExitTransaction`，查重到写入的并发窗口长达数十秒；两个实例并发跑时会各自插入同 `transaction_id` 记录。
+  - 虽然 `SYSTEM_FEE_COLLECT` 分支已用主库 `existingTransactionMap` 兜底，但常规费用同步分支仍完全依赖 `getExitTransaction`。
+- **建议**：
+  - 将 `getExitTransaction` 改为查询主库 `apiClientTransactionMapper`，并将查重推迟到 `insertOrUpdate` 写入前执行；
+  - 库表层建议补充部分唯一索引：`CREATE UNIQUE INDEX uk_api_client_transaction_tx_id ON api_client_transaction (transaction_id) WHERE delete_time IS NULL;`。
+
+---
+
+### P1｜性能、SQL 安全与查询口径
+
+#### 2. `RevenueSharingSchemeFeeServiceImpl` 存在 SQL 字符串拼接缺校验 & `hasOriginalSchemeFee` N+1 查询
+- **涉及规范**：`Boundary Validation`、`N+1 Query`
+- **位置**：
+  - [RevenueSharingSchemeFeeServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/common_all/api/client/bill/service/impl/RevenueSharingSchemeFeeServiceImpl.java#L216-L225)（SQL 拼接）
+  - [RevenueSharingSchemeFeeServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/common_all/api/client/bill/service/impl/RevenueSharingSchemeFeeServiceImpl.java#L251-L278)（N+1 查询）
+- **问题与影响**：
+  - `syncProviderTransactions` 直接将 `rootAccountIds` 拼接进 SQL `IN (...)`，未像 `ApiClientTransactionServiceImpl.validateUuidAccountIds` 一样做 UUID 合法性校验，若出现异常账户 ID 会导致整批 SQL 报错或注入隐患。
+  - `syncTransactionPage` 在每页流式遍历中调用 `hasOriginalSchemeFee`，对每条 `System_Fee` 逐笔执行 `qbitCardTransactionMapper.selectById(relatedQbitTxId)`，一页 2500 条最多触发 2500 次单条查询，放大数仓负载。
+- **建议**：
+  - 拼接前校验 `rootAccountIds` 为合法 UUID（或改用 MyBatis 参数化）；
+  - 在 `syncTransactionPage` 先收集本页所有 `System_Fee` 的 `relatedQbitTxId`，通过 `selectBatchIds` 一次批量加载为 Map 传入 `hasOriginalSchemeFee`。
+
+#### 3. 轻量老表探针 SQL 关联 `api_account_relation` 未过滤软删除
+- **涉及规范**：`AGENTS.md §5`（PostgreSQL 软删除查询使用 `delete_time IS NULL`）
+- **位置**：[OdsApiClientTransactionMapper.xml](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/resources/mapper/ods/OdsApiClientTransactionMapper.xml#L345-L360)
+- **问题与影响**：
+  - `LEFT JOIN api_account_relation AS aar ON aar.account_id = tr.account_id` 缺少 `AND aar.delete_time IS NULL`，已解绑/软删除的子账户关系仍可能命中探针。
+  - 另外 `SELECT DISTINCT aar.root_id` 与 `<include refid="account_id_search"/>` 依赖 `api_account_relation` 存在记录；如果存在无关系记录的根账户自身交易，探针无法覆盖（与该 XML 其他查询口径一致，但建议确认是否需要兼容根账户直连）。
+- **建议**：在 `ON` 条件补充 `AND aar.delete_time IS NULL`。
+
+#### 4. `AccountFeeServiceImpl.getSchemeSignatureFee` 费率查询口径变更与日志整对象打印
+- **涉及规范**：`Boundary Validation`、`Log Safety`
+- **位置**：[AccountFeeServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/core/service/impl/account/AccountFeeServiceImpl.java#L478-L483)
+- **问题与影响**：
+  - 原实现按 `SchemeSignatureFee` + 卡 BIN `45492416` + 渠道 `I2cCard45492416` 调 `getBestAccountFee`，本分支改为 `getFeeRate(SCHEME_SIGNATURE_FEE_CAAS, accountId)`，不再限定卡 BIN 和渠道；需确认这是否为本次 PD-3266 预期改动，避免误合入其他需求。
+  - 若 `fee != null && fee.getRate() == null` 会返回 `null`；同时 `JSON.toJSONString(fee)` 属于整对象 dump。
+- **建议**：判空改为 `fee == null || fee.getRate() == null ? BigDecimal.valueOf(0.04) : fee.getRate()`，日志仅输出 `feeId` 和 `rate`。
+
+---
+
+### P2｜规范、可维护性与测试缺口
+
+#### 5. 违反 `AGENTS.md` 禁止 `import *` 规则 + 存在未使用的注入字段与过期注释
+- **涉及规范**：`AGENTS.md §3`、`Maintainability`
+- **位置**：
+  - [RevenueSharingSchemeFeeServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/common_all/api/client/bill/service/impl/RevenueSharingSchemeFeeServiceImpl.java#L33-L39)：原有显式 import 被合并成了 `import java.util.*;` 和 `import static com.qbit.openapi.domain.enums.ApiClientFeeEnum.*;`。
+  - [ApiClientMonthFeeEnum.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/domain/enums/ApiClientMonthFeeEnum.java#L12-L14)：引入 `import static com.qbit.common.enums.TransactionTypeEnum.*;` 且下一行仍保留了重复的 `Deposit` 静态导入。
+  - [ApiClientTransactionServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/impl/ApiClientTransactionServiceImpl.java#L114)：新增 `@Resource private AccountFeeItemMapper accountFeeItemMapper;` 未在本类使用（查询已封装在 `MonthlyFeeSourceRoutingService`）。
+  - [ApiClientTransactionServiceImpl.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/impl/ApiClientTransactionServiceImpl.java#L128-L133) & [L1236](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/impl/ApiClientTransactionServiceImpl.java#L1236)：注释仍写「Scheme Fee 不会写入 `account_fee_item`，需未截断全量同步」以及「常规 9 项费用」，但实际代码已改为按 `schemeFee = true` 截断，且 `REGULAR_SINGLE_RATIO` 已删掉 `VERIFICATION_FEE` 变为 8 项。
+  - [ApiClientFeeEnum.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/domain/enums/ApiClientFeeEnum.java)、[ApiClientMonthFeeEnum.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/domain/enums/ApiClientMonthFeeEnum.java)、[RevenueSharingSchemeFeeJob.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/job/synchronization/RevenueSharingSchemeFeeJob.java) 存在大量纯注释换行格式化 diff，合并前建议还原无关格式变更以减少冲突。
+
+#### 6. 测试缺口与集成调试测试风险
+- **位置**：
+  - [ApiClientTransactionJobTest.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/test/java/com/qbit/job/ApiClientTransactionJobTest.java#L29-L32)：新增的 `schemeSignatureFeeTest()` 无断言、无 `@Disabled`，全量测试/CI 时会直接跑真实定时任务。
+  - `ApiClientQbitCardTransactionServiceImpl.resolveSystemFeeMergedFees` 对应的单元测试 `ApiClientQbitCardTransactionSchemeMergeTest` 未包含在当前分支提交中，建议补齐提交以守护“Scheme Fee 同步不覆盖已有常规费用”这一核心回归点。
+
+---
+
+### 总体评价
+三态分流核心抽象（[LegacyMonthlySyncAccountFilter.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/LegacyMonthlySyncAccountFilter.java)、[MonthlyFeeSourceRouter.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/MonthlyFeeSourceRouter.java)、[MonthlyFeeSourceRoutingService.java](file:///Users/martinjiang/IdeaProjects/qbit-assets/qbit-core/src/main/java/com/qbit/openapi/service/MonthlyFeeSourceRoutingService.java)）职责划分清晰、SQL 聚合分批查询避免全表拉取、单测覆盖完整，整体设计很扎实。
+
+建议合并前优先处理 **P0（查重改主库 + 缩短并发窗口）** 和 **P1（RS N+1 与 UUID 校验、探针软删除、确认 `getSchemeSignatureFee` 改动）**，顺手清理 P2 的 `import *`、冗余字段、过时注释和无断言调试测试。需要我直接帮你把上述问题一并修掉吗？
