@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-11-02
--- Updated Time:   2026-12-09 16:00:14
+-- Updated Time:   2026-12-10 16:07:08
 -- Description:    销售毛利近3个自然月日粒度估算物化视图
 -- Notes:
 --   1. 结构/刷新方式参考 sale-repoet/sales-commission/table-scripts/mv_sales_commission_recent_estimate_v3.sql。
@@ -184,12 +184,12 @@ card_channel_finance_raw AS (
       + COALESCE(q.cost_fixed_fee, 0)
     ) AS source_cost,
     SUM(
-        COALESCE(q.rebate_interchange_base_amt, 0) * COALESCE(q.rebate_interchange_rate, 1)
-      + COALESCE(q.rebate_incentive_base_amt, 0) * COALESCE(q.rebate_incentive_rate, 1)
+        COALESCE(q.rebate_interchange_base_amt, 0) * 1
+      + COALESCE(q.rebate_incentive_base_amt, 0) * q.rebate_incentive_rate
     ) AS channel_rebate,
     SUM(
-        COALESCE(q.rebate_interchange_base_amt, 0)
-      + COALESCE(q.rebate_incentive_base_amt, 0) * COALESCE(q.rebate_incentive_rate, 1)
+        COALESCE(q.rebate_interchange_base_amt, 0) * 1
+      + COALESCE(q.rebate_incentive_base_amt, 0) * q.rebate_incentive_rate
     ) AS channel_rebate_sale
   FROM "dws"."dws_qi_card_finance_daily_v2_p" q
   LEFT JOIN (
