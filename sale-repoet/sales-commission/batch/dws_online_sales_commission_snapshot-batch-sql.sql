@@ -68,7 +68,7 @@ SELECT
         DATE_FORMAT(CAST(CAST('${snapshot_date}' AS DATE) AS TIMESTAMP(6)), 'yyyyMMdd'), ':',
         DATE_FORMAT(CAST(settlement_month AS TIMESTAMP(6)), 'yyyyMM'), ':',
         root_account_id, ':', product, ':', COALESCE(provider, ''), ':', COALESCE(item, ''), ':',
-        COALESCE(sale_id, ''), ':', source_type, ':', commission_stage
+        COALESCE(sale_id, ''), ':', COALESCE(am_id, ''), ':', source_type, ':', commission_stage
     ))) AS BIGINT) AS id,
     CAST('${snapshot_date}' AS DATE) AS snapshot_date,
     settlement_month,

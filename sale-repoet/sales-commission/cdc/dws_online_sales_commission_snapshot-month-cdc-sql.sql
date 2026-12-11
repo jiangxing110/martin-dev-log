@@ -69,7 +69,7 @@ SELECT
         DATE_FORMAT(CAST(CAST(CONCAT(DATE_FORMAT(CAST(CURRENT_DATE AS TIMESTAMP(6)), 'yyyy-MM'), '-08') AS DATE) AS TIMESTAMP(6)), 'yyyyMMdd'), ':',
         DATE_FORMAT(CAST(settlement_month AS TIMESTAMP(6)), 'yyyyMM'), ':',
         root_account_id, ':', product, ':', COALESCE(provider, ''), ':', COALESCE(item, ''), ':',
-        COALESCE(sale_id, ''), ':', source_type, ':', commission_stage
+        COALESCE(sale_id, ''), ':', COALESCE(am_id, ''), ':', source_type, ':', commission_stage
     ))) AS BIGINT) AS id,
     CAST(CONCAT(DATE_FORMAT(CAST(CURRENT_DATE AS TIMESTAMP(6)), 'yyyy-MM'), '-08') AS DATE) AS snapshot_date,
     settlement_month,
