@@ -56,6 +56,7 @@
 **交付：**
 - 独立作业读取 2026-11 Excel staging、2026-12 起 Apple Pay 月度来源，以及当前月份的季度活跃卡查询结果。
 - 独立作业支持 `start_time` / `end_time` 参数，日期格式为 `YYYY-MM-DD`（例如 `2026-12-01`），左闭右开，并按参数覆盖的月份过滤历史、月度和当前月活跃卡来源。
+- JDBC 查询不再使用相关 `LATERAL` 去选销售关系，改为 `LEFT JOIN + ROW_NUMBER`，规避 ADBPG 报 `bad levelsup for CTE`。
 - 作业使用稳定 `id + report_date` 和 DWS upsert 写入特殊成本行；季度活跃卡结果只落当前月份。
 - 现有 QI 日常 batch/CDC 不修改；CDC 执行后运行 ApplePay 作业，写回被 CDC 清理的特殊费用行。
 
