@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         Codex
 -- Created Time:   2026-11-18 17:56:06
--- Updated Time:   2026-11-18 17:59:21
+-- Updated Time:   2026-12-11 10:29:48
 -- Description:    按销售维度查询 QI v2 每项渠道成本及返现
 -- Usage:
 --   1. 在 PostgreSQL / ADBPG 中直接执行。
@@ -84,6 +84,10 @@ qi_cost_items AS (
            SUM(COALESCE(cost_dcsf_base_amt, 0) * COALESCE(cost_dcsf_rate, 1)) FILTER (WHERE special_fee_type IS NULL)::numeric, sale_id_norm FROM qi_scope GROUP BY sale_id_norm
     UNION ALL SELECT 90, '成本', '渠道固定成本', NULL::numeric, NULL::numeric,
            SUM(COALESCE(cost_fixed_fee, 0)) FILTER (WHERE special_fee_type = 'CHANNEL_FIXED_FEE')::numeric, sale_id_norm FROM qi_scope GROUP BY sale_id_norm
+    UNION ALL SELECT 100, '成本', 'Apple Pay 月度净消费成本', NULL::numeric, NULL::numeric,
+           SUM(COALESCE(cost_fixed_fee, 0)) FILTER (WHERE special_fee_type = 'APPLE_PAY_NET_CONSUMPTION_COST')::numeric, sale_id_norm FROM qi_scope GROUP BY sale_id_norm
+    UNION ALL SELECT 110, '成本', 'Apple 季度活跃卡成本', NULL::numeric, NULL::numeric,
+           SUM(COALESCE(cost_fixed_fee, 0)) FILTER (WHERE special_fee_type = 'APPLE_ACTIVE_CARD_COST')::numeric, sale_id_norm FROM qi_scope GROUP BY sale_id_norm
 ),
 qi_total AS (
     SELECT 999 AS item_order, '成本'::text AS item_type, 'QI 渠道总成本'::text AS cost_item,

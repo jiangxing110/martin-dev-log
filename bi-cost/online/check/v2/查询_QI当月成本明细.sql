@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         Codex
 -- Created Time:   2026-11-09 14:00:00
--- Updated Time:   2026-11-09 17:10:00
+-- Updated Time:   2026-12-11 10:29:48
 -- Description:    按客户和期间逐项查询 QI v2 渠道成本，API 子户并入主户
 -- Usage:
 --   1. 在 PostgreSQL / ADBPG 中直接执行。
@@ -100,6 +100,10 @@ qi_cost_items AS (
            SUM(COALESCE(cost_dcsf_base_amt, 0) * COALESCE(cost_dcsf_rate, 1)) FILTER (WHERE special_fee_type IS NULL)::numeric FROM qi_scope
     UNION ALL SELECT 90, '成本', '渠道固定成本', NULL::numeric, NULL::numeric,
            SUM(COALESCE(cost_fixed_fee, 0)) FILTER (WHERE special_fee_type = 'CHANNEL_FIXED_FEE')::numeric FROM qi_scope
+    UNION ALL SELECT 100, '成本', 'Apple Pay 月度净消费成本', NULL::numeric, NULL::numeric,
+           SUM(COALESCE(cost_fixed_fee, 0)) FILTER (WHERE special_fee_type = 'APPLE_PAY_NET_CONSUMPTION_COST')::numeric FROM qi_scope
+    UNION ALL SELECT 110, '成本', 'Apple 季度活跃卡成本', NULL::numeric, NULL::numeric,
+           SUM(COALESCE(cost_fixed_fee, 0)) FILTER (WHERE special_fee_type = 'APPLE_ACTIVE_CARD_COST')::numeric FROM qi_scope
 ),
 qi_total AS (
     SELECT 999 AS item_order, '成本'::text AS item_type, 'QI 渠道总成本'::text AS cost_item,

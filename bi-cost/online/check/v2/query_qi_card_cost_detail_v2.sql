@@ -1,6 +1,7 @@
 --********************************************************************--
 -- Author:         Codex
 -- Created Time:   2026-07-17
+-- Updated Time:   2026-12-11 10:29:48
 -- Description:    查询 QI v2 渠道成本明细，来源 dws.dws_qi_card_finance_daily_v2_p
 -- Usage:
 --   1. 修改 params 中的 start_date / end_date。
@@ -62,6 +63,16 @@ qi_fixed_fee_detail AS (
       AND qi.report_date < p.end_date
       AND qi.special_fee_type = 'CHANNEL_FIXED_FEE'
 ),
+qi_apple_cost_detail AS (
+    SELECT
+        SUM(COALESCE(qi.cost_fixed_fee, 0)) FILTER (WHERE qi.special_fee_type = 'APPLE_PAY_NET_CONSUMPTION_COST') AS apple_pay_net_consumption_amount,
+        SUM(COALESCE(qi.cost_fixed_fee, 0)) FILTER (WHERE qi.special_fee_type = 'APPLE_ACTIVE_CARD_COST') AS apple_active_card_amount
+    FROM dws.dws_qi_card_finance_daily_v2_p qi
+    CROSS JOIN params p
+    WHERE qi.delete_time IS NULL
+      AND qi.report_date >= p.start_date
+      AND qi.report_date < p.end_date
+),
 qi_cost_item AS (
     SELECT 10 AS item_order, 'qiReimbursement' AS cost_item, cost_reimbursement_base AS base_amount, cost_reimbursement_amount AS cost_amount FROM qi_normal_detail
     UNION ALL SELECT 20, 'qiCardService', cost_service_base, cost_service_amount FROM qi_normal_detail
@@ -74,6 +85,8 @@ qi_cost_item AS (
     UNION ALL SELECT 90, 'qiVisaIncentive', rebate_interchange_base, rebate_interchange_amount FROM qi_normal_detail
     UNION ALL SELECT 100, 'qiVisaReimbursement', rebate_incentive_base, rebate_incentive_amount FROM qi_normal_detail
     UNION ALL SELECT 900, 'fixed_fee_cost', fixed_fee_amount, fixed_fee_amount FROM qi_fixed_fee_detail
+    UNION ALL SELECT 910, 'apple_pay_net_consumption_cost', NULL::numeric, apple_pay_net_consumption_amount FROM qi_apple_cost_detail
+    UNION ALL SELECT 920, 'apple_active_card_cost', NULL::numeric, apple_active_card_amount FROM qi_apple_cost_detail
 ),
 result_detail AS (
     SELECT
