@@ -1,13 +1,14 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-09-02
+-- Updated Time:   2026-12-14 12:37:53
 -- Description:    合伙人客户毛利近6个月估算物化视图
 -- Notes:
 --   1. 复用销售返佣物化视图已经完成的收入/成本归集结果。
 --   2. 不引入销售佣金规则和费率计算。
 --   3. open_api 与 qbit_card 统一输出为 qbit_card，source_product 保留原始产品。
 --   4. 负毛利原样保留，gp = effective_revenue - cogs。
---   5. month_revenue 为 API 实收，本期排除。
+--   5. API 月度实收沿用销售佣金视图的渠道拆分结果，并计入对应产品毛利。
 --********************************************************************--
 
 DROP MATERIALIZED VIEW IF EXISTS "dws"."mv_partner_account_profit_recent_estimate";
@@ -31,7 +32,6 @@ WITH normalized AS (
     ON a.account_id = m.root_account_id
    AND a.delete_time IS NULL
   WHERE m.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
-    AND COALESCE(m.item, '') <> 'month_revenue'
 ), aggregated AS (
   SELECT
     report_date,
@@ -82,7 +82,7 @@ ALTER MATERIALIZED VIEW "dws"."mv_partner_account_profit_recent_estimate"
   OWNER TO "flink_cdc_user";
 
 COMMENT ON MATERIALIZED VIEW "dws"."mv_partner_account_profit_recent_estimate" IS
-  '合伙人客户毛利近6个月估算物化视图，不含API month_revenue实收和任何佣金计算';
+  '合伙人客户毛利近6个月估算物化视图，按产品接收销售佣金视图收入并计算 GP，不计算佣金';
 
 CREATE INDEX IF NOT EXISTS "idx_mv_partner_account_profit_query"
   ON "dws"."mv_partner_account_profit_recent_estimate" (settlement_month, root_account_referral_id, root_account_id, product);

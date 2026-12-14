@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-08-20
--- Updated Time:   2026-12-10 16:07:08
+-- Updated Time:   2026-12-14 12:37:53
 -- Description:    销售佣金8号前预估物化视图 v3
 -- Notes:
 --   1. 基于 v1，新增结汇成本、线下退款、收入调整、返现调整、线下实体卡制卡费的支持；
@@ -25,6 +25,7 @@
 --   17. API 月结手续费继承同账户/渠道/销售维度中收入最高 real_time 产品的活跃天数与返佣阶梯。
 --   18. 实体卡毛利、费率和佣金单独输出；实体卡佣金计入 estimated_commission 总额。
 --   19. 实体卡毛利按 provider 渠道维度读取并挂载；各渠道沿用相同的部门费率规则。
+--   20. API 月度实收按产品新指标拆分；旧 open_api/month_revenue 仅扣除同维度新码金额，保留未拆分余额。
 --********************************************************************--
 
 DROP MATERIALIZED VIEW IF EXISTS "dws"."mv_sales_commission_recent_estimate";
@@ -89,12 +90,27 @@ crypto_sale_department_mapping AS (
   ) ranked
   WHERE rn = 1
 ),
+-- 新渠道实收用于从仍在并行期的旧 open_api 总码中扣除已拆分部分。
+api_received_reclassification AS (
+  SELECT
+    r.root_account_id, r.report_date, r.settlement_month, r.provider, r.sale_id, r.am_id,
+    SUM(COALESCE(r.income_value, 0))::numeric(20,4) AS split_income
+  FROM "dws"."dws_metrics_sales_revenue_monthly" r
+  WHERE r.delete_time IS NULL
+    AND r.report_date >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
+    AND ((r.product = 'crypto_connect' AND r.metric_code = 'api_client_bill_monthly_fee_received_crypto')
+      OR (r.product = 'global_account' AND r.metric_code = 'api_client_bill_monthly_fee_received_global_account')
+      OR (r.product = 'global_account' AND r.metric_code = 'api_client_bill_monthly_api_fee_received_global_account'))
+  GROUP BY r.root_account_id, r.report_date, r.settlement_month, r.provider, r.sale_id, r.am_id
+),
 -- 先保留各收入/调账来源的原始明细；同一计算维度的调账需在分摊前合并。
 revenue_base_raw AS (
   SELECT
     CURRENT_DATE AS report_date,
     CASE
       WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue'
+        THEN date_trunc('month', r.report_date)::date
+      WHEN r.product IN ('crypto_connect', 'global_account') AND r.metric_code IN ('api_client_bill_monthly_fee_received_crypto', 'api_client_bill_monthly_fee_received_global_account', 'api_client_bill_monthly_api_fee_received_global_account')
         THEN date_trunc('month', r.report_date)::date
       ELSE r.settlement_month
     END AS settlement_month,
@@ -110,6 +126,10 @@ revenue_base_raw AS (
       -- 线下 API 收入在月度指标表中以 bi_month_tag 存储，业务上属于 OpenAPI 一次性手续费。
       WHEN r.product = 'bi_month_tag' AND r.metric_code = 'offline_api_income_amount'
         THEN 'api_one_time_fee'
+      -- 新拆分码沿用原实收费用项规则；有 provider 时作为渠道月结手续费。
+      WHEN r.product IN ('crypto_connect', 'global_account') AND r.metric_code IN ('api_client_bill_monthly_fee_received_crypto', 'api_client_bill_monthly_fee_received_global_account')
+       AND NULLIF(TRIM(r.provider), '') IS NOT NULL THEN 'api_monthly_settlement_fee'
+      WHEN r.product IN ('crypto_connect', 'global_account') AND r.metric_code IN ('api_client_bill_monthly_fee_received_crypto', 'api_client_bill_monthly_fee_received_global_account', 'api_client_bill_monthly_api_fee_received_global_account') THEN 'api_monthly_fee'
       -- 有渠道的 API 月结实收进入 real_time + API 月结手续费的共享毛利池。
       WHEN r.product = 'open_api'
        AND r.metric_code = 'month_revenue'
@@ -124,6 +144,9 @@ revenue_base_raw AS (
       WHEN r.product = 'bi_month_tag' AND r.metric_code = 'offline_api_income_amount'
         THEN 'offline_api_income'
       WHEN r.product = 'open_api' AND r.metric_code = 'month_receivable' THEN 'api_monthly_billing'
+      WHEN r.product IN ('crypto_connect', 'global_account') AND r.metric_code IN ('api_client_bill_monthly_fee_received_crypto', 'api_client_bill_monthly_fee_received_global_account', 'api_client_bill_monthly_api_fee_received_global_account')
+       AND r.settlement_month = date_trunc('month', r.report_date - interval '1 month')::date THEN 'billing_decline_fee'
+      WHEN r.product IN ('crypto_connect', 'global_account') AND r.metric_code IN ('api_client_bill_monthly_fee_received_crypto', 'api_client_bill_monthly_fee_received_global_account', 'api_client_bill_monthly_api_fee_received_global_account') THEN 'past_due_invoice'
       WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue'
        AND r.settlement_month = date_trunc('month', r.report_date - interval '1 month')::date THEN 'billing_decline_fee'
       WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue' THEN 'past_due_invoice'
@@ -142,25 +165,39 @@ revenue_base_raw AS (
     CASE
       WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue'
         THEN date_trunc('month', r.report_date)::date
+      WHEN r.product IN ('crypto_connect', 'global_account') AND r.metric_code IN ('api_client_bill_monthly_fee_received_crypto', 'api_client_bill_monthly_fee_received_global_account', 'api_client_bill_monthly_api_fee_received_global_account') THEN date_trunc('month', r.report_date)::date
       ELSE r.settlement_month
     END AS collection_month,
     CASE
       WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue'
         THEN date_trunc('month', r.report_date + interval '1 month')::date
+      WHEN r.product IN ('crypto_connect', 'global_account') AND r.metric_code IN ('api_client_bill_monthly_fee_received_crypto', 'api_client_bill_monthly_fee_received_global_account', 'api_client_bill_monthly_api_fee_received_global_account') THEN date_trunc('month', r.report_date + interval '1 month')::date
       WHEN r.product = 'open_api' AND r.metric_code = 'month_receivable'
         THEN date_trunc('month', r.settlement_month + interval '1 month')::date
       ELSE r.settlement_month
     END AS payable_settlement_month,
-    SUM(COALESCE(r.income_value, 0))::numeric(20,4) AS effective_revenue
+    (SUM(COALESCE(r.income_value, 0)) - CASE
+      WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue' THEN COALESCE(MAX(arr.split_income), 0)
+      ELSE 0
+    END)::numeric(20,4) AS effective_revenue
   FROM "dws"."dws_metrics_sales_revenue_monthly" r
   LEFT JOIN sale_department_mapping sdm
     ON sdm.sale_id = COALESCE(r.sale_id, r.am_id)
   LEFT JOIN crypto_sale_department_mapping csdm
     ON csdm.sale_id = COALESCE(r.sale_id, r.am_id)
+  LEFT JOIN api_received_reclassification arr
+    ON arr.root_account_id = r.root_account_id
+   AND arr.report_date = r.report_date
+   AND arr.settlement_month = r.settlement_month
+   AND arr.provider IS NOT DISTINCT FROM r.provider
+   AND arr.sale_id IS NOT DISTINCT FROM r.sale_id
+   AND arr.am_id IS NOT DISTINCT FROM r.am_id
   WHERE r.delete_time IS NULL
     AND (
       (r.product = 'open_api' AND r.metric_code = 'month_revenue'
        AND r.report_date >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
+      OR (r.product IN ('crypto_connect', 'global_account') AND r.metric_code IN ('api_client_bill_monthly_fee_received_crypto', 'api_client_bill_monthly_fee_received_global_account', 'api_client_bill_monthly_api_fee_received_global_account')
+          AND r.report_date >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
       OR (r.product = 'open_api' AND r.metric_code = 'month_receivable'
           AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
       OR (r.product = 'crypto_connect' AND r.metric_code = 'main'
@@ -173,8 +210,13 @@ revenue_base_raw AS (
           AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
     )
   GROUP BY
-    CASE WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue' THEN date_trunc('month', r.report_date)::date ELSE r.settlement_month END,
+    CASE
+      WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue' THEN date_trunc('month', r.report_date)::date
+      WHEN r.product IN ('crypto_connect', 'global_account') AND r.metric_code IN ('api_client_bill_monthly_fee_received_crypto', 'api_client_bill_monthly_fee_received_global_account', 'api_client_bill_monthly_api_fee_received_global_account') THEN date_trunc('month', r.report_date)::date
+      ELSE r.settlement_month
+    END,
     r.settlement_month,
+    r.report_date,
     date_trunc('month', r.report_date)::date,
     date_trunc('month', r.report_date - interval '1 month')::date,
     date_trunc('month', r.report_date + interval '1 month')::date,
