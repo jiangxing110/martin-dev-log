@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>账户费率管理 - 量子卡费率 - 返现</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    color: #1D2129;
+    background: #F4F6FB;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  button, input { font-family: inherit; }
+
+  /* ============ 左侧深色导航 ============ */
+  .sidebar {
+    width: 196px; flex: 0 0 196px;
+    background: #101A32;
+    padding: 0 0 16px;
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+  }
+  .brand {
+    height: 52px; display: flex; align-items: center; gap: 8px;
+    padding: 0 16px; color: #fff; font-size: 14px; font-weight: 600;
+    letter-spacing: .2px;
+  }
+  .brand-icon {
+    width: 18px; height: 18px; border-radius: 5px;
+    background: linear-gradient(135deg, #4D7BFF, #2D66F4);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .brand span.sub { color: #A9B4C9; font-weight: 600; }
+  .nav-group {
+    padding: 16px 16px 6px; font-size: 11px; color: #5C6680; letter-spacing: .5px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 7px;
+    margin: 2px 6px; padding: 8px 8px;
+    border-radius: 6px; font-size: 13px; color: #98A2B8;
+    cursor: pointer; user-select: none;
+  }
+  .nav-item:hover { color: #D5DCEA; background: rgba(255,255,255,.04); }
+  .nav-item.active {
+    color: #fff;
+    background: linear-gradient(90deg, #2D66F4, #2A5BE0);
+    box-shadow: 0 2px 8px rgba(45,102,244,.35);
+  }
+  .nav-item.child { padding-left: 8px; }
+  .nav-item.child svg { opacity: .55; }
+  .nav-item svg { flex: 0 0 14px; }
+
+  /* ============ 二级菜单 ============ */
+  .submenu {
+    width: 208px; flex: 0 0 208px;
+    background: #fff;
+    border-right: 1px solid #F0F1F5;
+    padding: 12px 0;
+    overflow-y: auto;
+  }
+  .submenu-item {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 40px; padding: 0 16px 0 20px;
+    font-size: 13px; color: #1D2129; cursor: pointer;
+  }
+  .submenu-item:hover { background: #F7F9FC; }
+  .submenu-item.active {
+    background: #E9EFFF; color: #2D66F4; font-weight: 500;
+    border-radius: 0 4px 4px 0;
+  }
+  .submenu-item .chev { color: #C9CDD4; font-size: 14px; }
+  .submenu-item.active .chev { color: #2D66F4; }
+
+  /* ============ 右侧主区 ============ */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar {
+    height: 52px; flex: 0 0 52px;
+    background: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px;
+  }
+  .crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #4E5969; }
+  .crumb .sep { color: #C9CDD4; }
+  .crumb .current {
+    background: #EAF0FF; color: #2D66F4;
+    padding: 2px 10px; border-radius: 4px; font-size: 12px;
+  }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .checkbox { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #4E5969; cursor: pointer; user-select: none; }
+  .checkbox.readonly { cursor: default; }
+  .box {
+    width: 14px; height: 14px; border: 1px solid #C9CDD4; border-radius: 3px; background: #fff;
+    flex: 0 0 14px; position: relative;
+  }
+  .box.checked { background: #2D66F4; border-color: #2D66F4; }
+  .box.checked::after {
+    content: ""; position: absolute; left: 4px; top: 1px;
+    width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  .user { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #2D66F4; color: #fff; font-size: 12px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .user .name { font-size: 13px; color: #1D2129; }
+  .user .caret { color: #C9CDD4; font-size: 10px; }
+
+  .content { flex: 1; overflow-y: auto; }
+
+  /* ============ 页头 ============ */
+  .page-head { padding: 16px 24px 0; }
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  .title-row h1 { margin: 0; font-size: 18px; font-weight: 600; line-height: 26px; }
+  .tag-api {
+    font-size: 12px; color: #2D66F4; background: #EAF0FF;
+    padding: 1px 7px; border-radius: 4px;
+  }
+  .tabs { display: flex; align-items: center; gap: 28px; margin: 12px 0 14px; }
+  .tab { font-size: 14px; color: #4E5969; cursor: pointer; padding: 4px 0; }
+  .tab.active {
+    background: #2D66F4; color: #fff; border-radius: 15px; padding: 4px 16px;
+  }
+
+  /* ============ 卡片区 ============ */
+  .card-stack { background: #fff; padding-bottom: 40px; }
+  .card { padding: 16px 24px 16px; border-bottom: 1px solid #F0F2F7; }
+  .card:last-child { border-bottom: none; }
+
+  .card-title { display: flex; align-items: center; gap: 8px; }
+  .card-title .bar { width: 3px; height: 14px; border-radius: 2px; background: #2D66F4; }
+  .card-title .txt { font-size: 14px; font-weight: 600; color: #1D2129; }
+
+  .info {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 1px solid #C9CDD4; color: #C9CDD4;
+    font-size: 9px; font-style: normal; line-height: 11px; text-align: center;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: help; flex: 0 0 13px;
+  }
+
+  .card-sub { margin: 12px 0 10px; display: flex; align-items: center; gap: 6px; min-height: 26px; }
+  .card-sub .label { font-size: 12px; color: #4E5969; }
+  .thr { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; font-size: 12px; color: #4E5969; }
+  .thr .unit { color: #4E5969; }
+
+  .scheme-row { margin-top: -2px; gap: 8px; }
+  .scheme-label { font-size: 12px; color: #4E5969; }
+  .opts { display: inline-flex; border: 1px solid #E5E6EB; border-radius: 4px; overflow: hidden; }
+  .opt {
+    height: 24px; padding: 0 14px; font-size: 12px; color: #4E5969;
+    background: #fff; display: inline-flex; align-items: center; cursor: pointer; user-select: none;
+  }
+  .opt + .opt { border-left: 1px solid #E5E6EB; }
+  .opt.active { background: #EAF0FF; color: #2D66F4; font-weight: 500; }
+  .opt:not(.active):hover { color: #2D66F4; }
+  .scheme-view { font-size: 12px; color: #1D2129; }
+  .hint { font-size: 12px; color: #86909C; }
+
+  /* 表格 */
+  .table-wrap { border: 1px solid #F0F2F7; border-radius: 6px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th {
+    background: #F8FAFD; color: #86909C; font-weight: 400; font-size: 12px;
+    height: 34px; text-align: left; padding: 0 16px;
+  }
+  td {
+    height: 40px; padding: 0 16px; font-size: 13px; color: #1D2129;
+    border-top: 1px solid #F2F4F7;
+  }
+  th:last-child, td:last-child { text-align: right; }
+  .empty td {
+    height: 58px; text-align: center; color: #86909C; font-size: 12px;
+    border-top: none;
+  }
+  .range-cell { display: flex; align-items: center; }
+  .unit { font-size: 12px; color: #4E5969; margin: 0 6px; white-space: nowrap; }
+  .rate-cell { display: flex; align-items: center; }
+
+  .inp {
+    height: 26px; padding: 0 8px;
+    border: 1px solid #E5E6EB; border-radius: 4px; background: #fff;
+    font-size: 12px; color: #1D2129; outline: none;
+  }
+  .inp:focus { border-color: #2D66F4; box-shadow: 0 0 0 2px rgba(45,102,244,.08); }
+  .inp.w { width: 78px; text-align: right; }
+  .inp.rate { width: 60px; text-align: right; }
+  .inp.thr-inp { width: 96px; text-align: right; margin-right: 4px; }
+
+  .link-del { color: #F53F3F; font-size: 12px; cursor: pointer; }
+  .link-del:hover { text-decoration: underline; }
+
+  /* 底部操作 */
+  .add-row { padding-top: 12px; }
+  .btn-add {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 26px; padding: 0 12px;
+    border: 1px solid #E5E6EB; border-radius: 6px; background: #fff;
+    font-size: 12px; color: #4E5969; cursor: pointer;
+  }
+  .btn-add:hover { border-color: #2D66F4; color: #2D66F4; }
+  .btn-add .plus {
+    width: 12px; height: 12px; border-radius: 50%; border: 1px solid currentColor;
+    font-size: 10px; line-height: 10px; text-align: center;
+  }
+
+  .card-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    padding-top: 14px;
+  }
+  .card-foot .lab { font-size: 12px; color: #4E5969; margin-right: 2px; }
+
+  .date {
+    display: inline-flex; align-items: center; justify-content: space-between;
+    width: 118px; height: 28px; padding: 0 8px;
+    background: #F7F8FA; border: 1px solid #EBEEF5; border-radius: 4px;
+    font-size: 12px; color: #C9CDD4;
+  }
+  .date svg { color: #C9CDD4; }
+  .dash { color: #C9CDD4; }
+  .date-edit {
+    width: 118px; height: 28px; padding: 0 8px;
+    border: 1px solid #E5E6EB; border-radius: 4px; background: #fff;
+    font-size: 12px; color: #1D2129; outline: none;
+  }
+  .date-edit:focus { border-color: #2D66F4; }
+  .date-edit::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .55; }
+
+  .btn {
+    height: 28px; padding: 0 16px; border-radius: 4px;
+    font-size: 12px; cursor: pointer; border: 1px solid transparent;
+  }
+  .btn-primary { background: #2D66F4; color: #fff; }
+  .btn-primary:hover { background: #245BE0; }
+  .btn-default { background: #fff; border-color: #E5E6EB; color: #4E5969; }
+  .btn-default:hover { border-color: #2D66F4; color: #2D66F4; }
+
+  /* ============ 状态标签 / 弹窗 / 提示 ============ */
+  .status-tag {
+    font-size: 12px; color: #FF7D00; background: #FFF3E8;
+    padding: 1px 7px; border-radius: 4px;
+  }
+
+  .mask {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(15, 26, 50, .45);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal {
+    width: 720px; max-width: 100%; background: #fff;
+    border-radius: 8px; box-shadow: 0 12px 40px rgba(0, 0, 0, .18);
+    display: flex; flex-direction: column; max-height: calc(100vh - 48px);
+  }
+  .modal-head {
+    height: 52px; flex: 0 0 52px; padding: 0 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 15px; font-weight: 600;
+    border-bottom: 1px solid #F0F2F7;
+  }
+  .modal-x { cursor: pointer; color: #86909C; font-size: 18px; line-height: 1; font-weight: 400; }
+  .modal-x:hover { color: #1D2129; }
+  .modal-body { padding: 16px 20px; overflow-y: auto; }
+  .modal-tip { font-size: 12px; color: #86909C; margin-bottom: 12px; }
+
+  /* 步骤条 */
+  .steps {
+    display: flex; align-items: stretch; height: 46px;
+    padding: 0 20px; border-bottom: 1px solid #F0F2F7;
+  }
+  .step {
+    position: relative; display: flex; align-items: center; gap: 5px;
+    font-size: 13px; color: #C9CDD4; padding: 0 4px;
+  }
+  .step .num { font-size: 12px; }
+  .step.done { color: #86909C; }
+  .step.active { color: #2D66F4; font-weight: 500; }
+  .step.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+    height: 2px; background: #2D66F4; border-radius: 1px;
+  }
+  .step-line { flex: 1; height: 1px; background: #F0F2F7; margin: 0 18px; align-self: center; min-width: 30px; }
+
+  /* 变更前后对比卡片 */
+  .cmp { display: flex; gap: 16px; }
+  .cmp-card {
+    flex: 1; min-width: 0; padding: 14px 16px;
+    background: #F7F8FA; border: 1px solid #F0F2F7; border-radius: 8px;
+  }
+  .cmp-card.after { background: #F2F6FF; border-color: #D6E4FF; }
+  .cmp-title { font-size: 12px; color: #86909C; margin-bottom: 10px; }
+  .cmp-card.after .cmp-title { color: #2D66F4; }
+  .cmp-line { display: flex; gap: 8px; font-size: 13px; line-height: 22px; color: #4E5969; }
+  .cmp-line .k { flex: 0 0 62px; color: #86909C; font-size: 12px; }
+  .cmp-line .v { flex: 1; word-break: break-all; }
+  .cmp-card.after .cmp-line .v.hl { color: #2D66F4; font-weight: 600; }
+
+  .banner {
+    margin-top: 16px; padding: 10px 12px;
+    background: #FFF9E8; border: 1px solid #FFE7A8; border-radius: 6px;
+    font-size: 12px; line-height: 20px; color: #A66500;
+  }
+
+  /* 表单 */
+  .req { color: #F53F3F; margin-left: 2px; }
+  .form-row { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; }
+  .form-label {
+    flex: 0 0 88px; font-size: 13px; color: #1D2129; line-height: 32px;
+  }
+  .form-ctrl { flex: 1; min-width: 0; }
+  .inp-full {
+    width: 100%; height: 32px; padding: 0 10px;
+    border: 1px solid #E5E6EB; border-radius: 6px; background: #fff;
+    font-size: 13px; color: #1D2129; outline: none;
+  }
+  .inp-full::placeholder { color: #C9CDD4; }
+  .inp-full:focus { border-color: #2D66F4; }
+  .inp-full.invalid { border-color: #F53F3F; }
+  .err { font-size: 12px; color: #F53F3F; margin-top: 6px; }
+
+  .upload-box {
+    border: 1px dashed #C9CDD4; border-radius: 6px;
+    padding: 14px 12px; text-align: center; cursor: pointer;
+  }
+  .upload-box:hover { border-color: #2D66F4; }
+  .upload-main { font-size: 13px; color: #4E5969; }
+  .upload-box:hover .upload-main { color: #2D66F4; }
+  .upload-tip { font-size: 12px; color: #86909C; margin-top: 6px; }
+  .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .file {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 26px; padding: 0 10px;
+    background: #F7F8FA; border: 1px solid #EBEEF5; border-radius: 4px;
+    font-size: 12px; color: #4E5969;
+  }
+  .file .size { color: #86909C; }
+  .file-del { cursor: pointer; color: #86909C; font-size: 13px; }
+  .file-del:hover { color: #F53F3F; }
+
+  .notice {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin-top: 16px; padding: 10px 12px;
+    background: #FFF9E8; border: 1px solid #FFE7A8; border-radius: 6px;
+    font-size: 12px; line-height: 20px; color: #A66500; cursor: pointer;
+  }
+  .notice .box { margin-top: 3px; border-color: #D6B45A; }
+  .notice .box.checked { background: #FF9A2E; border-color: #FF9A2E; }
+
+  /* 完成页 */
+  .done { padding: 26px 0 18px; text-align: center; }
+  .done-icon {
+    width: 56px; height: 56px; margin: 0 auto 16px;
+    border-radius: 50%; background: #E8F7EE; color: #00B42A;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .done-title { font-size: 16px; font-weight: 600; color: #1D2129; }
+  .done-desc { font-size: 13px; color: #4E5969; margin-top: 8px; }
+  .done-meta {
+    display: inline-block; text-align: left; margin-top: 16px; padding: 10px 14px;
+    background: #F7F8FA; border-radius: 6px; font-size: 12px; color: #86909C; line-height: 20px;
+  }
+
+  .modal-foot {
+    padding: 12px 20px; display: flex; justify-content: flex-end; gap: 8px;
+    border-top: 1px solid #F0F2F7;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%);
+    background: rgba(29, 33, 41, .9); color: #fff;
+    font-size: 13px; padding: 9px 18px; border-radius: 6px; z-index: 80;
+    transition: opacity .2s; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 左侧深色导航 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <rect x="1" y="1" width="3.2" height="3.2" rx=".8" fill="#fff"/>
+          <rect x="5.8" y="1" width="3.2" height="3.2" rx=".8" fill="#fff" opacity=".7"/>
+          <rect x="1" y="5.8" width="3.2" height="3.2" rx=".8" fill="#fff" opacity=".7"/>
+          <rect x="5.8" y="5.8" width="3.2" height="3.2" rx=".8" fill="#fff"/>
+        </svg>
+      </span>
+      账户费率 <span class="sub">Admin</span>
+    </div>
+
+    <div class="nav-group">客户信息</div>
+    <div class="nav-item active">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+        <path d="M2.5 10.5a5.5 5.5 0 1 1 11 0"/>
+        <circle cx="8" cy="10.5" r="1.4"/>
+        <path d="M8 10.5l3-3.6"/>
+      </svg>
+      账户费率管理
+    </div>
+    <div class="nav-item child">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+        <path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-6z"/>
+        <path d="M2 6.5l1.6-3h8.8l1.6 3"/>
+        <path d="M6 10.5h4"/>
+      </svg>
+      商户端费率
+    </div>
+
+    <div class="nav-group">全局费率设置</div>
+    <div class="nav-item child">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+        <circle cx="8" cy="8" r="5.5"/>
+        <path d="M2.5 8h11M8 2.5c1.6 1.6 2.4 3.4 2.4 5.5S9.6 11.9 8 13.5C6.4 11.9 5.6 10.1 5.6 8S6.4 4.1 8 2.5z"/>
+      </svg>
+      全局费率
+    </div>
+    <div class="nav-item child">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+        <rect x="3" y="2.5" width="8" height="10" rx="1.2"/>
+        <path d="M5.2 12.6h7.3a.9.9 0 0 0 .9-.9V5"/>
+      </svg>
+      费率模版
+    </div>
+
+    <div class="nav-group">申请管理</div>
+    <div class="nav-item child">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+        <path d="M3 3.5h10M3 8h10M3 12.5h6"/>
+      </svg>
+      账户费率申请列表
+    </div>
+  </aside>
+
+  <!-- 二级菜单 -->
+  <nav class="submenu">
+    <div class="submenu-item">账户概览 <span class="chev">›</span></div>
+    <div class="submenu-item">客户配置 <span class="chev">›</span></div>
+    <div class="submenu-item active">量子卡费率 <span class="chev">›</span></div>
+    <div class="submenu-item">全球账户费率 <span class="chev">›</span></div>
+    <div class="submenu-item">加密资产费率 <span class="chev">›</span></div>
+    <div class="submenu-item">付款费率 <span class="chev">›</span></div>
+    <div class="submenu-item">粒子理财费率 <span class="chev">›</span></div>
+    <div class="submenu-item">汇率加成 <span class="chev">›</span></div>
+    <div class="submenu-item">操作日志 <span class="chev">›</span></div>
+  </nav>
+
+  <!-- 主内容 -->
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">
+        <span>首页</span><span class="sep">/</span>
+        <span>客户信息</span><span class="sep">/</span>
+        <span>账户费率管理</span><span class="sep">/</span>
+        <span>详情</span><span class="sep">/</span>
+        <span class="current">量子卡费率</span>
+      </div>
+      <div class="topbar-right">
+        <label class="checkbox"><span class="box"></span>显示原型备注</label>
+        <div class="user">
+          <div class="avatar">M</div>
+          <span class="name">momo.zxy</span>
+          <span class="caret">▾</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="page-head">
+        <div class="title-row">
+          <h1>klwt/Test employee</h1>
+          <span class="tag-api">apiClient</span>
+        </div>
+        <div class="tabs">
+          <div class="tab">费率</div>
+          <div class="tab active">返现</div>
+          <div class="tab">优惠券</div>
+          <div class="tab">低消</div>
+        </div>
+      </div>
+
+      <div class="card-stack" id="stack"></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="modal-root"></div>
+
+<script>
+/* ================= 数据 ================= */
+const CAL_ICON = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#C9CDD4" stroke-width="1.2">' +
+  '<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>';
+
+const state = [
+  {
+    name: 'IQ卡-NR消费返现',
+    tiers: [],
+    start: '',
+    end: '',
+    editing: true,
+    threshold: false,
+    thresholdVal: ''
+  },
+  {
+    name: 'BB卡-NR消费返现',
+    tiers: [{ min: '0', max: '10', rate: '2' }],
+    start: '2026-12',
+    end: '2027-12',
+    editing: false,
+    threshold: false,
+    thresholdVal: ''
+  },
+  {
+    name: 'BZ卡-NR消费返现',
+    tiers: [],
+    start: '',
+    end: '',
+    editing: false,
+    threshold: false,
+    thresholdVal: ''
+  },
+  {
+    name: 'QI卡-RS毛利返现',
+    tiers: [],
+    start: '',
+    end: '',
+    editing: true,
+    threshold: false,
+    thresholdVal: '',
+    schemeMode: 'full'
+  }
+];
+state.forEach(c => c.snapshot = JSON.parse(JSON.stringify(c)));
+
+/* ================= 渲染 ================= */
+const stack = document.getElementById('stack');
+
+const fmtMonth = v => {
+  if (!v) return '----年--月';
+  const [y, m] = v.split('-');
+  return y + '年' + Number(m) + '月';
+};
+
+const tierText = t => {
+  const max = String(t.max ?? '').trim();
+  return max === ''
+    ? 'X ≥ ' + (t.min || 0) + ' W'
+    : (t.min || 0) + ' W ≤ X < ' + max + ' W';
+};
+
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const rateText = t => (String(t.rate ?? '').trim() === '' ? '—' : String(t.rate).trim() + '%');
+
+const tierLabel = t => tierText(t) + ' / ' + rateText(t);
+
+/* 对比快照，计算变更项 */
+function computeDiff(c) {
+  const s = c.snapshot;
+  const rows = [];
+
+  const thBefore = s.threshold ? '开启，净消费额 ≥ ' + (s.thresholdVal || 0) + ' W' : '关闭';
+  const thAfter = c.threshold ? '开启，净消费额 ≥ ' + (c.thresholdVal || 0) + ' W' : '关闭';
+  if (thBefore !== thAfter) rows.push({ label: '返现门槛', before: thBefore, after: thAfter });
+
+  if (c.schemeMode !== undefined) {
+    const a = s.schemeMode === 'full' ? '全额' : '比例';
+    const b = c.schemeMode === 'full' ? '全额' : '比例';
+    if (a !== b) rows.push({ label: 'Scheme Fee 承担模式', before: a, after: b });
+  }
+
+  const vBefore = fmtMonth(s.start) + ' ~ ' + fmtMonth(s.end);
+  const vAfter = fmtMonth(c.start) + ' ~ ' + fmtMonth(c.end);
+  if (vBefore !== vAfter) rows.push({ label: '有效期', before: vBefore, after: vAfter });
+
+  const len = Math.max(s.tiers.length, c.tiers.length);
+  for (let i = 0; i < len; i++) {
+    const b = s.tiers[i];
+    const a = c.tiers[i];
+    const bt = b ? tierLabel(b) : '—';
+    const at = a ? tierLabel(a) : '—';
+    if (bt !== at) rows.push({ label: '返现阶梯 ' + (i + 1), before: bt, after: at });
+  }
+  return rows;
+}
+
+function rowsHTML(c, ci) {
+  if (!c.tiers.length) {
+    return '<tr class="empty"><td colspan="4">暂无数据</td></tr>';
+  }
+  return c.tiers.map((t, ti) => {
+    if (!c.editing) {
+      return '<tr>' +
+        '<td>' + (ti + 1) + '</td>' +
+        '<td>' + tierText(t) + '</td>' +
+        '<td>' + (String(t.rate).trim() === '' ? '—' : t.rate + '%') + '</td>' +
+        '<td></td>' +
+      '</tr>';
+    }
+    return '<tr>' +
+      '<td>' + (ti + 1) + '</td>' +
+      '<td><div class="range-cell">' +
+        '<input class="inp w" data-field="min" data-ci="' + ci + '" data-ti="' + ti + '" value="' + (t.min ?? '') + '" placeholder="0" inputmode="decimal">' +
+        '<span class="unit">W ≤ X &lt;</span>' +
+        '<input class="inp w" data-field="max" data-ci="' + ci + '" data-ti="' + ti + '" value="' + (t.max ?? '') + '" placeholder="不限" inputmode="decimal">' +
+        '<span class="unit">W</span>' +
+      '</div></td>' +
+      '<td><div class="rate-cell">' +
+        '<input class="inp rate" data-field="rate" data-ci="' + ci + '" data-ti="' + ti + '" value="' + (t.rate ?? '') + '" placeholder="0" inputmode="decimal">' +
+        '<span class="unit">%</span>' +
+      '</div></td>' +
+      '<td><span class="link-del" data-act="del" data-ci="' + ci + '" data-ti="' + ti + '">删除</span></td>' +
+    '</tr>';
+  }).join('');
+}
+
+function schemeHTML(c, ci) {
+  if (c.schemeMode === undefined) return '';
+  const isFull = c.schemeMode === 'full';
+  if (!c.editing) {
+    return '<div class="card-sub scheme-row">' +
+      '<span class="scheme-label">Scheme Fee 承担模式：</span>' +
+      '<span class="scheme-view">' + (isFull ? '全额' : '比例') + '</span>' +
+    '</div>';
+  }
+  return '<div class="card-sub scheme-row">' +
+    '<span class="scheme-label">Scheme Fee 承担模式：</span>' +
+    '<div class="opts">' +
+      '<span class="opt ' + (isFull ? 'active' : '') + '" data-act="scheme" data-mode="full" data-ci="' + ci + '">全额</span>' +
+      '<span class="opt ' + (isFull ? '' : 'active') + '" data-act="scheme" data-mode="ratio" data-ci="' + ci + '">比例</span>' +
+    '</div>' +
+    '<span class="hint">' + (isFull
+      ? '客户承担全部 Scheme Fees，返现基于 Gross IC 计算'
+      : '按返现比例分摊 Scheme Fees，返现基于 Net IC 计算') + '</span>' +
+  '</div>';
+}
+
+function cardHTML(c, ci) {
+  const thr = c.threshold
+    ? (c.editing
+        ? '<span class="thr">净消费额 ≥' +
+            '<input class="inp thr-inp" data-field="thresholdVal" data-ci="' + ci + '" value="' + (c.thresholdVal ?? '') + '" placeholder="0" inputmode="decimal">' +
+            '<span class="unit">W</span></span>'
+        : '<span class="thr">净消费额 ≥ <b style="font-weight:500">' + (c.thresholdVal || 0) + '</b> W</span>')
+    : '';
+
+  const footEdit =
+    '<input type="month" class="date-edit" data-field="start" data-ci="' + ci + '" value="' + c.start + '">' +
+    '<span class="dash">-</span>' +
+    '<input type="month" class="date-edit" data-field="end" data-ci="' + ci + '" value="' + c.end + '">' +
+    '<button class="btn btn-primary" data-act="save" data-ci="' + ci + '">保存</button>' +
+    '<button class="btn btn-default" data-act="cancel" data-ci="' + ci + '">取消</button>';
+
+  const footView =
+    '<div class="date"><span>' + fmtMonth(c.start) + '</span>' + CAL_ICON + '</div>' +
+    '<span class="dash">-</span>' +
+    '<div class="date"><span>' + fmtMonth(c.end) + '</span>' + CAL_ICON + '</div>' +
+    '<button class="btn btn-primary" data-act="edit" data-ci="' + ci + '">编辑</button>';
+
+  return '<section class="card">' +
+    '<div class="card-title"><span class="bar"></span><span class="txt">' + c.name + '</span><i class="info">i</i>' +
+      (c.status === 'pending' ? '<span class="status-tag">审核中</span>' : '') +
+    '</div>' +
+    '<div class="card-sub">' +
+      '<label class="checkbox ' + (c.editing ? '' : 'readonly') + '" ' + (c.editing ? 'data-act="toggle-threshold" data-ci="' + ci + '"' : '') + '>' +
+        '<span class="box ' + (c.threshold ? 'checked' : '') + '"></span>' +
+        '<span class="label">返现门槛</span>' +
+      '</label>' +
+      '<i class="info">i</i>' + thr +
+    '</div>' +
+    schemeHTML(c, ci) +
+    '<div class="table-wrap"><table>' +
+      '<colgroup><col style="width:72px" /><col /><col style="width:240px" /><col style="width:120px" /></colgroup>' +
+      '<thead><tr><th>序号</th><th>返现阶梯-自然月NR消费(X $)</th><th>返现比例</th><th>操作</th></tr></thead>' +
+      '<tbody>' + rowsHTML(c, ci) + '</tbody>' +
+    '</table></div>' +
+    (c.editing
+      ? '<div class="add-row"><button class="btn-add" data-act="add" data-ci="' + ci + '"><span class="plus">+</span>添加返现阶梯</button></div>'
+      : '') +
+    '<div class="card-foot"><span class="lab">有效期：</span>' + (c.editing ? footEdit : footView) + '</div>' +
+  '</section>';
+}
+
+function render() {
+  stack.innerHTML = state.map((c, i) => cardHTML(c, i)).join('');
+}
+
+/* ================= 交互 ================= */
+stack.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const ci = Number(el.dataset.ci);
+  const c = state[ci];
+  const act = el.dataset.act;
+
+  if (act === 'edit') {
+    c.snapshot = JSON.parse(JSON.stringify(c));
+    c.editing = true;
+    c.status = undefined;
+  } else if (act === 'save') {
+    if (!computeDiff(c).length) {
+      c.editing = false;
+      render();
+      toast('未检测到变更');
+      return;
+    }
+    openApply(ci);
+    return;
+  } else if (act === 'cancel') {
+    const snap = JSON.parse(JSON.stringify(c.snapshot));
+    state[ci] = snap;
+  } else if (act === 'toggle-threshold') {
+    c.threshold = !c.threshold;
+    if (c.threshold && (c.thresholdVal === undefined || c.thresholdVal === null)) c.thresholdVal = '';
+  } else if (act === 'scheme') {
+    c.schemeMode = el.dataset.mode;
+  } else if (act === 'add') {
+    const last = c.tiers[c.tiers.length - 1];
+    const min = last ? String(last.max ?? '').trim() : '0';
+    c.tiers.push({ min: min, max: min === '' ? '' : String(Number(min) + 10), rate: '' });
+  } else if (act === 'del') {
+    c.tiers.splice(Number(el.dataset.ti), 1);
+  }
+  render();
+});
+
+stack.addEventListener('input', e => {
+  const el = e.target;
+  const ci = el.dataset.ci;
+  if (ci === undefined) return;
+  const c = state[Number(ci)];
+  const field = el.dataset.field;
+  const ti = el.dataset.ti;
+
+  if (field === 'min' || field === 'max' || field === 'rate') {
+    c.tiers[Number(ti)][field] = el.value;
+  } else if (field === 'thresholdVal') {
+    c.thresholdVal = el.value;
+  } else if (field === 'start' || field === 'end') {
+    c[field] = el.value;
+  }
+});
+
+/* ================= 变更提交审核 ================= */
+const modalRoot = document.getElementById('modal-root');
+let applying = null;
+let toastTimer = null;
+
+function toast(msg) {
+  let el = document.querySelector('.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 220);
+  }, 2600);
+}
+
+const fmtSize = n => (n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB');
+
+function stepsHTML(step) {
+  const items = ['确认变更', '申请理由与附件', '完成'];
+  return '<div class="steps">' + items.map((t, i) => {
+    const n = i + 1;
+    const cls = n === step ? 'active' : (n < step ? 'done' : '');
+    const node = '<div class="step ' + cls + '"><span class="num">' + n + '</span>' + t + '</div>';
+    return node + (n < items.length ? '<span class="step-line"></span>' : '');
+  }).join('') + '</div>';
+}
+
+/* 当前配置拆成可对比的行 */
+function configLines(c) {
+  const lines = [];
+  lines.push({ k: '类型', v: c.name.split('-')[0] + ' | 自然月 NR 消费返现' });
+  if (c.tiers.length) {
+    c.tiers.forEach((t, i) => {
+      lines.push({ k: '阶梯 ' + (i + 1), v: tierText(t) + '：' + rateText(t) });
+    });
+  } else {
+    lines.push({ k: '阶梯', v: '未配置' });
+  }
+  lines.push({ k: '返现门槛', v: c.threshold ? '开启 | 净消费额 ≥ ' + (c.thresholdVal || 0) + ' W' : '关闭' });
+  if (c.schemeMode !== undefined) {
+    lines.push({ k: 'Scheme Fee', v: c.schemeMode === 'full' ? '全额承担' : '按比例分摊' });
+  }
+  lines.push({ k: '有效期', v: fmtMonth(c.start) + ' ~ ' + fmtMonth(c.end) });
+  return lines;
+}
+
+/* 第一步：变更前 / 变更后对比 */
+function compareHTML() {
+  const c = state[applying.ci];
+  const before = configLines(c.snapshot);
+  const after = configLines(c);
+  const beforeMap = {};
+  before.forEach(l => { beforeMap[l.k] = l.v; });
+
+  const render = (lines, isAfter) => lines.map(l => {
+    const hl = isAfter && beforeMap[l.k] !== l.v;
+    return '<div class="cmp-line">' +
+      '<span class="k">' + esc(l.k) + '</span>' +
+      '<span class="v' + (hl ? ' hl' : '') + '">' + esc(l.v) + '</span>' +
+    '</div>';
+  }).join('');
+
+  return '<div class="cmp">' +
+      '<div class="cmp-card"><div class="cmp-title">变更前费率</div>' + render(before, false) + '</div>' +
+      '<div class="cmp-card after"><div class="cmp-title">变更后费率</div>' + render(after, true) + '</div>' +
+    '</div>' +
+    '<div class="banner">审核通过前，列表中将来生效的费率隐藏展示；审核通过后自动展示并生效。</div>';
+}
+
+function step1HTML() {
+  return '<div class="modal-head"><span>确认变更内容</span><span class="modal-x" data-mact="close">×</span></div>' +
+    stepsHTML(1) +
+    '<div class="modal-body">' + compareHTML() + '</div>' +
+    '<div class="modal-foot">' +
+      '<button class="btn btn-default" data-mact="close">取消</button>' +
+      '<button class="btn btn-primary" data-mact="next">下一步：提交审核材料</button>' +
+    '</div>';
+}
+
+function step2HTML() {
+  const files = applying.files.map((f, i) =>
+    '<span class="file">' + esc(f.name) +
+      '<span class="size">' + esc(f.size) + '</span>' +
+      '<span class="file-del" data-mact="delfile" data-i="' + i + '">×</span>' +
+    '</span>'
+  ).join('');
+
+  return '<div class="modal-head"><span>提交审核</span><span class="modal-x" data-mact="close">×</span></div>' +
+    stepsHTML(2) +
+    '<div class="modal-body">' +
+      '<div class="form-row">' +
+        '<div class="form-label"><span class="req">*</span> 申请理由：</div>' +
+        '<div class="form-ctrl">' +
+          '<input id="applyReason" class="inp-full' + (applying.err ? ' invalid' : '') + '" placeholder="请输入" />' +
+          '<div class="err" id="applyErr" style="' + (applying.err ? '' : 'display:none') + '">请填写申请理由</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="form-row">' +
+        '<div class="form-label">上传附件：</div>' +
+        '<div class="form-ctrl">' +
+          '<label class="upload-box">' +
+            '<div class="upload-main">+ 上传文件</div>' +
+            '<div class="upload-tip">支持扩展名：.doc .docx .pdf .jpg...</div>' +
+            '<input type="file" id="applyFiles" multiple hidden />' +
+          '</label>' +
+          (files ? '<div class="files">' + files + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="notice" data-mact="ack">' +
+        '<span class="box ' + (applying.ack ? 'checked' : '') + '"></span>' +
+        '<span>修改母户扣费节点或更改阶梯费率后，客户代收费率将失效，请及时通知客户登录客户端修改代收费率。</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="modal-foot">' +
+      '<button class="btn btn-default" data-mact="close">取消</button>' +
+      '<button class="btn btn-primary" data-mact="confirm">确定</button>' +
+    '</div>';
+}
+
+function step3HTML() {
+  const c = state[applying.ci];
+  return '<div class="modal-head"><span>提交审核</span><span class="modal-x" data-mact="close">×</span></div>' +
+    stepsHTML(3) +
+    '<div class="modal-body">' +
+      '<div class="done">' +
+        '<div class="done-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>' +
+        '<div class="done-title">提交成功</div>' +
+        '<div class="done-desc">申请已提交，审核通过后自动生效</div>' +
+        '<div class="done-meta">申请理由：' + esc(c.applyReason || '') +
+          '<br />附件：' + (c.applyFiles ? c.applyFiles.length : 0) + ' 个' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="modal-foot">' +
+      '<button class="btn btn-primary" data-mact="finish">完成</button>' +
+    '</div>';
+}
+
+function modalHTML() {
+  if (applying.step === 2) return step2HTML();
+  if (applying.step === 3) return step3HTML();
+  return step1HTML();
+}
+
+function renderModal() {
+  modalRoot.innerHTML = '<div class="mask"><div class="modal">' + modalHTML() + '</div></div>';
+  const input = document.getElementById('applyReason');
+  if (input) {
+    input.value = applying.reason;
+    if (applying.step === 2 && !applying.err) input.focus();
+  }
+}
+
+function openApply(ci) {
+  applying = { ci: ci, step: 1, reason: '', files: [], ack: false, err: false };
+  renderModal();
+}
+
+function closeApply() {
+  applying = null;
+  modalRoot.innerHTML = '';
+}
+
+/* 第二步确定：校验理由并提交 */
+function confirmApply() {
+  const input = document.getElementById('applyReason');
+  const reason = ((input && input.value) || '').trim();
+  applying.reason = reason;
+  if (!reason) {
+    applying.err = true;
+    renderModal();
+    return;
+  }
+  const c = state[applying.ci];
+  c.editing = false;
+  c.status = 'pending';
+  c.applyReason = reason;
+  c.applyFiles = applying.files.slice();
+  c.snapshot = JSON.parse(JSON.stringify(c));
+  applying.step = 3;
+  renderModal();
+}
+
+function finishApply() {
+  const cnt = applying.files.length;
+  closeApply();
+  render();
+  toast('申请已提交，等待审核' + (cnt ? '（附件 ' + cnt + ' 个）' : ''));
+}
+
+modalRoot.addEventListener('click', e => {
+  if (!applying) return;
+  const el = e.target.closest('[data-mact]');
+  if (!el) return;
+  const mact = el.dataset.mact;
+  if (mact === 'close') {
+    if (applying.step === 3) finishApply();
+    else closeApply();
+  } else if (mact === 'next') {
+    applying.step = 2;
+    renderModal();
+  } else if (mact === 'confirm') {
+    confirmApply();
+  } else if (mact === 'finish') {
+    finishApply();
+  } else if (mact === 'delfile') {
+    applying.files.splice(Number(el.dataset.i), 1);
+    renderModal();
+  } else if (mact === 'ack') {
+    applying.ack = !applying.ack;
+    renderModal();
+  }
+});
+
+modalRoot.addEventListener('change', e => {
+  if (!applying) return;
+  if (e.target.id === 'applyFiles') {
+    Array.from(e.target.files || []).forEach(f => {
+      applying.files.push({ name: f.name, size: fmtSize(f.size) });
+    });
+    renderModal();
+  }
+});
+
+modalRoot.addEventListener('input', e => {
+  if (!applying) return;
+  if (e.target.id === 'applyReason') {
+    applying.reason = e.target.value;
+    if (e.target.value.trim()) {
+      applying.err = false;
+      e.target.classList.remove('invalid');
+      const err = document.getElementById('applyErr');
+      if (err) err.style.display = 'none';
+    }
+  }
+});
+
+render();
+</script>
+</body>
+</html>
