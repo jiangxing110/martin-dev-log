@@ -449,3 +449,7 @@ ORDER BY report_date, settlement_month, root_account_id, provider, sale_id, am_i
             INSERT INTO table_name ("product", "metric_code") VALUES ('open_api', 'month_revenue');
 
 其中逾期 ： 逾期指的是本月20号后 对产生账单未完全支付的
+
+V2 预估物化视图	
+V2 明细结果表	
+V2 汇总结果表
