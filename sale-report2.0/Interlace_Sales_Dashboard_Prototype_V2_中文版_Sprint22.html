@@ -1,0 +1,1522 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Interlace｜销售业绩与佣金（Sprint 22）</title>
+  <style>
+    :root {
+      --bg: #081b2b;
+      --panel: #0d2639;
+      --panel2: #102e43;
+      --line: #244356;
+      --txt: #e7f1f7;
+      --muted: #91acbd;
+      --accent: #50dce9;
+      --blue: #369dfb;
+      --green: #70d9a0;
+      --orange: #ffc16b;
+      --red: #ff8b91;
+      --yellow: #f4dc65;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--txt);
+      font: 14px/1.5 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    }
+    button, input, select, textarea { font: inherit; }
+    button, select { cursor: pointer; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button {
+      color: var(--txt);
+      background: #15354a;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 8px 12px;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #092534;
+      border: 0;
+      font-weight: 700;
+    }
+    button.secondary {
+      background: #13394f;
+      color: var(--accent);
+      border: 1px solid #2b647d;
+      font-weight: 600;
+    }
+    button.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: #153b4b;
+    }
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+    a { color: var(--accent); }
+    .shell { max-width: 1650px; margin: auto; padding: 0 25px 35px; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 0 19px;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .role-switch {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .role-switch select { padding: 5px 8px; font-size: 12px; min-width: 90px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--yellow);
+      border-radius: 9px;
+      transform: rotate(-12deg);
+      position: relative;
+    }
+    .mark:after {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border: 2px solid var(--yellow);
+      border-radius: 3px;
+    }
+    .brand strong { font-size: 22px; letter-spacing: -.8px; }
+    .subtitle { color: var(--muted); font-size: 12px; }
+    .demo {
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--yellow);
+      border: 1px solid #5d593b;
+      padding: 5px 9px;
+      border-radius: 5px;
+    }
+    .nav { display: flex; gap: 6px; border-bottom: 1px solid var(--line); overflow: auto; }
+    .nav button {
+      border: 0;
+      background: transparent;
+      border-radius: 0;
+      padding: 15px 17px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .nav button.active { border-bottom: 3px solid var(--accent); color: var(--accent); }
+    .filters { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; padding: 16px 0; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label, .eyebrow {
+      font-size: 11px;
+      letter-spacing: .65px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    select, input, textarea {
+      background: #0a2031;
+      color: var(--txt);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      min-width: 100px;
+      max-width: 100%;
+    }
+    select option { background: #0a2031; }
+    .spacer { flex: 1; }
+    .period-note { color: var(--muted); font-size: 12px; text-align: right; }
+    .tag {
+      display: inline-block;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: #20384a;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .tag.prov { background: #443a2b; color: var(--orange); }
+    .tag.ok { background: #183d36; color: var(--green); }
+    .tag.err { background: #49232c; color: var(--red); }
+    .tag.blue { background: #173d55; color: #80d1ff; }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      padding: 16px;
+      min-width: 0;
+    }
+    .panel + .panel { margin-top: 14px; }
+    .panel h2 { font-size: 16px; margin: 0; font-weight: 650; }
+    .panel h3 { font-size: 14px; margin: 0; }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .head .sub { margin-top: 3px; }
+    .head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .sub, .muted { color: var(--muted); font-size: 12px; }
+    .layout { display: grid; grid-template-columns: minmax(295px, 1fr) minmax(0, 2.2fr); gap: 16px; }
+    .stack { min-width: 0; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+    .kpi {
+      padding: 13px;
+      background: #0a2032;
+      border: 1px solid #203d51;
+      border-radius: 8px;
+      min-width: 0;
+    }
+    .kpi .num {
+      font-size: clamp(17px, 2vw, 27px);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.6px;
+      margin: 5px 0;
+    }
+    .num.green, .green { color: var(--green); }
+    .orange { color: var(--orange); }
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    .accent { color: var(--accent); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .actions-cell { display: flex; gap: 6px; align-items: center; }
+    .actions-cell button { padding: 5px 10px; font-size: 12px; }
+    .tiny { font-size: 11px; }
+    .sep { border-top: 1px solid var(--line); margin: 12px 0; }
+    .seg { display: flex; gap: 4px; flex-wrap: wrap; margin: 10px 0; }
+    .seg button { padding: 6px 10px; font-size: 12px; }
+    .tablewrap { overflow-x: auto; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 550;
+      font-size: 11px;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    td { padding: 11px 8px; border-bottom: 1px solid #1e3a4d; }
+    th.right, td.right { text-align: right; }
+    tr.total td { font-weight: 700; background: #123448; }
+    tr:last-child td { border-bottom: 0; }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: #193b51; }
+    .under { display: block; color: var(--orange); font-size: 11px; font-weight: 400; margin-top: 2px; }
+    .metricbox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .volume {
+      background: #0a2032;
+      border: 1px solid #203d51;
+      padding: 13px;
+      border-radius: 8px;
+    }
+    .volume .big { font-size: 23px; font-weight: 650; margin: 4px 0 7px; }
+    .bar {
+      height: 7px;
+      background: #20394a;
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      margin: 9px 0;
+    }
+    .bar span { height: 100%; display: block; }
+    .walletHero {
+      padding: 18px 8px;
+      text-align: center;
+      background: linear-gradient(130deg, #0d3445, #0b2437);
+      border: 1px solid #215269;
+      border-radius: 8px;
+    }
+    .walletHero .big { font-size: 32px; color: var(--green); font-weight: 700; letter-spacing: -1px; }
+    .walletline { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .walletline:last-child { border-bottom: 0; }
+    .pipeline {
+      border: 1px solid #274c60;
+      background: #0a2235;
+      border-radius: 7px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .pipeline .amt { font-size: 22px; font-weight: 700; color: var(--orange); }
+    .info {
+      border-left: 3px solid var(--blue);
+      padding: 8px 12px;
+      background: #102d40;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 12px;
+    }
+    .chart { width: 100%; display: block; min-height: 180px; }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+    .split { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+    .empty { padding: 24px; text-align: center; color: var(--muted); }
+    .detail { margin-top: 14px; }
+    .linkbutton { border: 0; background: none; padding: 0; color: var(--accent); text-align: left; }
+    .formgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .formgrid .wide { grid-column: 1 / -1; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: #000a;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .dialog {
+      width: min(820px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      background: #0c273b;
+      border: 1px solid #426278;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 20px 80px #0008;
+    }
+    .dialog h2 { margin: 0; }
+    .dropzone {
+      border: 1px dashed #3e6b83;
+      background: #0a2032;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .hidden { display: none !important; }
+    .footer { margin-top: 18px; color: var(--muted); font-size: 11px; text-align: center; }
+    .notice { font-size: 12px; color: var(--orange); margin-top: 10px; }
+    .nowrap { white-space: nowrap; }
+    .spark { width: 88px; height: 28px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .layout .performance { grid-row: 1; }
+      .split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .shell { padding: 0 12px 20px; }
+      .top { align-items: flex-start; }
+      .brand strong { font-size: 17px; }
+      .kpis { grid-template-columns: 1fr; }
+      .metricbox, .formgrid { grid-template-columns: 1fr; }
+      .formgrid .wide { grid-column: auto; }
+      .panel { padding: 12px; }
+      .filters { gap: 8px; }
+      .field { flex: 1; }
+      .nav button { padding: 12px 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <strong>interlace<span style="color:var(--yellow)">.</span></strong>
+          <div class="subtitle">销售业绩与佣金 · Sprint 22 原型</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="role-switch">
+          <span>权限视角</span>
+          <select id="roleSelect" aria-label="权限视角" onchange="set('role', this.value)">
+            <option value="finance">财务</option>
+            <option value="bi">BI</option>
+            <option value="sales">销售</option>
+          </select>
+        </div>
+        <div class="demo">交互式原型 · 模拟数据</div>
+      </div>
+    </header>
+    <nav class="nav" id="nav"></nav>
+    <section class="filters" id="filters"></section>
+    <main id="main"></main>
+    <div class="footer">INTERLACE · Sprint 22 设计原型 · 所有数据均为模拟数据，未连接生产系统。</div>
+  </div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="财务调整"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const fmt = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+    const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+    const compact = n => (n < 0 ? '-' : '') + '$' + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e3 ? (Math.abs(n) / 1e3).toFixed(1) + 'K' : Math.abs(n).toFixed(0));
+    const count = n => Math.round(n).toLocaleString('en-US');
+    const pct = n => Number.isFinite(n) ? (n * 100).toFixed(1) + '%' : '—';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月'];
+
+    const products = ['Card', 'Crypto', 'Global Account', 'Global Payouts', 'Acquiring', 'Treasury', 'Other'];
+    const cardChannels = ['IQ', 'BB', 'BZ'];
+    const owners = [
+      { id: 'cn1', name: '销售 A', team: 'CN Sales' },
+      { id: 'cn2', name: '销售 B', team: 'CN Sales' },
+      { id: 'cn3', name: '销售 C', team: 'CN Sales' },
+      { id: 'gl1', name: '销售 D', team: 'Global Sales' },
+      { id: 'gl2', name: '销售 E', team: 'Global Sales' },
+      { id: 'gl3', name: '销售 F', team: 'Global Sales' }
+    ];
+    const customers = Array.from({ length: 18 }, (_, i) => ({
+      id: 'C' + String(i + 1).padStart(3, '0'),
+      name: [
+        'Atlas Commerce', 'Nova Wallet', 'Cedar Pay', 'Orbit Markets', 'Pioneer Media', 'Lumen Trade',
+        'Vertex FX', 'Harbor Network', 'Meridian Labs', 'Northstar PSP', 'Solstice Finance', 'Aster Exchange',
+        'Nimbus Global', 'Prism Digital', 'Evergreen Capital', 'Beacon Platform', 'Summit Connect', 'Delta Services'
+      ][i],
+      owner: owners[i % 6].id,
+      base: 7600 + (i * 3751 % 15000),
+      mix: i % 4 === 0
+        ? ['Card', 'Crypto', 'Global Account', 'Other']
+        : i % 4 === 1
+          ? ['Card', 'Global Payouts', 'Crypto']
+          : i % 4 === 2
+            ? ['Card', 'Global Account', 'Acquiring']
+            : ['Card', 'Crypto', 'Treasury']
+    }));
+
+    // Sprint22：去掉 Review 审批流，所有调账记录直接为 Approved；Card 产品附带渠道（IQ/BB/BZ）
+    const initial = [
+      { id: 'ADJ-1001', customer: 'C001', month: 11, day: 4, product: 'Other', channel: '', type: 'API 接入费', rev: 10000, rebate: 0, cost: 0, unbilled: 0, unpaid: 1, status: 'Approved', reason: '集成里程碑验收通过', ref: 'INV-DEMO-001', eligible: '待确认' },
+      { id: 'ADJ-1002', customer: 'C004', month: 11, day: 8, product: 'Card', channel: 'IQ', type: '实体卡销售', rev: 18000, rebate: 0, cost: 9500, unbilled: 0, unpaid: 0, status: 'Approved', reason: '批次已交付', ref: 'PO-DEMO-002', eligible: '待确认' },
+      { id: 'ADJ-1003', customer: 'C002', month: 10, day: 22, product: 'Card', channel: 'BB', type: '账单减免', rev: -3200, rebate: 0, cost: 0, unbilled: 0, unpaid: 1, status: 'Approved', reason: '冲抵 10 月未付款账单', ref: 'CN-DEMO-003', eligible: '待确认' },
+      { id: 'ADJ-1004', customer: 'C006', month: 11, day: 9, product: 'Other', channel: '', type: '客户返利', rev: 0, rebate: 1500, cost: 0, unbilled: 0, unpaid: 0, status: 'Approved', reason: '11 月阶梯客户返利补录', ref: 'REB-DEMO-004', eligible: '待确认' }
+    ];
+    let adjustments = initial.map(x => ({ ...x }));
+    let importPreviewRows = [];
+
+    // Sprint22：去掉 cutoff(period) 和 trendRecurring(毛利拆分)
+    const state = {
+      role: 'finance',
+      tab: 'Overview',
+      month: 11,
+      team: 'all',
+      owner: 'all',
+      basis: 'all',
+      trendMetric: 'gp',
+      trendScope: 'team',
+      search: '',
+      customerFilter: 'all',
+      selected: null,
+      drill: null
+    };
+
+    const days = m => new Date(2026, m, 0).getDate();
+    const ownerOf = c => owners.find(o => o.id === c.owner);
+    const included = c => (state.team === 'all' || ownerOf(c).team === state.team) && (state.owner === 'all' || c.owner === state.owner);
+    const activeProducts = () => products;
+    const canViewAdjustments = () => state.role === 'finance' || state.role === 'bi';
+
+    const zero = () => ({
+      r: 0, e: 0, c: 0, gp: 0,
+      ur: 0, ue: 0, uc: 0, ugp: 0,
+      unbilled: 0, unpaid: 0, overdue: 0, estimated: 0,
+      spend: 0, on: 0, off: 0, payin: 0, payout: 0,
+      pvc: 0, metal: 0, ceramic: 0, ordered: 0, acq: 0, payvol: 0
+    });
+    const sum = rows => rows.reduce((a, b) => {
+      for (let k of Object.keys(a)) a[k] += b[k] || 0;
+      return a;
+    }, zero());
+
+    function dataFor(c, m) {
+      let idx = customers.indexOf(c);
+      let growth = (.47 + m * .065) * (1 + Math.sin(m * .9 + idx) * .19) * (idx === 3 ? 1.65 - m * .075 : 1);
+      return c.mix.map((p, j) => {
+        let x = zero();
+        let r = Math.round(c.base * growth * (j === 0 ? 1 : j === 1 ? .28 : j === 2 ? .15 : .05));
+        x.r = r;
+        x.e = Math.round(r * (p === 'Card' ? .79 : .94));
+        x.c = Math.round(r * (p === 'Card' ? .39 : p === 'Acquiring' ? .62 : .35));
+        if (idx === 7 && p === 'Card' && m >= 10) x.c = Math.round(r * .96);
+        x.gp = x.e - x.c;
+        let un = m >= 10 ? (p === 'Card' ? .20 : .32) : .025;
+        x.ur = Math.round(r * un);
+        x.ue = Math.round(x.e * un);
+        // 未回款部分成本 = 应计成本 × (未回款应收收入 / 应计总额)
+        x.uc = Math.round(x.c * (x.r ? x.ur / x.r : 0));
+        x.ugp = x.ue - x.uc;
+        // 未开票当前暂不支持，模拟未回款全部归入已开票未回款
+        x.unbilled = 0;
+        x.unpaid = x.ur;
+        x.overdue = m < 11 ? Math.round(x.unpaid * .25) : Math.round(x.unpaid * .12);
+        x.estimated = m === 11 ? Math.round(x.c * .72) : 0;
+        if (p === 'Card') {
+          x.spend = r * 85;
+          x.pvc = Math.round(r / 110);
+          x.metal = Math.round(r / 370);
+          x.ceramic = Math.round(r / 900);
+          x.ordered = Math.round((x.pvc + x.metal + x.ceramic) * 1.24);
+        }
+        if (p === 'Crypto') { x.on = r * 230; x.off = r * 310; }
+        if (p === 'Global Account') { x.payin = r * 420; x.payout = r * 335; }
+        if (p === 'Acquiring') x.acq = r * 125;
+        if (p === 'Global Payouts') x.payvol = r * 310;
+        return { ...x, product: p, customer: c.id, owner: c.owner };
+      });
+    }
+
+    function adjRow(a) {
+      let c = customers.find(c => c.id === a.customer);
+      let x = zero();
+      x.r = a.rev;
+      x.e = a.rev - a.rebate;
+      x.c = a.cost;
+      x.gp = x.e - x.c;
+      let u = a.unbilled || a.unpaid ? 1 : 0;
+      x.ur = x.r * u;
+      x.ue = x.e * u;
+      x.uc = x.c * u;
+      x.ugp = x.gp * u;
+      x.unbilled = x.r * (a.unbilled || 0);
+      x.unpaid = x.r * (a.unpaid || 0);
+      return { ...x, product: a.product, customer: a.customer, owner: c ? c.owner : '' };
+    }
+
+    function rows(m = state.month, custom = customers.filter(included), includeAdjust = true) {
+      let ids = new Set(custom.map(c => c.id));
+      return [
+        ...custom.flatMap(c => dataFor(c, m)),
+        ...(includeAdjust ? adjustments.filter(a => a.status === 'Approved' && a.month === m && ids.has(a.customer)).map(adjRow) : [])
+      ].filter(x => activeProducts().includes(x.product));
+    }
+
+    const productNames = {
+      'Card': '卡',
+      'Crypto': '加密货币',
+      'Global Account': '全球账户',
+      'Global Payouts': '全球付款',
+      'Acquiring': '收单',
+      'Treasury': '资金管理',
+      'Other': '其他'
+    };
+    const productLabel = p => productNames[p] || p;
+    const teamLabel = t => ({ 'CN Sales': '中国销售', 'Global Sales': '全球销售' }[t] || t);
+    const statusLabel = t => ({ 'Approved': '已通过' }[t] || t);
+    const collectionStatusMap = {
+      'unpaid': '已开票未回款',
+      'unbilled': '未开票',
+      'collected': '已回款',
+      'na': '不适用 / 待确认'
+    };
+
+    // Sprint22：新增 Customer Rebate（客户返利）
+    const types = [
+      'API 接入费',
+      '合规费',
+      '卡片设计费',
+      '实体卡销售',
+      'SSL 证书费',
+      '账单减免',
+      '客户补偿',
+      '客户返利',
+      '手工调整'
+    ];
+    const typeAliasToCn = {
+      'API Integration Fee': 'API 接入费',
+      'Compliance Fee': '合规费',
+      'Card Design Fee': '卡片设计费',
+      'Physical Card Sales': '实体卡销售',
+      'SSL Certificate Fee': 'SSL 证书费',
+      'Billing Waiver': '账单减免',
+      'Customer Compensation': '客户补偿',
+      'Customer Rebate': '客户返利',
+      'Manual Correction': '手工调整'
+    };
+    const typeLabel = t => t;
+
+    const metric = (x, k) => ({
+      r: x.r,
+      e: x.e,
+      gp: x.gp,
+      spend: x.spend,
+      crypto: x.on + x.off,
+      payin: x.payin,
+      payout: x.payout,
+      physical: x.pvc + x.metal + x.ceramic
+    }[k] ?? 0);
+
+    const metricNames = {
+      gp: '毛利润',
+      r: '总收入',
+      e: '有效收入',
+      spend: '卡消费净额',
+      crypto: '加密货币兑换额',
+      payin: '账户入金',
+      payout: '账户出金',
+      physical: '实体卡发行量'
+    };
+
+    function filteredTotals(m = state.month) { return sum(rows(m)); }
+    function value(x, k) {
+      if (state.basis === 'all') return x[k];
+      let u = { r: 'ur', e: 'ue', c: 'uc', gp: 'ugp' }[k];
+      return state.basis === 'uncollected' ? x[u] : x[k] - x[u];
+    }
+
+    const tag = (s, cl = '') => `<span class="tag ${cl}">${esc(s)}</span>`;
+    const btn = (s, fn, cl = '') => `<button type="button" class="${cl}" onclick="${fn}">${s}</button>`;
+    const field = (label, html, extraClass = '') => `<div class="field ${extraClass}"><label>${label}</label>${html}</div>`;
+    const sel = (id, v, items, handler) => `<select aria-label="${id}" id="${id}" onchange="${handler}">${items.map(([k, n]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+    const seg = (items, key) => `<div class="seg">${items.map(([v, n]) => btn(n, `set('${key}','${v}')`, state[key] === v ? 'active' : '')).join('')}</div>`;
+    const title = (h, s = '', right = '') => `<div class="head"><div><h2>${h}</h2>${s ? `<div class="sub">${s}</div>` : ''}</div>${right}</div>`;
+    const kpi = (label, n, sub = '', cl = '') => `<div class="kpi"><div class="eyebrow">${label}</div><div class="num ${cl}">${n}</div>${sub}</div>`;
+    const delta = (a, b) => b > 0 ? `<span class="${a >= b ? 'green' : 'red'}">${a >= b ? '+' : ''}${pct((a - b) / b)}</span>` : a > 0 ? '<span class="green">新增</span>' : '—';
+
+    function set(k, v) {
+      state[k] = k === 'month' ? +v : v;
+      if (k === 'team') state.owner = 'all';
+      if (k === 'tab') state.drill = null;
+      if (k === 'role' && !canViewAdjustments() && state.tab === 'Finance Adjustments') {
+        state.tab = 'Overview';
+      }
+      if (['month', 'team', 'owner'].includes(k)) {
+        state.selected = null;
+        state.drill = null;
+      }
+      render();
+    }
+
+    function render() {
+      $('roleSelect').value = state.role;
+      const tabs = [
+        ['Overview', '总览'],
+        ['Performance Trends', '业绩趋势'],
+        ['Customers', '客户']
+      ];
+      if (canViewAdjustments()) tabs.push(['Finance Adjustments', '财务调整']);
+
+      $('nav').innerHTML = tabs.map(([t, label]) => btn(label, `set('tab','${t}')`, state.tab === t ? 'active' : '')).join('');
+
+      // Sprint22：去掉 Period（期间）筛选，仅保留业务月份、团队、销售负责人
+      $('filters').innerHTML =
+        field('业务月份', sel('month', state.month, months.map((n, i) => [i + 1, n + ' 2026']), "set('month',this.value)")) +
+        field('团队', sel('team', state.team, [['all', '全部团队'], ['CN Sales', '中国销售'], ['Global Sales', '全球销售']], "set('team',this.value)")) +
+        field('销售负责人', sel('owner', state.owner, [['all', '全部负责人'], ...owners.filter(o => state.team === 'all' || o.team === state.team).map(o => [o.id, o.name])], "set('owner',this.value)")) +
+        '<div class="spacer"></div>' +
+        '<div class="period-note">' +
+        tag(state.month === 11 ? '暂定' : '已结算', state.month === 11 ? 'prov' : 'ok') +
+        `<br>2026年${months[state.month - 1]} · 整月演示数据</div>`;
+
+      $('main').innerHTML =
+        state.tab === 'Overview'
+          ? overview()
+          : state.tab === 'Performance Trends'
+            ? trends()
+            : state.tab === 'Customers'
+              ? customerPage()
+              : adjustPage();
+    }
+
+    function overview() {
+      let x = filteredTotals();
+      let prev = state.month > 1 ? filteredTotals(state.month - 1) : zero();
+      // Sprint22：去掉底部的「利润质量（经常性/一次性毛利拆分）」模块
+      return `<div class="layout">
+        <div class="stack">${wallet(x)}</div>
+        <div class="stack performance">
+          <section class="panel">
+            ${title('全产品业绩', '按业务发生月份统计')}
+            <div class="kpis">
+              ${[['总收入', 'r', 'ur'], ['有效收入', 'e', 'ue'], ['毛利润', 'gp', 'ugp']].map(([n, k, u]) =>
+                kpi(n, fmt(x[k]),
+                  `<div class="row tiny"><span class="muted">已回款部分</span><span>${fmt(x[k] - x[u])}</span></div>` +
+                  `<div class="row tiny orange"><span>未回款部分</span><span>${fmt(x[u])}</span></div>` +
+                  `<div class="row tiny muted"><span>环比上月</span>${delta(x[k], prev[k])}</div>`,
+                  k === 'gp' ? 'green' : '')
+              ).join('')}
+            </div>
+            ${seg([['all', '应计总额'], ['collected', '已回款部分'], ['uncollected', '未回款部分']], 'basis')}
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>产品</th>
+                    ${['收入', '有效收入', '销售成本', '毛利润', '毛利率'].map(s => `<th class="right">${s}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${[{ p: 'Total', x }, ...activeProducts().map(p => ({ p, x: sum(rows().filter(r => r.product === p)) }))].map(({ p, x }) =>
+                    `<tr class="${p === 'Total' ? 'total' : 'clickable'}" ${p === 'Total' ? '' : `onclick="drill('${p}')"`}>
+                      <td>${p === 'Total' ? '合计' : `<button type="button" class="linkbutton" onclick="event.stopPropagation();drill('${p}')">${productLabel(p)}</button>`}</td>
+                      ${['r', 'e', 'c', 'gp'].map(k => `<td class="right">${fmt(value(x, k))}${state.basis === 'all' && k !== 'c' ? `<span class="under">${fmt(x[({ r: 'ur', e: 'ue', gp: 'ugp' })[k]])}</span>` : ''}</td>`).join('')}
+                      <td class="right">${value(x, 'e') > 0 ? pct(value(x, 'gp') / value(x, 'e')) : '—'}</td>
+                    </tr>`
+                  ).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="row tiny muted">
+              <span><span class="dot" style="background:var(--orange)"></span>未回款金额（已计入合计；未回款成本按未回款收入占比分摊）</span>
+              <span>预估金融机构成本: ${fmt(x.estimated)}</span>
+            </div>
+            ${state.drill ? drillPanel() : ''}
+            <div class="sep"></div>
+            <div class="row">
+              <h3>收入回款率 · 当前业务批次</h3>
+              <strong title="已回款收入 ÷ 应计总收入">${x.r ? pct((x.r - x.ur) / x.r) : '—'}</strong>
+            </div>
+            <div class="bar">
+              <span style="width:${Math.max(0, Math.min(100, (x.r - x.ur) / (x.r || 1) * 100))}%;background:var(--green)"></span>
+              <span style="flex:1;background:var(--orange)"></span>
+            </div>
+            <div class="row tiny">
+              <span>未开票 <b class="muted">暂不支持</b></span>
+              <span>已开票未回款 <b>${fmt(x.unpaid)}</b></span>
+              <span>其中逾期（20号后） <b class="orange">${fmt(x.overdue)}</b></span>
+            </div>
+            <div class="info">回款拆分依据客户收入事件及其分摊的返利/成本，不代表金融机构付款状态。未开票当前暂不支持；当月账单 10 号生成后计入已开票未回款，20 号后未结部分转入逾期。</div>
+          </section>
+          ${volume(x, prev)}
+        </div>
+      </div>`;
+    }
+
+    function drill(p) { state.drill = state.drill === p ? null : p; render(); }
+    function drillPanel() {
+      let p = state.drill;
+      let x = sum(rows().filter(r => r.product === p));
+      return `<div class="info">
+        <div class="row"><strong>${esc(productLabel(p))} · 计算明细</strong>${btn('关闭', `drill('${p}')`)}</div>
+        <div class="row"><span>总收入</span><b>${fmt(x.r)}</b></div>
+        <div class="row"><span>减：客户、渠道及回款返利合计</span><b>${fmt(x.r - x.e)}</b></div>
+        <div class="row"><span>有效收入</span><b>${fmt(x.e)}</b></div>
+        <div class="row"><span>减：销售成本（含预估 ${fmt(x.estimated)}）</span><b>${fmt(x.c)}</b></div>
+        <div class="row"><span>毛利润</span><b>${fmt(x.gp)}</b></div>
+      </div>`;
+    }
+
+    function wallet(x) {
+      let cohort = x;
+      let base = sum(rows(state.month, customers.filter(included), false));
+      let p = state.month > 1 ? sum(rows(state.month - 1, customers.filter(included), false)) : zero();
+      let priorCollected = Math.max(0, p.gp - p.ugp);
+      let paid = priorCollected * .06;
+      let pending = Math.max(0, (base.gp - base.ugp) * .06);
+      let waiting = Math.max(0, base.ugp * .06);
+      let next = months[state.month] || '12月';
+      return `<section class="panel">
+        ${title('我的佣金钱包', '现金回款口径 · 仅作示意')}
+        <div class="walletHero">
+          <div class="eyebrow">${months[state.month - 1]} 12 · 预计发放金额</div>
+          <div class="big">${money(paid)}</div>
+          ${tag('示意发放金额', 'blue')}
+          <div class="muted tiny">上期回款批次（演示）</div>
+        </div>
+        <div class="walletline row"><span class="muted">上期已回款毛利</span><strong>${fmt(priorCollected)}</strong></div>
+        <div class="walletline row"><span class="muted">示意提成率（提成 ÷ 毛利）</span><strong>6.0%</strong></div>
+        <div class="info">示意提成率由最终提成与最终毛利反向计算；演示金额按原型示例值展示。</div>
+      </section>
+      <section class="panel">
+        ${title('待发放佣金预测', '佣金估算，不构成工资承诺')}
+        <div class="pipeline">
+          <div class="eyebrow">${next} 12 · 预计发放（Projected payout）</div>
+          <div class="amt">${money(pending)}</div>
+          <div class="sub">下个月总提成预估，以最终结算和资格审核为准</div>
+        </div>
+        <div class="pipeline">
+          <div class="eyebrow">待回款（Pending collection）</div>
+          <div class="amt">${money(waiting)}</div>
+          <div class="sub">当前月份未收部分全部收回后的预计提成</div>
+        </div>
+        <div class="walletline row"><span>估算合计</span><strong>${money(pending + waiting)}</strong></div>
+        <div class="info">结算状态和发放资格与收入回款分别管理。不同发放状态之间不重复计算。</div>
+      </section>
+      <section class="panel">
+        ${title('管理指标', '当前业务批次')}
+        <div class="walletline row"><span>逾期收入</span><b class="orange">${fmt(cohort.overdue)}</b></div>
+        <div class="walletline row"><span>预估金融机构成本</span><b>${fmt(cohort.estimated)}</b></div>
+        <div class="walletline row"><span>毛利为负的客户</span><b class="red">${customers.filter(included).filter(c => sum(rows(state.month, [c])).gp < 0).length}</b></div>
+        ${btn('查看客户组合', "set('tab','Customers')")}
+      </section>`;
+    }
+
+    function volume(x, prev) {
+      const vol = (name, val, sub) => `<div class="volume"><div class="eyebrow">${name}</div><div class="big">${val}</div>${sub}</div>`;
+      const line = (n, a, b, isCount = false) => `<div class="row tiny"><span class="muted">${n}</span><b>${isCount ? count(a) : compact(a)} &nbsp; ${delta(a, b)}</b></div>`;
+      // Sprint22：实体卡数量统计不做环比
+      const countOnlyLine = (n, a) => `<div class="row tiny"><span class="muted">${n}</span><b>${count(a)}</b></div>`;
+      return `<section class="panel">
+        ${title('业务量', '成功/已结算业务 · 除特别说明外均为美元等值')}
+        <div class="metricbox">
+          ${vol('卡 · 量子卡净消费额', compact(x.spend), `<div class="row tiny"><span class="muted">环比上月</span>${delta(x.spend, prev.spend)}</div>`)}
+          ${vol('加密货币 · 兑换', compact(x.on + x.off), line('法币入金', x.on, prev.on) + line('法币出金', x.off, prev.off))}
+          ${vol('全球账户 · 收付款', compact(x.payin + x.payout), line('入金', x.payin, prev.payin) + line('出金', x.payout, prev.payout))}
+          ${vol('实体卡发行量', count(x.pvc + x.metal + x.ceramic),
+            countOnlyLine('PVC 卡', x.pvc) +
+            countOnlyLine('金属卡', x.metal) +
+            countOnlyLine('陶瓷卡', x.ceramic) +
+            `<div class="sep"></div>${countOnlyLine('已订购（单独统计）', x.ordered)}`
+          )}
+        </div>
+        <div class="info">入金与出金、法币兑换及卡消费可能代表同一笔资金在不同环节的流转，不应合并计算为公司总支付额。</div>
+      </section>`;
+    }
+
+    const colors = ['#50dce9', '#369dfb', '#70d9a0', '#ffc16b', '#ba9bfa', '#f18cad', '#9da9b8'];
+    function chart(series, labels, unit = 'money', provisional = false) {
+      const all = series.flatMap(s => s.values);
+      const max = Math.max(1, ...all);
+      const min = Math.min(0, ...all);
+      const span = max - min || 1;
+      let hi = max + span * .12, lo = min < 0 ? min - span * .08 : 0;
+      let W = 900, H = 270, L = 79, R = 22, T = 16, B = 37;
+      const X = i => L + i * (W - L - R) / Math.max(1, labels.length - 1);
+      const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+      const lab = v => unit === 'count' ? count(v) : compact(v);
+      let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="业绩趋势图">`;
+      for (let i = 0; i < 5; i++) {
+        let v = lo + (hi - lo) * i / 4, y = Y(v);
+        s += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#294759" stroke-dasharray="4 4"/>` +
+             `<text x="${L - 10}" y="${y + 4}" fill="#91acbd" font-size="11" text-anchor="end">${lab(v)}</text>`;
+      }
+      labels.forEach((l, i) => s += `<text x="${X(i)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#91acbd">${esc(l)}</text>`);
+      series.forEach((q, j) => {
+        let col = colors[j % colors.length];
+        q.values.forEach((v, i) => {
+          if (i) {
+            s += `<line x1="${X(i - 1)}" y1="${Y(q.values[i - 1])}" x2="${X(i)}" y2="${Y(v)}" stroke="${col}" stroke-width="2.7" ${provisional && i === q.values.length - 1 ? 'stroke-dasharray="6 5"' : ''}/>`;
+          }
+          s += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${provisional && i === q.values.length - 1 ? '#0d2639' : col}" stroke="${col}" stroke-width="2"><title>${esc(q.name)} · ${esc(labels[i])}: ${lab(v)}</title></circle>`;
+        });
+      });
+      return s + '</svg><div class="legend">' +
+        series.map((q, j) => `<span><span class="dot" style="background:${colors[j % colors.length]}"></span>${esc(q.name)}</span>`).join('') +
+        (provisional ? ' <span>虚线/空心点：当月暂定数据</span>' : '') +
+        '</div>';
+    }
+
+    function trends() {
+      let ms = Array.from({ length: state.month }, (_, i) => i + 1);
+      let cs = customers.filter(included);
+      let sc = state.trendScope;
+      let groups = sc === 'company'
+        ? [{ name: state.owner !== 'all' ? owners.find(o => o.id === state.owner).name : state.team !== 'all' ? teamLabel(state.team) : '公司', cs }]
+        : sc === 'owner'
+          ? owners.filter(o => cs.some(c => c.owner === o.id)).map(o => ({ name: o.name, cs: cs.filter(c => c.owner === o.id) }))
+          : ['CN Sales', 'Global Sales'].filter(t => cs.some(c => ownerOf(c).team === t)).map(t => ({ name: teamLabel(t), cs: cs.filter(c => ownerOf(c).team === t) }));
+      let key = state.trendMetric;
+      let series = groups.map(g => ({ name: g.name, values: ms.map(m => metric(sum(rows(m, g.cs)), key)) }));
+      let cur = filteredTotals();
+      let prev = state.month > 1 ? filteredTotals(state.month - 1) : zero();
+      let rank = owners.filter(o => cs.some(c => c.owner === o.id)).map(o => {
+        let cust = cs.filter(c => c.owner === o.id);
+        return { ...o, x: sum(rows(state.month, cust)), p: state.month > 1 ? sum(rows(state.month - 1, cust)) : zero() };
+      }).sort((a, b) => b.x.gp - a.x.gp);
+
+      // Sprint22：去掉毛利拆分 KPI（经常性/一次性毛利）及毛利构成筛选框
+      return `<section class="panel">
+        ${title('业绩趋势', '历史月度业绩 · 公司 / 团队 / 个人')}
+        <div class="kpis">
+          ${kpi('本期总收入', fmt(cur.r), delta(cur.r, prev.r))}
+          ${kpi('本期有效收入', fmt(cur.e), delta(cur.e, prev.e))}
+          ${kpi('本期毛利', fmt(cur.gp), delta(cur.gp, prev.gp), 'green')}
+        </div>
+        <div class="filters" style="padding:0">
+          ${field('指标', sel('metric', key, Object.entries(metricNames), "set('trendMetric',this.value)"))}
+          ${field('对比范围', sel('scope', sc, [['company', '当前范围合计'], ['team', '团队'], ['owner', '销售负责人']], "set('trendScope',this.value)"))}
+        </div>
+        ${ms.length ? chart(series, ms.map(m => months[m - 1]), key === 'physical' ? 'count' : 'money', ms.at(-1) === 11) : '<div class="empty">当前筛选范围内没有月份数据。</div>'}
+        <div class="info">按自然月整月口径统计；当前月在对账完成前以虚线/空心点标识暂定值。</div>
+      </section>
+      <section class="panel">
+        ${title('销售负责人业绩排名', '本期数据 · 按毛利排名')}
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>销售负责人</th>
+                <th>团队</th>
+                <th class="right">总收入</th>
+                <th class="right">有效收入</th>
+                <th class="right">毛利润</th>
+                <th class="right">毛利环比</th>
+                <th class="right" title="毛利率 = 毛利 / 有效收入">毛利率</th>
+                <th class="right">未回款毛利</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rank.map(o => `<tr>
+                <td><button type="button" class="linkbutton" onclick="set('owner','${o.id}')">${o.name}</button></td>
+                <td>${teamLabel(o.team)}</td>
+                <td class="right">${fmt(o.x.r)}</td>
+                <td class="right">${fmt(o.x.e)}</td>
+                <td class="right">${fmt(o.x.gp)}</td>
+                <td class="right">${delta(o.x.gp, o.p.gp)}</td>
+                <td class="right">${o.x.e > 0 ? pct(o.x.gp / o.x.e) : '—'}</td>
+                <td class="right orange">${fmt(o.x.ugp)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>`;
+    }
+
+    function spark(v) {
+      let max = Math.max(...v, 0), min = Math.min(...v, 0);
+      return `<svg class="spark" viewBox="0 0 90 28" role="img" aria-label="近六个月毛利趋势"><polyline points="${v.map((x, i) => `${3 + i * 84 / Math.max(1, v.length - 1)},${25 - (x - min) / (max - min || 1) * 22}`).join(' ')}" fill="none" stroke="${v.at(-1) >= v[0] ? '#70d9a0' : '#ff8b91'}" stroke-width="2"/></svg>`;
+    }
+
+    function customerPage() {
+      let cs = customers.filter(included);
+      let list = cs.map(c => {
+        let x = sum(rows(state.month, [c]));
+        let p = state.month > 1 ? sum(rows(state.month - 1, [c])) : zero();
+        let h = Array.from({ length: Math.min(6, state.month) }, (_, i) => {
+          let m = state.month - Math.min(6, state.month) + 1 + i;
+          return sum(rows(m, [c])).gp;
+        });
+        return { ...c, x, p, h };
+      }).sort((a, b) => b.x.gp - a.x.gp);
+      let visible = list.filter(c =>
+        (c.name + ' ' + c.id).toLowerCase().includes(state.search.toLowerCase()) &&
+        (state.customerFilter === 'all' ||
+          state.customerFilter === 'growth' && c.x.gp > c.p.gp ||
+          state.customerFilter === 'decline' && c.x.gp < c.p.gp ||
+          state.customerFilter === 'loss' && c.x.gp < 0 ||
+          state.customerFilter === 'overdue' && c.x.overdue > 0)
+      );
+      let detail = list.find(c => c.id === state.selected);
+
+      return `<section class="panel">
+        ${title('客户组合', '选择客户查看产品明细和历史业绩')}
+        <div class="kpis">
+          ${kpi('范围内客户数', count(list.length))}
+          ${kpi('毛利增长客户', count(list.filter(c => c.x.gp > c.p.gp).length), '', 'green')}
+          ${kpi('毛利下降客户', count(list.filter(c => c.x.gp < c.p.gp).length), '', 'orange')}
+        </div>
+        <div class="row" style="flex-wrap:wrap">
+          <input id="search" placeholder="搜索客户名称或编号" value="${esc(state.search)}" oninput="searchCustomers(this.value)">
+          ${seg([['all', '全部'], ['growth', '增长'], ['decline', '下降'], ['loss', '毛利为负'], ['overdue', '逾期']], 'customerFilter')}
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>客户 / 负责人</th>
+                <th>已启用产品</th>
+                <th class="right">收入</th>
+                <th class="right">有效收入</th>
+                <th class="right">毛利润</th>
+                <th class="right">毛利环比</th>
+                <th class="right">未回款收入</th>
+                <th class="right">逾期</th>
+                <th>毛利趋势</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${visible.map(c => `<tr class="clickable" onclick="selectCustomer('${c.id}')">
+                <td><button type="button" class="linkbutton" onclick="event.stopPropagation();selectCustomer('${c.id}')">${esc(c.name)}</button><div class="muted tiny">${c.id} · ${ownerOf(c).name}</div></td>
+                <td>${c.mix.map(productLabel).join(' · ')}</td>
+                <td class="right">${fmt(c.x.r)}</td>
+                <td class="right">${fmt(c.x.e)}</td>
+                <td class="right ${c.x.gp < 0 ? 'red' : ''}">${fmt(c.x.gp)}</td>
+                <td class="right">${delta(c.x.gp, c.p.gp)}</td>
+                <td class="right orange">${fmt(c.x.ur)}</td>
+                <td class="right">${fmt(c.x.overdue)}</td>
+                <td>${spark(c.h)}</td>
+              </tr>`).join('') || '<tr><td colspan="9" class="empty">没有符合条件的客户。</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      ${detail ? customerDetail(detail) : '<div class="info">点击客户可查看客户 360 详情。客户名称均为虚构。</div>'}`;
+    }
+
+    function searchCustomers(v) {
+      state.search = v;
+      render();
+      let el = $('search');
+      if (el) { el.focus(); el.setSelectionRange(v.length, v.length); }
+    }
+    function selectCustomer(id) {
+      state.selected = id;
+      render();
+      $('customerDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function customerDetail(c) {
+      let ytd = sum(Array.from({ length: state.month }, (_, i) => sum(rows(i + 1, [c]))));
+      let ms = Array.from({ length: state.month }, (_, i) => i + 1);
+      let vals = ms.map(m => sum(rows(m, [c])));
+      return `<section class="panel detail" id="customerDetail">
+        ${title(esc(c.name) + ' · 客户 360', `${c.id} · ${ownerOf(c).name} · ${teamLabel(ownerOf(c).team)}`, btn('关闭', "state.selected=null;render()"))}
+        <div class="kpis">
+          ${kpi('本期毛利', fmt(c.x.gp), '', 'green')}
+          ${kpi('年初至今毛利', fmt(ytd.gp))}
+          ${kpi('毛利率', c.x.e > 0 ? pct(c.x.gp / c.x.e) : '—')}
+        </div>
+        <div class="split">
+          <div>
+            ${chart([{ name: '毛利润', values: vals.map(x => x.gp) }, { name: '有效收入', values: vals.map(x => x.e) }], ms.map(m => months[m - 1]), 'money', state.month === 11)}
+            <div class="muted tiny">月度趋势按自然整月统计。</div>
+          </div>
+          <div>
+            <h3>产品开通情况</h3>
+            ${products.map(p => `<div class="walletline row"><span>${productLabel(p)}</span>${tag(c.mix.includes(p) ? '已开通' : '未开通', c.mix.includes(p) ? 'ok' : '')}</div>`).join('')}
+          </div>
+        </div>
+        <div class="sep"></div>
+        <h3>产品贡献</h3>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr><th>产品</th><th class="right">收入</th><th class="right">有效收入</th><th class="right">销售成本</th><th class="right">毛利</th><th class="right">未回款毛利</th></tr>
+            </thead>
+            <tbody>
+              ${activeProducts().map(p => ({ p, x: sum(rows(state.month, [c]).filter(r => r.product === p)) })).filter(z => z.x.r || z.x.e || z.x.c).map(({ p, x }) =>
+                `<tr><td>${productLabel(p)}</td>${['r', 'e', 'c', 'gp', 'ugp'].map(k => `<td class="right ${k === 'ugp' ? 'orange' : ''}">${fmt(x[k])}</td>`).join('')}</tr>`
+              ).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="kpis">
+          ${kpi('未开票', '暂不支持')}
+          ${kpi('已开票未回款', fmt(c.x.unpaid))}
+          ${kpi('逾期（子集）', fmt(c.x.overdue))}
+        </div>
+        ${volume(c.x, c.p)}
+      </section>`;
+    }
+
+    // Sprint22：Finance Adjustments 全面改造
+    // ① 去掉 Review 审批流，录入后直接 Approved
+    // ② 新增 Update 按钮支持实时修改
+    // ③ 新增上传 Excel 按钮，字段与新建调整一致
+    // ④ 调整类型新增 Customer Rebate（客户返利）
+    // ⑤ 选 Card 时显示 CHANNEL（IQ/BB/BZ）
+    function adjustPage() {
+      let cs = new Set(customers.filter(included).map(c => c.id));
+      let list = adjustments.filter(a => cs.has(a.customer) && a.month === state.month && activeProducts().includes(a.product));
+      let approved = sum(list.map(adjRow));
+
+      return `<section class="panel">
+        ${title(
+          '财务调整台账',
+          '手工录入与 Excel 批量导入 · 提交后直接生效为已通过状态并计入同一业务台账（仅财务 / BI 可见）',
+          `<div class="head-actions">${btn('导入 Excel', 'openExcelImport()', 'secondary')}${btn('+ 新建调整', 'openAdjustment()', 'primary')}</div>`
+        )}
+        <div class="kpis">
+          ${kpi('调整收入影响', fmt(approved.r))}
+          ${kpi('调整有效收入影响', fmt(approved.e))}
+          ${kpi('调整毛利影响', fmt(approved.gp), '', approved.gp >= 0 ? 'green' : 'red')}
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>参考编号</th>
+                <th>客户 / 产品</th>
+                <th>类型</th>
+                <th>业务日期</th>
+                <th class="right">收入变动</th>
+                <th class="right">返利变动</th>
+                <th class="right">成本变动</th>
+                <th class="right">毛利变动</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(a => {
+                let cust = customers.find(c => c.id === a.customer);
+                let prodText = productLabel(a.product) + (a.product === 'Card' && a.channel ? ' · ' + a.channel : '');
+                return `<tr>
+                  <td>${esc(a.id)}<div class="muted tiny">${esc(a.ref)}</div></td>
+                  <td>${esc(cust ? cust.name : a.customer)}<div class="muted tiny">${esc(prodText)}</div></td>
+                  <td>${esc(typeLabel(a.type))}</td>
+                  <td>${months[a.month - 1]} ${a.day}</td>
+                  <td class="right">${fmt(a.rev)}</td>
+                  <td class="right">${fmt(a.rebate)}</td>
+                  <td class="right">${fmt(a.cost)}</td>
+                  <td class="right">${fmt(a.rev - a.rebate - a.cost)}</td>
+                  <td>${tag(statusLabel(a.status), 'ok')}</td>
+                  <td>
+                    <div class="actions-cell">
+                      ${btn('详情', `viewAdjustment('${a.id}')`)}
+                      ${btn('修改', `openAdjustment('${a.id}')`, 'secondary')}
+                    </div>
+                  </td>
+                </tr>`;
+              }).join('') || '<tr><td colspan="10" class="empty">当前范围没有调整记录。</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+        <div class="info">仅供原型演示：手工新建、实时修改及 Excel 导入均直接生效（Approved）并实时更新总览与客户毛利。刷新页面会重置演示数据。</div>
+      </section>
+      <section class="panel">
+        ${title('调整流程', 'Sprint 22 业务规则')}
+        <div class="metricbox">
+          <div class="volume"><h3>01 · 录入与导入</h3><p class="muted">财务 / BI 支持单条手工录入或 Excel 批量上传，字段保持一致；选择产品为「卡」时需指定渠道（IQ / BB / BZ）。</p></div>
+          <div class="volume"><h3>02 · 直接生效</h3><p class="muted">去掉审核环节，提交或导入通过校验后直接进入 Approved 状态，并按业务月份并入汇总毛利。</p></div>
+          <div class="volume"><h3>03 · 实时修改</h3><p class="muted">通过列表操作列的「修改（Update）」按钮可实时更正金额、类型、渠道及说明，看板指标同步刷新。</p></div>
+          <div class="volume"><h3>04 · 权限与追溯</h3><p class="muted">仅财务与 BI 角色可访问财务调整页；生产环境保留操作人、修改历史、来源编号唯一性及审计日志。</p></div>
+        </div>
+      </section>`;
+    }
+
+    function modal(html) {
+      $('modal').innerHTML = `<div class="dialog">${html}</div>`;
+      $('modal').classList.remove('hidden');
+    }
+    function closeModal() {
+      $('modal').classList.add('hidden');
+      $('modal').innerHTML = '';
+    }
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+    $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+
+    function getCollectionStatus(a) {
+      if (!a) return 'unpaid';
+      if (a.unpaid) return 'unpaid';
+      if (a.unbilled) return 'unbilled';
+      return a.rev === 0 && a.rebate !== 0 ? 'na' : 'collected';
+    }
+
+    function openAdjustment(editId = null) {
+      let existing = editId ? adjustments.find(x => x.id === editId) : null;
+      let cs = customers.filter(included);
+      if (existing && !cs.some(c => c.id === existing.customer)) {
+        let found = customers.find(c => c.id === existing.customer);
+        if (found) cs = [found, ...cs];
+      }
+      let prodVal = existing ? existing.product : 'Other';
+      let chanVal = existing && existing.channel ? existing.channel : 'IQ';
+      let dateVal = existing
+        ? `2026-${String(existing.month).padStart(2, '0')}-${String(existing.day).padStart(2, '0')}`
+        : `2026-${String(state.month).padStart(2, '0')}-10`;
+      let colStatus = getCollectionStatus(existing);
+
+      modal(`
+        <div class="head">
+          <h2>${existing ? `修改财务调整 · ${esc(existing.id)}` : '新建财务调整'}</h2>
+          ${btn('关闭', 'closeModal()')}
+        </div>
+        <form id="adjForm" onsubmit="submitAdj(event, ${existing ? `'${existing.id}'` : 'null'})">
+          <div class="formgrid">
+            ${field('客户', `<select id="ac" required>${cs.map(c => `<option value="${c.id}" ${existing && existing.customer === c.id ? 'selected' : ''}>${esc(c.name)} · ${ownerOf(c).name}</option>`).join('')}</select>`)}
+            ${field('产品', `<select id="ap" onchange="productChanged()">${activeProducts().map(p => `<option value="${p}" ${p === prodVal ? 'selected' : ''}>${productLabel(p)}</option>`).join('')}</select>`)}
+            <div id="channelWrap" class="field ${prodVal === 'Card' ? '' : 'hidden'}">
+              <label>渠道（CHANNEL）</label>
+              <select id="ach">${cardChannels.map(ch => `<option value="${ch}" ${ch === chanVal ? 'selected' : ''}>${ch}</option>`).join('')}</select>
+            </div>
+            ${field('业务日期', `<input id="ad" type="date" min="2026-01-01" max="2026-11-30" required value="${dateVal}">`)}
+            ${field('调整类型', `<select id="at" onchange="typeChanged(${existing ? 'true' : 'false'})">${types.map(t => `<option value="${esc(t)}" ${existing && existing.type === t ? 'selected' : ''}>${esc(typeLabel(t))}</option>`).join('')}</select>`)}
+            ${field('收入变动（美元）', `<input id="ar" type="number" step=".01" value="${existing ? existing.rev : 10000}" required oninput="preview()">`)}
+            ${field('返利 / 补偿变动', `<input id="ab" type="number" step=".01" value="${existing ? existing.rebate : 0}" required oninput="preview()">`)}
+            ${field('销售成本变动（美元）', `<input id="ak" type="number" step=".01" value="${existing ? existing.cost : 0}" required oninput="preview()">`)}
+            ${field('回款状态', `<select id="as">
+              <option value="unpaid" ${colStatus === 'unpaid' ? 'selected' : ''}>已开票未回款</option>
+              <option value="unbilled" ${colStatus === 'unbilled' ? 'selected' : ''}>未开票</option>
+              <option value="collected" ${colStatus === 'collected' ? 'selected' : ''}>已回款</option>
+              <option value="na" ${colStatus === 'na' ? 'selected' : ''}>不适用 / 待确认</option>
+            </select>`)}
+            ${field('来源编号（唯一）', `<input id="af" required value="${existing ? esc(existing.ref) : ''}" placeholder="发票 / 采购订单 / 贷项通知单">`)}
+            ${field('佣金资格', `<select id="ae">
+              <option value="待确认" ${!existing || existing.eligible === '待确认' ? 'selected' : ''}>待确认</option>
+              <option value="不计入" ${existing && existing.eligible === '不计入' ? 'selected' : ''}>不计入</option>
+            </select>`)}
+            <div class="wide">${field('原因 / 凭证说明', `<textarea id="an" required rows="3" placeholder="说明调整原因并填写支持凭证编号">${existing ? esc(existing.reason) : ''}</textarea>`)}</div>
+          </div>
+          <div class="sep"></div>
+          <div id="preview"></div>
+          <div class="notice" id="formError"></div>
+          <div class="row" style="margin-top:16px">
+            <span class="muted tiny">Sprint 22：提交后直接生效为已通过（Approved）状态</span>
+            <button class="primary" type="submit">${existing ? '保存修改' : '确认提交'}</button>
+          </div>
+        </form>
+      `);
+      preview();
+    }
+
+    function productChanged() {
+      let isCard = $('ap').value === 'Card';
+      $('channelWrap').classList.toggle('hidden', !isCard);
+    }
+
+    function typeChanged(isEdit = false) {
+      if (isEdit) return;
+      let t = $('at').value;
+      $('ar').value = t === '账单减免' ? -5000 : (t === '客户补偿' || t === '客户返利') ? 0 : t === '实体卡销售' ? 20000 : 10000;
+      $('ab').value = t === '客户补偿' ? 2000 : t === '客户返利' ? 1500 : 0;
+      $('ak').value = t === '实体卡销售' ? 8000 : 0;
+      if (t === '客户补偿' || t === '客户返利') $('as').value = 'na';
+      preview();
+    }
+
+    function preview() {
+      let r = +$('ar').value || 0, b = +$('ab').value || 0, c = +$('ak').value || 0;
+      $('preview').innerHTML = `<h3>影响预览</h3><div class="kpis">${kpi('总收入变动', fmt(r))}${kpi('有效收入变动', fmt(r - b))}${kpi('毛利变动', fmt(r - b - c))}</div>`;
+    }
+
+    function submitAdj(e, editId = null) {
+      e.preventDefault();
+      let ref = $('af').value.trim();
+      let reason = $('an').value.trim();
+      if (!ref || !reason) {
+        $('formError').textContent = '请填写来源编号和调整原因。';
+        return;
+      }
+      if (adjustments.some(a => a.id !== editId && a.ref.toLowerCase() === ref.toLowerCase())) {
+        $('formError').textContent = '来源编号重复，请检查现有记录。';
+        return;
+      }
+      let product = $('ap').value;
+      let channel = product === 'Card' ? $('ach').value : '';
+      if (product === 'Card' && !cardChannels.includes(channel)) {
+        $('formError').textContent = '产品为卡时，请选择有效渠道（IQ / BB / BZ）。';
+        return;
+      }
+      let [y, m, d] = $('ad').value.split('-').map(Number);
+      let colStatus = $('as').value;
+      let payload = {
+        customer: $('ac').value,
+        product,
+        channel,
+        month: m,
+        day: d,
+        type: $('at').value,
+        rev: +$('ar').value,
+        rebate: +$('ab').value,
+        cost: +$('ak').value,
+        unbilled: colStatus === 'unbilled' ? 1 : 0,
+        unpaid: colStatus === 'unpaid' ? 1 : 0,
+        status: 'Approved',
+        reason,
+        ref,
+        eligible: $('ae').value
+      };
+
+      if (editId) {
+        let idx = adjustments.findIndex(a => a.id === editId);
+        if (idx >= 0) adjustments[idx] = { ...adjustments[idx], ...payload };
+      } else {
+        let nextNum = adjustments.reduce((mx, a) => Math.max(mx, parseInt(a.id.replace(/\D/g, ''), 10) || 1000), 1000) + 1;
+        adjustments.push({ id: 'ADJ-' + nextNum, ...payload });
+      }
+      state.month = m;
+      closeModal();
+      render();
+    }
+
+    function viewAdjustment(id) {
+      let a = adjustments.find(x => x.id === id);
+      let cust = customers.find(c => c.id === a.customer);
+      let prodText = productLabel(a.product) + (a.product === 'Card' && a.channel ? ` · 渠道 ${a.channel}` : '');
+      let colStatus = collectionStatusMap[getCollectionStatus(a)];
+      modal(`
+        <div class="head">
+          <h2>${esc(a.id)} · ${esc(typeLabel(a.type))}</h2>
+          <div class="head-actions">
+            ${btn('修改', `openAdjustment('${a.id}')`, 'secondary')}
+            ${btn('关闭', 'closeModal()')}
+          </div>
+        </div>
+        <div class="walletline row"><span>客户</span><b>${esc(cust ? `${cust.name} (${cust.id})` : a.customer)}</b></div>
+        <div class="walletline row"><span>业务日期 / 产品</span><b>2026年${months[a.month - 1]}${a.day}日 · ${esc(prodText)}</b></div>
+        <div class="walletline row"><span>回款状态</span><b>${esc(colStatus)}</b></div>
+        <div class="walletline row"><span>参考编号</span><b>${esc(a.ref)}</b></div>
+        <div class="walletline row"><span>佣金资格</span><b>${esc(a.eligible)}</b></div>
+        <div class="walletline row"><span>当前状态</span>${tag('已通过（Approved）', 'ok')}</div>
+        <p class="muted" style="margin-top:12px">${esc(a.reason)}</p>
+        <div class="kpis">
+          ${kpi('收入变动', fmt(a.rev))}
+          ${kpi('有效收入变动', fmt(a.rev - a.rebate))}
+          ${kpi('毛利变动', fmt(a.rev - a.rebate - a.cost))}
+        </div>
+      `);
+    }
+
+    // ========== Excel / CSV 批量导入 ==========
+    const csvHeaders = [
+      'customer_id', 'product', 'channel', 'business_date', 'adjustment_type',
+      'revenue_delta', 'rebate_delta', 'cogs_delta', 'collection_status',
+      'source_ref', 'commission_eligibility', 'reason'
+    ];
+
+    function openExcelImport() {
+      importPreviewRows = [];
+      modal(`
+        <div class="head">
+          <h2>批量导入财务调整（Excel / CSV）</h2>
+          ${btn('关闭', 'closeModal()')}
+        </div>
+        <div class="sub">字段与「新建调整」保持一致：客户、产品、渠道（仅 Card 填 IQ/BB/BZ）、业务日期、调整类型（含 Customer Rebate）、收入/返利/成本变动、回款状态、唯一来源编号、佣金资格、原因说明。</div>
+        <div class="dropzone">
+          <div style="margin-bottom:10px">
+            <input id="excelFile" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" onchange="handleImportFile(this.files[0])">
+          </div>
+          <div class="head-actions" style="justify-content:center">
+            ${btn('下载导入模板（.csv）', 'downloadTemplate()', 'secondary')}
+            ${btn('加载示例数据进行预览', 'loadDemoImport()', '')}
+          </div>
+          <div class="muted tiny" style="margin-top:8px">离线原型原生解析 CSV / TSV（Excel 另存为 CSV 即可直接导入）；生产环境后端直接解析 .xlsx / .xls。</div>
+        </div>
+        <div id="importPreviewArea"></div>
+        <div class="notice" id="importError"></div>
+        <div class="row" style="margin-top:14px">
+          <span class="muted tiny">校验全部通过后才可提交；导入记录直接为 Approved 状态。</span>
+          <button id="confirmImportBtn" type="button" class="primary" disabled onclick="commitImport()">确认导入并生效</button>
+        </div>
+      `);
+    }
+
+    function downloadTemplate() {
+      const sample = [
+        csvHeaders.join(','),
+        `C001,Card,IQ,2026-${String(state.month).padStart(2, '0')}-12,Customer Rebate,0,1200,0,na,IMP-DEMO-101,待确认,11月量子卡客户返利补录`,
+        `C003,Other,,2026-${String(state.month).padStart(2, '0')}-15,API 接入费,8500,0,0,unpaid,IMP-DEMO-102,待确认,API 接入费补录`
+      ].join('\n');
+      const blob = new Blob(['\uFEFF' + sample], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'finance_adjustments_template_sprint22.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadDemoImport() {
+      const mStr = String(state.month).padStart(2, '0');
+      const demoCsv = [
+        csvHeaders.join(','),
+        `C001,Card,BZ,2026-${mStr}-12,Customer Rebate,0,1200,0,na,IMP-${Date.now().toString().slice(-4)}-1,待确认,批量导入：量子卡客户返利`,
+        `C005,Card,IQ,2026-${mStr}-14,实体卡销售,12000,0,5000,collected,IMP-${Date.now().toString().slice(-4)}-2,待确认,批量导入：实体卡批次结算`
+      ].join('\n');
+      parseAndValidateCsv(demoCsv);
+    }
+
+    function handleImportFile(file) {
+      $('importError').textContent = '';
+      if (!file) return;
+      if (/\.(xlsx|xls)$/i.test(file.name)) {
+        $('importError').textContent = '当前离线 HTML 原型不引入外部 Excel 解析库，请将 Excel 另存为 CSV（UTF-8）后上传，或点击「加载示例数据进行预览」。';
+        importPreviewRows = [];
+        renderImportPreview();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => parseAndValidateCsv(String(reader.result || ''));
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function splitCsvLine(line) {
+      const sep = line.includes('\t') && !line.includes(',') ? '\t' : ',';
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        let ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === sep && !inQ) {
+          out.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function normalizeProduct(raw) {
+      if (products.includes(raw)) return raw;
+      const found = Object.entries(productNames).find(([, cn]) => cn === raw);
+      return found ? found[0] : '';
+    }
+
+    function normalizeStatus(raw) {
+      const v = String(raw || '').trim().toLowerCase();
+      if (['unpaid', '已开票未回款', 'billed & unpaid'].includes(v)) return 'unpaid';
+      if (['unbilled', '未开票'].includes(v)) return 'unbilled';
+      if (['collected', '已回款'].includes(v)) return 'collected';
+      if (['na', '不适用', '不适用 / 待确认', ''].includes(v)) return 'na';
+      return '';
+    }
+
+    function parseAndValidateCsv(text) {
+      $('importError').textContent = '';
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) {
+        $('importError').textContent = '文件内容为空或缺少数据行。';
+        importPreviewRows = [];
+        renderImportPreview();
+        return;
+      }
+      const existingRefs = new Set(adjustments.map(a => a.ref.toLowerCase()));
+      const seenBatchRefs = new Set();
+
+      importPreviewRows = lines.slice(1).map((line, i) => {
+        const cols = splitCsvLine(line);
+        const [custRaw, prodRaw, chanRaw, dateRaw, typeRaw, revRaw, rebRaw, costRaw, statusRaw, refRaw, eligRaw, reasonRaw] = cols;
+        const errors = [];
+        const cust = customers.find(c => c.id.toLowerCase() === (custRaw || '').toLowerCase() || c.name.toLowerCase() === (custRaw || '').toLowerCase());
+        if (!cust) errors.push('客户不存在');
+
+        const product = normalizeProduct(prodRaw || '');
+        if (!product) errors.push('产品无效');
+
+        const channel = product === 'Card' ? (chanRaw || '').toUpperCase() : '';
+        if (product === 'Card' && !cardChannels.includes(channel)) errors.push('Card 必须填渠道(IQ/BB/BZ)');
+
+        const dm = /^2026-(0[1-9]|1[0-1])-(0[1-9]|[12]\d|3[01])$/.exec(dateRaw || '');
+        if (!dm) errors.push('日期格式需为 YYYY-MM-DD(2026-01~11)');
+
+        const adjType = types.includes(typeRaw) ? typeRaw : (typeAliasToCn[typeRaw] || '');
+        if (!adjType) errors.push('调整类型无效');
+
+        const rev = Number(revRaw), rebate = Number(rebRaw), cost = Number(costRaw);
+        if ([rev, rebate, cost].some(v => Number.isNaN(v))) errors.push('金额必须为数值');
+
+        const colStatus = normalizeStatus(statusRaw);
+        if (!colStatus) errors.push('回款状态无效');
+
+        const ref = (refRaw || '').trim();
+        if (!ref) errors.push('缺少来源编号');
+        else if (existingRefs.has(ref.toLowerCase()) || seenBatchRefs.has(ref.toLowerCase())) errors.push('来源编号重复');
+        else seenBatchRefs.add(ref.toLowerCase());
+
+        const reason = (reasonRaw || '').trim();
+        if (!reason) errors.push('缺少原因说明');
+
+        return {
+          rowNo: i + 2,
+          valid: errors.length === 0,
+          errors,
+          data: {
+            customer: cust ? cust.id : custRaw,
+            customerName: cust ? cust.name : custRaw,
+            product,
+            channel,
+            month: dm ? Number(dm[1]) : state.month,
+            day: dm ? Number(dm[2]) : 1,
+            type: adjType || typeRaw,
+            rev: Number.isNaN(rev) ? 0 : rev,
+            rebate: Number.isNaN(rebate) ? 0 : rebate,
+            cost: Number.isNaN(cost) ? 0 : cost,
+            unbilled: colStatus === 'unbilled' ? 1 : 0,
+            unpaid: colStatus === 'unpaid' ? 1 : 0,
+            status: 'Approved',
+            ref,
+            eligible: (eligRaw || '').trim() || '待确认',
+            reason
+          }
+        };
+      });
+
+      renderImportPreview();
+    }
+
+    function renderImportPreview() {
+      const area = $('importPreviewArea');
+      const confirmBtn = $('confirmImportBtn');
+      if (!importPreviewRows.length) {
+        area.innerHTML = '';
+        confirmBtn.disabled = true;
+        return;
+      }
+      const okCount = importPreviewRows.filter(r => r.valid).length;
+      const errCount = importPreviewRows.length - okCount;
+      confirmBtn.disabled = errCount > 0 || okCount === 0;
+
+      area.innerHTML = `
+        <div class="kpis">
+          ${kpi('总行数', count(importPreviewRows.length))}
+          ${kpi('校验通过', count(okCount), '', 'green')}
+          ${kpi('错误行数', count(errCount), '', errCount > 0 ? 'red' : '')}
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>行号</th>
+                <th>客户 / 产品</th>
+                <th>类型</th>
+                <th>日期</th>
+                <th class="right">收入 / 返利 / 成本</th>
+                <th>来源编号</th>
+                <th>校验结果</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${importPreviewRows.map(r => `<tr>
+                <td>第 ${r.rowNo} 行</td>
+                <td>${esc(r.data.customerName)}<div class="muted tiny">${esc(productLabel(r.data.product))}${r.data.channel ? ' · ' + esc(r.data.channel) : ''}</div></td>
+                <td>${esc(r.data.type)}</td>
+                <td>${r.data.month}月${r.data.day}日</td>
+                <td class="right">${fmt(r.data.rev)} / ${fmt(r.data.rebate)} / ${fmt(r.data.cost)}</td>
+                <td>${esc(r.data.ref)}</td>
+                <td>${r.valid ? tag('通过', 'ok') : tag(r.errors.join('；'), 'err')}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function commitImport() {
+      if (!importPreviewRows.length || importPreviewRows.some(r => !r.valid)) return;
+      let nextNum = adjustments.reduce((mx, a) => Math.max(mx, parseInt(a.id.replace(/\D/g, ''), 10) || 1000), 1000);
+      let lastMonth = state.month;
+      importPreviewRows.forEach(r => {
+        nextNum += 1;
+        lastMonth = r.data.month;
+        adjustments.push({
+          id: 'ADJ-' + nextNum,
+          customer: r.data.customer,
+          product: r.data.product,
+          channel: r.data.channel,
+          month: r.data.month,
+          day: r.data.day,
+          type: r.data.type,
+          rev: r.data.rev,
+          rebate: r.data.rebate,
+          cost: r.data.cost,
+          unbilled: r.data.unbilled,
+          unpaid: r.data.unpaid,
+          status: 'Approved',
+          reason: r.data.reason,
+          ref: r.data.ref,
+          eligible: r.data.eligible
+        });
+      });
+      state.month = lastMonth;
+      importPreviewRows = [];
+      closeModal();
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>

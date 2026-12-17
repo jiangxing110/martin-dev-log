@@ -433,3 +433,19 @@ ORDER BY report_date, settlement_month, root_account_id, provider, sale_id, am_i
 实时:month_revenue 最终结果/Users/martinjiang/VsCodeProjects/martin-dev-log/qbit-assets/sprint-20/销售返佣字段修复/sql/table-scripts/mv_sales_commission_performance_income_recent.sql是这个
 成本 和毛利的计算还是和之前一样的
 
+我理解的就是每天初正常生成记录
+去查询收入,有效收入,成本,毛利
+收入回款率 ·里 
+未开票 ： 目前暂不支持
+已开票未回款 ：账单要10号才能生成 
+            dws_metrics_sales_revenue_monthly 里的
+            应收:
+            INSERT INTO table_name ("product", "metric_code") VALUES ('global_account', 'month_receivable');
+            INSERT INTO table_name ("product", "metric_code") VALUES ('open_api', 'month_receivable');
+            INSERT INTO table_name ("product", "metric_code") VALUES ('crypto_connect', 'month_receivable');
+            实收:
+            INSERT INTO table_name ("product", "metric_code") VALUES ('crypto_connect', 'api_client_bill_monthly_fee_received_crypto');
+            INSERT INTO table_name ("product", "metric_code") VALUES ('global_account', 'api_client_bill_monthly_api_fee_received_global_account');
+            INSERT INTO table_name ("product", "metric_code") VALUES ('open_api', 'month_revenue');
+
+其中逾期 ： 逾期指的是本月20号后 对产生账单未完全支付的
