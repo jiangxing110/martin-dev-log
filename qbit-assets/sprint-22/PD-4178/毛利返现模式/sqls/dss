@@ -1,0 +1,16 @@
+SELECT *
+FROM "accountFee" afi 
+WHERE 1=1 and afi."feeType" in ('QuantumCardBZRSProfitCashBack')
+and afi."deleteTime" is null
+and afi."accountId" ='944ee219-81a4-4f1b-9ff4-de3294b55bde'
+INSERT INTO "public"."accountFee" ("id", "remarks", "createTime", "updateTime", "deleteTime", "version", "accountId", "feeType", "rate", "mathType", "startTime", "endTime", "type", "low", "high", "threshold", "childFeeType", "raw", "provider", "providerField", "enable", "collectionRate") VALUES ('cee91e42-9e6c-4b29-ac80-153ad67e3933', '', '2026-12-17T11:07:27.078633+08:00', '2026-12-17T11:07:27.078633+08:00', NULL, 1, '944ee219-81a4-4f1b-9ff4-de3294b55bde', 'QuantumCardBZRSProfitCashBack', 0.2, 'Percent', '2026-12-01T00:00:00+08:00', '2027-02-28T23:59:59.999+08:00', 'Tiered', 10000, 100000, 10000, 'MasterAccount', NULL, NULL, NULL, TRUE, 0);
+
+SELECT *
+FROM account_rs_scheme_fee_mode arsfm 
+WHERE arsfm.account_id = '944ee219-81a4-4f1b-9ff4-de3294b55bde'
+LIMIT 100;
+INSERT INTO "public"."account_rs_scheme_fee_mode" ("id", "source_id", "account_id", "fee_type", "scheme_fee_mode", "remarks", "create_time", "update_time", "delete_time", "version") VALUES (2, 'f002b69a-8108-4297-9e20-a359ca42ff39', '944ee219-81a4-4f1b-9ff4-de3294b55bde', 'QuantumCardBZRSProfitCashBack', 'GROSS_IC', '', '2026-12-17T10:30:17.450327+08:00', '2026-12-17T10:30:17.450327+08:00', NULL, 1);
+
+INSERT INTO "public"."cash_back_bonuses" ("id", "account_id", "month", "project", "purchase_amount", "refund_amount", "reversal_amount", "purchase_net_amount", "ratio", "cash_back_amount", "version", "remarks", "create_time", "update_time", "delete_time", "status", "trade_id", "income", "parent_id", "purchase_fail_amount", "profit", "cost", "source", "sub_status", "channel_rate", "scheme_fee", "bill_status", "scheme_fee_mode") VALUES
+(2133417898230714370, '944ee219-81a4-4f1b-9ff4-de3294b55bde', '2026-12', 'QuantumAccountRevenueSharingCashBack', 40000, 0, 0, 30000, 0.2, 68.00, 1, NULL, '2026-12-17T12:24:00.298+08:00', '2026-12-17T12:24:00.298+08:00', NULL, 'Unconfirmed', NULL, 480.00, 0, 0, 272.00, 140.00, 'scheduled_task', 'Unconfirmed', 0.016, 140.00, NULL, 'NET_IC'),
+(2133417902722813954, '944ee219-81a4-4f1b-9ff4-de3294b55bde', '2026-12', 'QuantumCardBZRSProfitCashBack', 40000, 0, 0, 30000, 0.2, 68.00, 1, NULL, '2026-12-17T12:24:00.302+08:00', '2026-12-17T12:24:00.302+08:00', NULL, 'Unconfirmed', NULL, 480.00, 2133417898230714370, 0, 272.00, 140.00, 'scheduled_task', 'Unconfirmed', 0.016, 140.00, NULL, 'NET_IC');
