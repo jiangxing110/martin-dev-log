@@ -547,3 +547,7 @@ API账单 还款
 ---
 
 如果你觉得这个拆分粒度合适，我可以帮你把这套接口清单补进 [销售收入与佣金看板整体开发方案.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E9%94%80%E5%94%AE%E6%94%B6%E5%85%A5%E4%B8%8E%E4%BD%A3%E9%87%91%E7%9C%8B%E6%9D%BF%E6%95%B4%E4%BD%93%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88.md) 第六章，或者直接出 **P0 财务调整** 的详细接口入参/出参 DTO 契约。
+
+
+
+{"ruleType": "SYSTEM_PRESET","ruleCode": "CUSTOMER_MODE_GATEWAY","accountIds": ["e9cec14d-0dd1-4956-a714-717c83ac3906"]}
