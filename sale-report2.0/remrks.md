@@ -453,3 +453,97 @@ ORDER BY report_date, settlement_month, root_account_id, provider, sale_id, am_i
 V2 预估物化视图	
 V2 明细结果表	
 V2 汇总结果表
+
+调账 Update 的看板生效时效：财务修改或导入调账后，是接受 T+1 每日调度刷新，还是要求 保存后实时触发对应月份刷新？
+T+1 吧我觉得遇到特殊情况我们可以人工同步脚本
+
+全球账户实收指标编码：[remrks](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/remrks#L448) 仅列了 api_client_bill_monthly_api_fee_received_global_account，
+而 c同时读取了 api_client_bill_monthly_fee_received_global_account 与 api_client_bill_monthly_api_fee_received_global_account，V2 是否统一两项合并？
+按这两个拆开的吧 两个code 代表两个不同的意思
+
+
+三类应收指标生产就绪度：确认 global_account 与 crypto_connect 的 month_receivable 在 dws_metrics_sales_revenue_monthly 中是否已稳定产出。
+这部分应收 也是从api 账单明显拆分出来的 稳定
+
+
+Global Account vs Global Payouts 拆分：确认 payment_fee 单独划入 Global Payouts 后的成本归集表与交易去重键，避免与 Global Account 重复计算。
+历史 ods_bi_month_tag 手工调账切换策略：新 Finance Adjustments 上线后，历史月份是否继续兼容读取 ods_bi_month_tag（如设置切换截止月份），避免新老调账重复计入。
+这个后面 global_payouts 会在dws_metrics_sales_revenue_monthly里也有拆分 暂时定义这个名字 有效收入取值
+成本我们之前
+全球账户线下付款手续费成本	ods.ods_payment_transaction_record 从交易记录 extra 字段读取 fee_cost
+收入可以取ods.ods_payment_transaction_record fee
+
+后续这个指标拆分完 我们要回改之前的/Users/martinjiang/VsCodeProjects/martin-dev-log/sale-repoet/sales-commission/table-scripts/mv_sales_commission_recent_estimate_v3.sql
+这个脚本 这里也要对 全球账户 和全球付款进行拆分
+
+
+department_id 我觉得可以不要 因为我们应该定位销售
+
+我想要可以区分
+非api实收
+api 下的应收
+API账单 还款
+
+
+
+
+按 **P0 财务调整 → P1 总览 → P2 业务趋势 → P3 客户** 的优先级，整个 Sprint 22 看板建议拆分为 **3 个 Controller（复用 1.0 + 扩展 V2 + 新增财务调整）**，共约 **14 个接口**：
+
+---
+
+### 公共筛选入参（总览 / 趋势 / 客户 / 财务调整通用）
+- `settlementMonth`（`yyyy-MM`，如 `2026-11`，**已去掉 `period`**）
+- `departmentId`（团队/部门筛选，后端结合 `SystemUserDepartmentMapper` 动态解析可见销售集合）
+- `saleId`（销售负责人筛选，服务端校验数据权限，含 `sale_id` 与 `am_id`）
+
+---
+
+### P0：财务调整（`SalesFinanceAdjustmentController`，`/api/admin/sale/finance-adjustment`）
+> **权限**：仅 **财务、BI**；直接读写业务库 `public.qbit_finance_adjustment`
+
+| 接口 | 用途 | 核心要点 |
+|---|---|---|
+| `POST /page` | 财务调整台账分页列表 + 顶部 3 张影响汇总卡 | 支持分页、按月份/团队/销售筛选；同时返回当前范围调整收入/有效收入/毛利影响合计 |
+| `GET /{id}` | 单条调账详情 | 展示完整字段、操作人、版本号 |
+| `POST /create` | 手工新建调账 | 客户 & 销售拆开必填、`source_ref` 必填去重、`Card` 必填 `channel(IQ/BB/BZ)`、9 项类型含 `CUSTOMER_REBATE`、去掉佣金资格与审批，提交即 `Approved` |
+| `POST /update` | 实时修改（`Update`） | 回填原记录实时更新，`version + 1`；`source_ref` 唯一性校验排除自身 |
+| `GET /excel/template` | 下载 Excel 导入模板（仅 `.xlsx`） | 与新建表单字段完全一致 |
+| `POST /excel/preview` | 上传 Excel 预校验 | 返回总行数、通过数、错误行号与原因（含主数据不存在、重复 `source_ref`、`Card` 缺渠道） |
+| `POST /excel/import` | 确认批量导入 | 校验全通过后事务性批量写入 `public.qbit_finance_adjustment`（同一 `import_batch_id`，直接 `Approved`） |
+
+---
+
+### P1：总览页（`SalesPerformanceV2Controller`，`/api/admin/sale/performance/v2` + 复用 1.0）
+> **权限**：财务、BI、销售
+
+| 区块 | 接口 | 数据来源与说明 |
+|---|---|---|
+| **我的佣金钱包** | **复用 1.0** `POST /api/admin/sale/commission/wallet` | 沿用 1.0 快照/视图的总返佣金值与上期已回款毛利；补充后端反算 `示意提成率 = 提成 ÷ 毛利` |
+| **待发放佣金预测** | `POST /overview/payout-forecast` | `Projected payout` 复用 1.0 `performance / next_payout`；`Pending collection` 查 V2 汇总表按 `待回款毛利 × 10%` 计算 |
+| **全产品业绩 + 收入回款率 + 管理指标** | `POST /overview/summary` | 一次查 `dws_sales_performance_summary_v2_p` 的 3 类 `revenue_type`，后端组装 **3 组 `basis`（`ALL / COLLECTED / UNCOLLECTED`）的 List** 一次返回（含未回款成本分摊、环比上月、已开票未回款、20 号后逾期、预估金融机构成本），前端切换 Tab 秒切不重调；「毛利为负客户数」由 `detail_v2_p` 聚合带出 |
+| **业务量四卡** | **TPV 侧提供** | 参考 `qbit-assets` `com/qbit/admin/analysis/controller/reportform/v2` 既有接口（实体卡不返环比） |
+
+---
+
+### P2：业务趋势页（`/api/admin/sale/performance/v2/trends`）
+> **权限**：财务、BI、销售
+
+| 区块 | 接口 | 数据来源与说明 |
+|---|---|---|
+| **顶部 KPI + 趋势折线图（`gp / r / e`）** | `POST /trends/chart` | 查 `summary_v2_p`，固定返回 **2026 年起近 12 个月**；按 `scope`（公司合计 / 团队 / 销售负责人）分组，部门归属通过 `SystemUserDepartmentMapper` 动态聚合；TPV 5 项指标（`spend / crypto / payin / payout / physical`）走 TPV 侧接口 |
+| **销售负责人业绩排名** | `POST /trends/owner-rank` | 查 `summary_v2_p` 当月与上月数据，按毛利倒序返回总收入、有效收入、毛利润、毛利环比、毛利率、未回款毛利 |
+
+---
+
+### P3：客户纬度页（`/api/admin/sale/performance/v2/customers`）
+> **权限**：财务、BI、销售
+
+| 区块 | 接口 | 数据来源与说明 |
+|---|---|---|
+| **客户组合分页列表 + 顶部 3 卡** | `POST /customers/page` | 查 `detail_v2_p` 当月 + 上月（算毛利环比），**默认分页 20 条/页**；支持搜索与 `全部 / 增长 / 下降 / 毛利为负 / 逾期` 筛选；`已启用产品` 批量关联客户钱包开通状态 |
+| **批量毛利趋势缩略图** | `POST /customers/sparklines` | 接收当前页 `rootAccountIds` 列表（20 个），一次查 `detail_v2_p` 近 6 个月毛利返回，避免 N+1 |
+| **客户 360 详情** | `POST /customers/detail` | 查 `detail_v2_p` 返回单客户本期/YTD 毛利、近 12 个月趋势、产品开通情况、产品贡献表、账单状态（未开票暂不支持 / 已开票未回款 / 逾期）；底部四张业务量卡走 TPV 侧接口 |
+
+---
+
+如果你觉得这个拆分粒度合适，我可以帮你把这套接口清单补进 [销售收入与佣金看板整体开发方案.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E9%94%80%E5%94%AE%E6%94%B6%E5%85%A5%E4%B8%8E%E4%BD%A3%E9%87%91%E7%9C%8B%E6%9D%BF%E6%95%B4%E4%BD%93%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88.md) 第六章，或者直接出 **P0 财务调整** 的详细接口入参/出参 DTO 契约。
