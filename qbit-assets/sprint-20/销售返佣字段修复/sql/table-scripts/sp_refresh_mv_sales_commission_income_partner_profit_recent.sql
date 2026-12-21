@@ -29,6 +29,3 @@ ALTER FUNCTION "dws"."sp_refresh_mv_sales_commission_income_partner_profit_recen
 
 COMMENT ON FUNCTION "dws"."sp_refresh_mv_sales_commission_income_partner_profit_recent"() IS
   '依次刷新销售佣金、销售绩效实际收入及合伙人利润预估物化视图，供 Flink 单个 JDBC DML 调用';
-
--- 手动执行：
--- SELECT "dws"."sp_refresh_mv_sales_commission_income_partner_profit_recent"();

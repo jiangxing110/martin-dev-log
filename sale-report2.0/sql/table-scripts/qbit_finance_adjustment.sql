@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-12-18 10:31:00
--- Updated Time:   2026-12-18 10:31:00
+-- Updated Time:   2026-12-20 11:01:00
 -- Description:    Sprint 22 业务库财务调整台账表（Finance Adjustments）
 -- Notes:
 --   1. 建在业务库 public schema，不直接建在数仓；数仓通过 Flink 脚本同步至 ods.ods_qbit_finance_adjustment。
@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS "public"."qbit_finance_adjustment" (
   "source_ref" varchar(128) COLLATE "pg_catalog"."default" NOT NULL,
   "status" varchar(32) COLLATE "pg_catalog"."default" NOT NULL DEFAULT 'Approved',
   "reason" varchar(2000) COLLATE "pg_catalog"."default" NOT NULL,
+  "remarks" varchar(500) COLLATE "pg_catalog"."default",
   "import_source" varchar(32) COLLATE "pg_catalog"."default" NOT NULL DEFAULT 'manual',
   "import_batch_id" varchar(64) COLLATE "pg_catalog"."default",
   "created_by" varchar(64) COLLATE "pg_catalog"."default" NOT NULL,
@@ -82,6 +83,7 @@ COMMENT ON COLUMN "public"."qbit_finance_adjustment"."collection_status" IS '回
 COMMENT ON COLUMN "public"."qbit_finance_adjustment"."source_ref" IS '唯一来源编号（必填，活跃记录全局唯一）';
 COMMENT ON COLUMN "public"."qbit_finance_adjustment"."status" IS '状态：Approved=已生效（默认），Voided=已作废';
 COMMENT ON COLUMN "public"."qbit_finance_adjustment"."reason" IS '原因/凭证说明（必填）';
+COMMENT ON COLUMN "public"."qbit_finance_adjustment"."remarks" IS '备注（兼容 BaseV4 基类字段）';
 COMMENT ON COLUMN "public"."qbit_finance_adjustment"."import_source" IS '录入来源：manual/excel';
 COMMENT ON COLUMN "public"."qbit_finance_adjustment"."import_batch_id" IS 'Excel批量导入批次号';
 COMMENT ON COLUMN "public"."qbit_finance_adjustment"."version" IS '版本号（每次 Update 递增）';
