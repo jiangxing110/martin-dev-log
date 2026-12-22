@@ -1,0 +1,140 @@
+CREATE TABLE "risk_name_list" ("id" bigserial NOT NULL,
+                                        "name_list_type"    CHARACTER VARYING(64)  NOT NULL,
+                                        "dim"               CHARACTER VARYING(32)  NOT NULL,
+                                        "value"             CHARACTER VARYING(500) NOT NULL,
+                                        "normalized_value"  CHARACTER VARYING(500) NOT NULL,
+                                        "status"            CHARACTER VARYING(16)  NOT NULL DEFAULT 'ACTIVE'::character varying,
+                                        "expire_at"         BIGINT                 NOT NULL,
+                                        "note"              CHARACTER VARYING(500),
+                                        "ext"               JSONB                  NOT NULL DEFAULT '{}'::jsonb,
+                                        "created_by"        CHARACTER VARYING(64)  NOT NULL,
+                                        "created_at"        BIGINT                 NOT NULL,
+                                        "updated_by"        CHARACTER VARYING(64)  NOT NULL,
+                                        "updated_at"        BIGINT                 NOT NULL,
+                                        "source"            CHARACTER VARYING(32)  NOT NULL DEFAULT 'RISK_SYSTEM'::character varying,
+                                        PRIMARY KEY ("id"),
+                                        CONSTRAINT "ck_risk_name_list_source" CHECK (
+                                          source::text = ANY (
+                                            ARRAY               [
+                                              'RISK_SYSTEM'::character varying,
+                                              'MANUAL'::character varying,
+                                              'REGULATOR'::character varying,
+                                              'REPORT'::character varying
+                                            ]::TEXT[]
+                                          )
+                                        ));
+
+COMMENT ON TABLE "risk_name_list" IS '风险名单条目（通用名单表，name_list_type 区分不同名单）';
+
+COMMENT ON COLUMN "risk_name_list"."id" IS '主键';
+
+COMMENT ON COLUMN "risk_name_list"."name_list_type" IS '名单类型，如 NO_KYC_HIGH_RISK_PENDING / NO_KYC_HIGH_RISK_CONFIRMED';
+
+COMMENT ON COLUMN "risk_name_list"."dim" IS '条目类型（维度）：DOMAIN / BRAND / EMAIL 等';
+
+COMMENT ON COLUMN "risk_name_list"."value" IS '录入的原始内容（展示用），≤500 字符';
+
+COMMENT ON COLUMN "risk_name_list"."normalized_value" IS '规范化后的内容（小写、去 www. 等），用于去重与比对';
+
+COMMENT ON COLUMN "risk_name_list"."status" IS '状态：ACTIVE 生效 / INACTIVE 失效（"删除"即置为失效）';
+
+COMMENT ON COLUMN "risk_name_list"."expire_at" IS '过期时间（毫秒时间戳），默认创建时间+30年；本期只存不用';
+
+COMMENT ON COLUMN "risk_name_list"."note" IS '核验说明/备注，≤500 字符';
+
+COMMENT ON COLUMN "risk_name_list"."ext" IS '名单特有字段（JSONB）：riskReason 风险原因、invalidReason 判误/失效原因等';
+
+COMMENT ON COLUMN "risk_name_list"."created_by" IS '录入人用户ID（网关透传的 X-User-ID）';
+
+COMMENT ON COLUMN "risk_name_list"."created_at" IS '录入时间（毫秒时间戳）';
+
+COMMENT ON COLUMN "risk_name_list"."updated_by" IS '最后修改人用户ID';
+
+COMMENT ON COLUMN "risk_name_list"."updated_at" IS '最后修改时间（毫秒时间戳）';
+
+COMMENT ON COLUMN "risk_name_list"."source" IS '来源：RISK_SYSTEM 系统 / MANUAL 人工 / REGULATOR 监管 / REPORT 举报；默认 RISK_SYSTEM';
+
+CREATE INDEX "idx_risk_name_list_page" ON "risk_name_list" USING btree("name_list_type" ASC NULLS LAST,
+                                                                                "id" DESC NULLS FIRST);
+
+CREATE INDEX "idx_risk_name_list_type_status_page" ON "risk_name_list" USING btree("name_list_type" ASC NULLS LAST,
+                                                                                            "status" ASC NULLS LAST,
+                                                                                            "id" DESC NULLS FIRST);
+
+CREATE INDEX "idx_risk_name_list_value" ON "risk_name_list" USING btree("normalized_value" pg_catalog.text_pattern_ops ASC NULLS LAST,
+                                                                                 "name_list_type" ASC NULLS LAST);
+
+CREATE UNIQUE INDEX "uk_risk_name_list_no_kyc_value" ON "risk_name_list" USING btree("normalized_value" ASC NULLS LAST,
+                                                                                              "dim" ASC NULLS LAST)
+WHERE ((name_list_type)::text = ANY ((ARRAY['NO_KYC_HIGH_RISK_PENDING'::character varying, 'NO_KYC_HIGH_RISK_CONFIRMED'::character varying])::TEXT[]));
+
+CREATE UNIQUE INDEX "uk_risk_name_list_type_dim_value" ON "risk_name_list" USING btree("normalized_value" ASC NULLS LAST,
+                                                                                                "name_list_type" ASC NULLS LAST,
+                                                                                                "dim" ASC NULLS LAST);
+
+ALTER TABLE "risk_name_list" OWNER TO "qbit_admin";
+
+SET ROLE "qbit_admin";
+
+GRANT
+SELECT ON TABLE "public"."risk_name_list" TO "role_qbitpay_prod_decision_ro";
+
+GRANT
+INSERT ,
+SELECT ,
+
+UPDATE ON TABLE "public"."risk_name_list" TO "role_qbitpay_prod_decision_rw";
+
+RESET ROLE ;
+
+
+
+CREATE TABLE "risk_no_kyc_alert_suppression" ("id" bigserial NOT NULL,
+                                                       "account_id"    CHARACTER VARYING(64) NOT NULL,
+                                                       "list_item_id"  BIGINT                NOT NULL,
+                                                       "expire_at"     BIGINT                NOT NULL,
+                                                       "reason"        CHARACTER VARYING(500),
+                                                       "operator"      CHARACTER VARYING(64) NOT NULL,
+                                                       "operated_at"   BIGINT                NOT NULL,
+                                                       "released_by"   CHARACTER VARYING(64),
+                                                       "released_at"   BIGINT,
+                                                       PRIMARY KEY ("id"),
+                                                       CONSTRAINT "ck_risk_no_kyc_alert_suppression_expire" CHECK (expire_at > operated_at));
+
+COMMENT ON TABLE "risk_no_kyc_alert_suppression" IS '客户 × 条目 90 天免疫；离线作业比对时读取';
+
+COMMENT ON COLUMN "risk_no_kyc_alert_suppression"."account_id" IS '客户账户 ID';
+
+COMMENT ON COLUMN "risk_no_kyc_alert_suppression"."list_item_id" IS '名单条目 ID';
+
+COMMENT ON COLUMN "risk_no_kyc_alert_suppression"."expire_at" IS '免疫到期时间（毫秒时间戳），默认操作时间 + 90 天';
+
+COMMENT ON COLUMN "risk_no_kyc_alert_suppression"."reason" IS '免疫原因';
+
+COMMENT ON COLUMN "risk_no_kyc_alert_suppression"."operator" IS '操作人用户ID';
+
+COMMENT ON COLUMN "risk_no_kyc_alert_suppression"."operated_at" IS '操作时间（毫秒时间戳）';
+
+COMMENT ON COLUMN "risk_no_kyc_alert_suppression"."released_by" IS '提前解除人；未解除为空';
+
+COMMENT ON COLUMN "risk_no_kyc_alert_suppression"."released_at" IS '提前解除时间；未解除为空';
+
+CREATE INDEX "idx_risk_no_kyc_alert_suppression_expire" ON "risk_no_kyc_alert_suppression" USING btree("expire_at" ASC NULLS LAST);
+
+CREATE UNIQUE INDEX "uk_risk_no_kyc_alert_suppression" ON "risk_no_kyc_alert_suppression" USING btree("account_id" ASC NULLS LAST,
+                                                                                                               "list_item_id" ASC NULLS LAST);
+
+ALTER TABLE "risk_no_kyc_alert_suppression" OWNER TO "qbit_admin";
+
+SET ROLE "qbit_admin";
+
+GRANT
+SELECT ON TABLE "public"."risk_no_kyc_alert_suppression" TO "role_qbitpay_prod_decision_ro";
+
+GRANT
+INSERT ,
+SELECT ,
+
+UPDATE ON TABLE "public"."risk_no_kyc_alert_suppression" TO "role_qbitpay_prod_decision_rw";
+
+RESET ROLE ;
