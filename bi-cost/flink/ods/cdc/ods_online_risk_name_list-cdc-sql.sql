@@ -1,25 +1,28 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-12-22
--- 功能：PG 表 public.risk_name_list 实时同步到 ADBPG ODS
--- 目标表：ods.ods_risk_name_list
--- 作业类型：流处理 CDC，全量初始化 + 增量实时同步
--- 源库变更响应：INSERT/UPDATE/DELETE 通过 postgres-cdc 同步到 ODS。
--- 注意：部署前确认 PG_DECISION_PROD_* 指向实际源库，并确认 publication/复制权限。
+-- 功能：PG 表 public.risk_name_list T+1 增量同步到 ODS.ods_risk_name_list
+-- 作业类型：批处理（JDBC 按 updated_at 增量读取 + ADBPG 主键 upsert）
+-- 运行方式：每日调度，读取 Asia/Shanghai 前一自然日 updated_at 变更
+-- 注意：只 upsert 窗口内的新增/更新记录，不处理源库物理删除。
 ----------------------------------------------------------------------
 
 SET 'parallelism.default' = '1';
-SET 'execution.checkpointing.interval' = '10s';
-SET 'execution.checkpointing.max-concurrent-checkpoints' = '1';
+SET 'sink.parallelism' = '1';
+SET 'table.dml-sync' = 'true';
 SET 'pipeline.operator-chaining' = 'true';
-SET 'table.exec.mini-batch.enabled' = 'true';
-SET 'table.exec.mini-batch.allow-latency' = '5s';
-SET 'table.exec.mini-batch.size' = '5000';
+SET 'execution.checkpointing.interval' = '5min';
+SET 'execution.checkpointing.max-concurrent-checkpoints' = '1';
 SET 'execution.checkpointing.timeout' = '30min';
+SET 'table.exec.mini-batch.enabled' = 'false';
+SET 'restart-strategy.type' = 'fixed-delay';
+SET 'restart-strategy.fixed-delay.attempts' = '1';
+SET 'restart-strategy.fixed-delay.delay' = '60s';
 
--- 1. 源表：风险名单
 -- ==============================================
-CREATE TEMPORARY TABLE flink_source_risk_name_list (
+-- 1. PostgreSQL 源表（JDBC 批读）
+-- ==============================================
+CREATE TEMPORARY TABLE source_risk_name_list (
     id                  BIGINT,
     name_list_type      STRING,
     dim                 STRING,
@@ -33,31 +36,21 @@ CREATE TEMPORARY TABLE flink_source_risk_name_list (
     created_at          BIGINT,
     updated_by          STRING,
     updated_at          BIGINT,
-    `source`            STRING,
-    PRIMARY KEY (id) NOT ENFORCED
+    `source`            STRING
 ) WITH (
-    'connector' = 'postgres-cdc',
-    'hostname' = '${secret_values.PG_DECISION_PROD_HOST}',
-    'port' = '${secret_values.PG_DECISION_PROD_PORT}',
+    'connector' = 'jdbc',
+    'url' = 'jdbc:postgresql://${secret_values.PG_DECISION_PROD_HOST}:${secret_values.PG_DECISION_PROD_PORT}/qbitpay_prod_decision?stringtype=unspecified',
+    'table-name' = '(SELECT id, name_list_type, dim, value, normalized_value, status, expire_at, note, ext::text AS ext, created_by, created_at, updated_by, updated_at, source FROM public.risk_name_list WHERE updated_at >= (EXTRACT(EPOCH FROM (((CURRENT_TIMESTAMP AT TIME ZONE ''Asia/Shanghai'')::date - 1) AT TIME ZONE ''Asia/Shanghai'')) * 1000)::BIGINT AND updated_at < (EXTRACT(EPOCH FROM (((CURRENT_TIMESTAMP AT TIME ZONE ''Asia/Shanghai'')::date) AT TIME ZONE ''Asia/Shanghai'')) * 1000)::BIGINT) AS risk_name_list_t1',
     'username' = '${secret_values.PG_DECISION_PROD_USER}',
     'password' = '${secret_values.PG_DECISION_PROD_PASSWORD}',
-    'database-name' = 'qbitpay_prod_decision',
-    'schema-name' = 'public',
-    'table-name' = 'risk_name_list',
-    'slot.name' = 'flink_slot_risk_name_list_ods_v1',
-    'decoding.plugin.name' = 'pgoutput',
-    'debezium.publication.name' = 'flink_cdc_publication',
-    'debezium.connector.pgout.publication.autocreate' = 'false',
-    'scan.startup.mode' = 'initial',
-    'scan.incremental.snapshot.enabled' = 'true',
-    'scan.snapshot.fetch.size' = '4096',
-    'debezium.field.name.adjustment.mode' = 'none'
+    'driver' = 'org.postgresql.Driver',
+    'scan.fetch-size' = '1000'
 );
 
 -- ==============================================
--- 2. ODS sink：风险名单
+-- 2. ADBPG ODS 目标表
 -- ==============================================
-CREATE TEMPORARY TABLE flink_sink_ods_risk_name_list (
+CREATE TEMPORARY TABLE sink_ods_risk_name_list (
     id                  BIGINT,
     name_list_type      STRING,
     dim                 STRING,
@@ -85,9 +78,9 @@ CREATE TEMPORARY TABLE flink_sink_ods_risk_name_list (
 );
 
 -- ==============================================
--- 3. 实时同步
+-- 3. 读取前一自然日更新记录并按 id upsert
 -- ==============================================
-INSERT INTO flink_sink_ods_risk_name_list
+INSERT INTO sink_ods_risk_name_list
 SELECT
     id,
     name_list_type,
@@ -103,4 +96,4 @@ SELECT
     updated_by,
     updated_at,
     `source`
-FROM flink_source_risk_name_list;
+FROM source_risk_name_list;
