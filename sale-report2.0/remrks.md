@@ -520,7 +520,7 @@ API账单 还款
 |---|---|---|
 | **我的佣金钱包** | **复用 1.0** `POST /api/admin/sale/commission/wallet` | 沿用 1.0 快照/视图的总返佣金值与上期已回款毛利；补充后端反算 `示意提成率 = 提成 ÷ 毛利` |
 | **待发放佣金预测** | `POST /overview/payout-forecast` | `Projected payout` 复用 1.0 `performance / next_payout`；`Pending collection` 查 V2 汇总表按 `待回款毛利 × 10%` 计算 |
-| **全产品业绩 + 收入回款率 + 管理指标** | `POST /overview/summary` | 一次查 `dws_sales_performance_summary_v2_p` 的 3 类 `revenue_type`，后端组装 **3 组 `basis`（`ALL / COLLECTED / UNCOLLECTED`）的 List** 一次返回（含未回款成本分摊、环比上月、已开票未回款、20 号后逾期、预估金融机构成本），前端切换 Tab 秒切不重调；「毛利为负客户数」由 `detail_v2_p` 聚合带出 |
+| **全产品业绩 + 收入回款率 + 管理指标** | `POST /overview/summary` | 一次查 `dws_sales_performance_summary_p` 的 3 类 `revenue_type`，后端组装 **3 组 `basis`（`ALL / COLLECTED / UNCOLLECTED`）的 List** 一次返回（含未回款成本分摊、环比上月、已开票未回款、20 号后逾期、预估金融机构成本），前端切换 Tab 秒切不重调；「毛利为负客户数」由 `detail_v2_p` 聚合带出 |
 | **业务量四卡** | **TPV 侧提供** | 参考 `qbit-assets` `com/qbit/admin/analysis/controller/reportform/v2` 既有接口（实体卡不返环比） |
 
 ---

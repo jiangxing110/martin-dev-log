@@ -10,7 +10,7 @@
 -- Notes:
 --   1. 先在 ADBPG 执行 cdc/sp_refresh_sales_performance_v2_daily.sql 创建刷新函数。
 --   2. settlement_month 参数使用 yyyy-MM 格式，脚本内部转成 yyyy-MM-01 传入刷新函数。
---   3. 同步覆盖写入 dws_sales_performance_detail_v2_p 与 dws_sales_performance_summary_v2_p。
+--   3. 同步覆盖写入 dws_sales_performance_detail_p 与 dws_sales_performance_summary_p。
 --********************************************************************--
 
 SET 'parallelism.default' = '1';

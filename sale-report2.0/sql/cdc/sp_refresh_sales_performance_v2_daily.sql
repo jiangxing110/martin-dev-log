@@ -13,7 +13,7 @@
 -- Notes:
 --   1. 本脚本只创建数据库函数，不注册数据库内置定时任务；只能在 ADBPG 执行，不能提交到 Flink SQL Gateway。
 --   2. 使用 advisory lock 避免重复调度并发刷新。
---   3. 直接按目标 settlement_month 覆盖写入 dws_sales_performance_detail_v2_p 与 dws_sales_performance_summary_v2_p。
+--   3. 直接按目标 settlement_month 覆盖写入 dws_sales_performance_detail_p 与 dws_sales_performance_summary_p。
 --   4. 底层按 revenue_type 存 3 类事实行：NON_API_RECEIVED / API_RECEIVABLE / API_RECEIVED，不冗余 department_id。
 --   5. 完整迁入 1.0 mv_sales_commission_recent_estimate_v3.sql 的 10 项销售成本归集、量子卡渠道返现加回、
 --      qbit_card_collection_fee 专项扣减与 physical_card_gp 实体卡专项毛利。
@@ -53,8 +53,8 @@ BEGIN
             v_end_month_exclusive := (date_trunc('month', CURRENT_DATE) + interval '1 month')::date;
         END IF;
 
-        -- 2. 删除目标窗口旧明细并重算写入 dws.dws_sales_performance_detail_v2_p
-        DELETE FROM "dws"."dws_sales_performance_detail_v2_p"
+        -- 2. 删除目标窗口旧明细并重算写入 dws.dws_sales_performance_detail_p
+        DELETE FROM "dws"."dws_sales_performance_detail_p"
         WHERE settlement_month >= v_start_month
           AND settlement_month < v_end_month_exclusive;
 
@@ -927,7 +927,7 @@ BEGIN
             UNION ALL SELECT * FROM api_received_rows
             UNION ALL SELECT * FROM adj_facts
         )
-        INSERT INTO "dws"."dws_sales_performance_detail_v2_p" (
+        INSERT INTO "dws"."dws_sales_performance_detail_p" (
             id, settlement_month, revenue_type, root_account_id, product, provider, item, metric_code,
             sale_id, am_id, activity_month, collection_month,
             gross_revenue, rebate_amount, effective_revenue, cogs, estimated_fi_cost, physical_card_gp, gp,
@@ -974,8 +974,8 @@ BEGIN
             NULL
         FROM all_rows;
 
-        -- 3. 覆盖写入 V2 汇总表 dws.dws_sales_performance_summary_v2_p（按 sale_id / am_id 展开，不存 department_id）
-        DELETE FROM "dws"."dws_sales_performance_summary_v2_p"
+        -- 3. 覆盖写入 V2 汇总表 dws.dws_sales_performance_summary_p（按 sale_id / am_id 展开，不存 department_id）
+        DELETE FROM "dws"."dws_sales_performance_summary_p"
         WHERE settlement_month >= v_start_month
           AND settlement_month < v_end_month_exclusive;
 
@@ -986,7 +986,7 @@ BEGIN
                 sale_id AS display_sale_id,
                 product,
                 gross_revenue, rebate_amount, effective_revenue, cogs, estimated_fi_cost, physical_card_gp, gp
-            FROM "dws"."dws_sales_performance_detail_v2_p"
+            FROM "dws"."dws_sales_performance_detail_p"
             WHERE settlement_month >= v_start_month
               AND settlement_month < v_end_month_exclusive
               AND delete_time IS NULL
@@ -998,14 +998,14 @@ BEGIN
                 am_id AS display_sale_id,
                 product,
                 gross_revenue, rebate_amount, effective_revenue, cogs, estimated_fi_cost, physical_card_gp, gp
-            FROM "dws"."dws_sales_performance_detail_v2_p"
+            FROM "dws"."dws_sales_performance_detail_p"
             WHERE settlement_month >= v_start_month
               AND settlement_month < v_end_month_exclusive
               AND delete_time IS NULL
               AND am_id IS NOT NULL
               AND (sale_id IS NULL OR sale_id <> am_id)
         )
-        INSERT INTO "dws"."dws_sales_performance_summary_v2_p" (
+        INSERT INTO "dws"."dws_sales_performance_summary_p" (
             id, settlement_month, revenue_type, sale_id, product,
             total_gross_revenue, total_rebate, total_effective_revenue,
             total_cogs, total_estimated_fi_cost, total_physical_card_gp, total_gp,
@@ -1031,7 +1031,7 @@ BEGIN
             SUM(gp)::numeric(20,4) AS total_gp,
             CURRENT_DATE,
             1,
-            'daily refresh from dws_sales_performance_detail_v2_p',
+            'daily refresh from dws_sales_performance_detail_p',
             now(),
             now(),
             NULL
@@ -1051,7 +1051,7 @@ ALTER FUNCTION "dws"."sp_refresh_sales_performance_v2_daily"(int4, date)
   OWNER TO "flink_cdc_user";
 
 COMMENT ON FUNCTION "dws"."sp_refresh_sales_performance_v2_daily"(int4, date) IS
-  'V2 销售业绩每日刷新函数：完整迁入 1.0 成本与实体卡专项毛利，直接刷新 dws_sales_performance_detail_v2_p 与 dws_sales_performance_summary_v2_p';
+  'V2 销售业绩每日刷新函数：完整迁入 1.0 成本与实体卡专项毛利，直接刷新 dws_sales_performance_detail_p 与 dws_sales_performance_summary_p';
 
 -- 手动执行示例：
 -- SELECT "dws"."sp_refresh_sales_performance_v2_daily"(6, NULL);

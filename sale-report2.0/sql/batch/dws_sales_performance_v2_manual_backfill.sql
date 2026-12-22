@@ -26,7 +26,7 @@ SELECT
   SUM(effective_revenue) AS effective_revenue,
   SUM(cogs) AS cogs,
   SUM(gp) AS gp
-FROM "dws"."dws_sales_performance_detail_v2_p"
+FROM "dws"."dws_sales_performance_detail_p"
 WHERE delete_time IS NULL
 GROUP BY settlement_month, revenue_type
 ORDER BY settlement_month, revenue_type;

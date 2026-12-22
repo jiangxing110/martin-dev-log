@@ -16,7 +16,7 @@
 ## 核心设计要点
 
 1. **客户组合分页 + 顶部统计卡合并返回**：
-   - `POST /page` 一次查出 `dws.dws_sales_performance_detail_v2_p` 当月与上月明细，合并返回顶部汇总统计（总活跃客户数、总毛利、增长/下降/负毛利/逾期客户数）与标准 `IPage<SalesPerformanceCustomerItemVO>`（默认 20 条/页）。
+   - `POST /page` 一次查出 `dws.dws_sales_performance_detail_p` 当月与上月明细，合并返回顶部汇总统计（总活跃客户数、总毛利、增长/下降/负毛利/逾期客户数）与标准 `IPage<SalesPerformanceCustomerItemVO>`（默认 20 条/页）。
    - 支持 `filterType`（`ALL / GROWING / DECLINING / NEGATIVE_GP / OVERDUE`）与 `keyword`（匹配客户 ID、实名中文/英文名、`displayId`）；通过 `IAccount` 复用 `AccountService#relation` 批量回填客户账户。
 2. **批量毛利趋势缩略图防 N+1**：
    - `POST /sparklines` 接收当前页 `rootAccountIds`（最多 100 个），单条 SQL 批量拉取近 6 个月（不早于 `2026-01`）应计毛利，空月份自动补 0。

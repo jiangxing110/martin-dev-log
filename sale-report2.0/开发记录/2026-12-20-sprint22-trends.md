@@ -20,7 +20,7 @@
    - `POST /chart` 通过 `SalesPerformanceTrendSeriesVO` 一次性返回全部 8 个指标的 `List<TrendVO>`（`gp / r / e` 接入 V2 真实数据；`spend / crypto / payin / payout / physical` 5 项 TPV 指标在阶段 5 接入底表前返回 0 占位并标 `tpvPending = true`），前端切换指标下拉框无需二次请求。
    - 同步支持 `company`（单线）、`team`（按团队多线对比）与 `owner`（按销售负责人多线对比）。
 2. **销售负责人业绩排名与动态部门回填**：
-   - 一次查询 `dws.dws_sales_performance_summary_v2_p` 当月与上月数据，按本期毛利润倒序排列，计算毛利环比、综合毛利率与未回款毛利（按 API 未回款收入占比分摊成本）。
+   - 一次查询 `dws.dws_sales_performance_summary_p` 当月与上月数据，按本期毛利润倒序排列，计算毛利环比、综合毛利率与未回款毛利（按 API 未回款收入占比分摊成本）。
    - 遵循 `CommonBasePage + IPage` 分页规范；销售姓名与所属团队动态回填自当前组织架构，不依赖历史冗余 `department_id`。
 3. **异步导出与权限/错误码复用**：
    - 注册 `ExportEnum.SALES_OWNER_RANK`，导出模型置于 `domain.bo.salesperformance.SalesOwnerRankExportBO`，复用 `AbstractReportHandler` + `ExportService`。
