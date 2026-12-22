@@ -1,11 +1,11 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-12-18 10:33:00
--- Updated Time:   2026-12-22 16:06:00
--- Description:    V2 销售业绩明细表与汇总表每日 T+1 滚动刷新（纯 Flink SQL，不依赖存储过程）
+-- Updated Time:   2026-12-22 16:56:00
+-- Description:    V2 销售业绩明细表与汇总表每日 T+1 全量刷新（纯 Flink SQL，不依赖存储过程）
 -- 作业元信息：
 --   作业类型：Flink 定时批作业（每日 T+1 调度）
---   运行方式：由调度平台每日凌晨在上游指标表与财务日表产出后触发，滚动重刷最近 6 个月
+--   运行方式：由调度平台每日凌晨在上游指标表与财务日表产出后触发，全量重刷 2026-01-01 至今（覆盖任意长周期 API 还款与跨月调账）
 --   运行参数：无
 -- Notes:
 --   1. 不再依赖 ADBPG 存储过程 sp_refresh_sales_performance_v2_daily，全部计算逻辑直接由 Flink JDBC 下推执行。
@@ -55,7 +55,7 @@ CREATE TEMPORARY TABLE source_sales_performance_detail (
     'table-name' = '(WITH
 params AS (
     SELECT
-        date_trunc(''month'', CURRENT_DATE - interval ''6 months'')::date AS start_month,
+        DATE ''2026-01-01'' AS start_month,
         (date_trunc(''month'', CURRENT_DATE) + interval ''1 month'')::date AS end_month_exclusive
 ),
 -- ==================== 公共维表辅助 ====================

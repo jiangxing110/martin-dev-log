@@ -1,14 +1,14 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-12-18 10:37:00
--- Updated Time:   2026-12-22 16:06:00
+-- Updated Time:   2026-12-22 16:52:30
 -- Description:    V2 销售业绩按 startTime ~ endTime 区间批量回刷/紧急同步（纯 Flink SQL，不依赖存储过程）
 -- 作业元信息：
 --   作业类型：Flink 批处理（手动触发）
 --   运行方式：首次上线初始化历史月份，或财务紧急调账后按指定时间区间手动补刷
---   运行参数：startTime, endTime（支持 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss，例如 2026-01-01 / 2026-11-30）
+--   运行参数：startTime, endTime（左闭右开 [startTime, endTime)，例如 2026-01-01 00:00:00 ~ 2026-02-01 00:00:00）
 -- Notes:
---   1. 不再依赖 ADBPG 存储过程，startTime 与 endTime 自动按自然月归整，重刷 [startTime 所在月, endTime 所在月]。
+--   1. 不再依赖 ADBPG 存储过程，严格按 >= startTime 且 < endTime 过滤重刷。
 --   2. 通过 EXECUTE STATEMENT SET 同步 upsert 写入 dws_sales_performance_detail_p 与 dws_sales_performance_summary_p。
 --   3. 部署时需要添加 PostgreSQL JDBC driver 依赖，例如 postgresql-42.7.4.jar。
 --********************************************************************--
@@ -55,8 +55,8 @@ CREATE TEMPORARY TABLE source_sales_performance_detail (
     'table-name' = '(WITH
 params AS (
     SELECT
-        date_trunc(''month'', LEAST(CAST(''${startTime}'' AS timestamp)::date, CAST(''${endTime}'' AS timestamp)::date))::date AS start_month,
-        (date_trunc(''month'', GREATEST(CAST(''${startTime}'' AS timestamp)::date, CAST(''${endTime}'' AS timestamp)::date)) + interval ''1 month'')::date AS end_month_exclusive
+        CAST(''${startTime}'' AS timestamp)::date AS start_month,
+        CAST(''${endTime}'' AS timestamp)::date AS end_month_exclusive
 ),
 -- ==================== 公共维表辅助 ====================
 account_root_relation AS (
