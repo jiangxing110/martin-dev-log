@@ -5,7 +5,7 @@
 -- 目标表：ods.ods_risk_name_list
 -- 作业类型：流处理 CDC，全量初始化 + 增量实时同步
 -- 源库变更响应：INSERT/UPDATE/DELETE 通过 postgres-cdc 同步到 ODS。
--- 注意：部署前确认 PG_TEST_* 指向实际源库，并确认 publication/复制权限。
+-- 注意：部署前确认 PG_DECISION_PROD_* 指向实际源库，并确认 publication/复制权限。
 ----------------------------------------------------------------------
 
 SET 'parallelism.default' = '1';
@@ -37,11 +37,11 @@ CREATE TEMPORARY TABLE flink_source_risk_name_list (
     PRIMARY KEY (id) NOT ENFORCED
 ) WITH (
     'connector' = 'postgres-cdc',
-    'hostname' = '${secret_values.PG_TEST_HOST}',
-    'port' = '${secret_values.PG_TEST_PORT1}',
-    'username' = '${secret_values.PG_TEST_USERNAME}',
-    'password' = '${secret_values.PG_TEST_PASSWORD}',
-    'database-name' = '${secret_values.PG_TEST_DATABASE}',
+    'hostname' = '${secret_values.PG_DECISION_PROD_HOST}',
+    'port' = '${secret_values.PG_DECISION_PROD_PORT}',
+    'username' = '${secret_values.PG_DECISION_PROD_USER}',
+    'password' = '${secret_values.PG_DECISION_PROD_PASSWORD}',
+    'database-name' = 'qbitpay_prod_decision',
     'schema-name' = 'public',
     'table-name' = 'risk_name_list',
     'slot.name' = 'flink_slot_risk_name_list_ods_v1',
@@ -84,7 +84,6 @@ CREATE TEMPORARY TABLE flink_sink_ods_risk_name_list (
     'batchSize' = '200'
 );
 
--- ==============================================
 -- ==============================================
 -- 3. 实时同步
 -- ==============================================
