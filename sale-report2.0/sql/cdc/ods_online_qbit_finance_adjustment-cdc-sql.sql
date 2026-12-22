@@ -1,23 +1,20 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-12-18 10:33:00
--- Updated Time:   2026-12-18 10:33:00
--- Description:    业务库 public.qbit_finance_adjustment 实时同步至数仓 ods.ods_qbit_finance_adjustment
+-- Updated Time:   2026-12-22 16:15:00
+-- Description:    业务库 public.qbit_finance_adjustment 定时批处理同步至数仓 ods.ods_qbit_finance_adjustment
 -- 作业元信息：
---   作业类型：Flink CDC 实时同步任务
---   运行方式：持续运行，将业务库财务调整表实时 upsert 至数仓 ODS 层
+--   作业类型：Flink 批处理（定时调度）
+--   运行方式：每日 T+1（或按需高频定时）在 DWS 业绩刷新之前触发执行，跑完即停
 --   运行参数：无
 -- Notes:
---   1. 先在业务库执行 table-scripts/qbit_finance_adjustment.sql，再在 ADBPG 执行 table-scripts/ods_qbit_finance_adjustment.sql。
---   2. 业务库源连接参数（BIZ_PG_*）与数仓目标连接参数（ADB_PG_*）按实际 Flink 集群密钥变量名调整。
---   3. 支持手工新建、Update 实时修改、Excel 批量导入及逻辑删除（delete_time）的实时同步。
+--   1. 采用 JDBC 批处理读取业务库并 upsert 写入 ADBPG ODS 表，不依赖 PG 逻辑复制槽，幂等可重跑。
+--   2. 财务调整表体量较小，定时任务直接全量读取 upsert 同步（含新建、Update 修改及逻辑删除 delete_time），确保不漏数。
+--   3. 部署时需要添加 PostgreSQL JDBC driver 依赖，例如 postgresql-42.7.4.jar。
 --********************************************************************--
 
 SET 'parallelism.default' = '1';
-SET 'pipeline.operator-chaining' = 'false';
-SET 'table.exec.mini-batch.enabled' = 'true';
-SET 'table.exec.mini-batch.allow-latency' = '3s';
-SET 'table.exec.mini-batch.size' = '1000';
+SET 'table.dml-sync' = 'true';
 
 CREATE TEMPORARY TABLE source_qbit_finance_adjustment (
     id BIGINT,
@@ -47,16 +44,14 @@ CREATE TEMPORARY TABLE source_qbit_finance_adjustment (
     delete_time TIMESTAMP(6),
     PRIMARY KEY (id) NOT ENFORCED
 ) WITH (
-    'connector' = 'postgres-cdc',
-    'hostname' = '${secret_values.BIZ_PG_VPC_HOSTNAME}',
-    'port' = '${secret_values.BIZ_PG_VPC_PORT}',
+    'connector' = 'jdbc',
+    'url' = 'jdbc:postgresql://${secret_values.BIZ_PG_VPC_HOSTNAME}:${secret_values.BIZ_PG_VPC_PORT}/${secret_values.BIZ_PG_DATABASE}',
+    'table-name' = 'public.qbit_finance_adjustment',
     'username' = '${secret_values.BIZ_PG_USERNAME}',
     'password' = '${secret_values.BIZ_PG_PASSWORD}',
-    'database-name' = '${secret_values.BIZ_PG_DATABASE}',
-    'schema-name' = 'public',
-    'table-name' = 'qbit_finance_adjustment',
-    'slot.name' = 'flink_ods_qbit_finance_adjustment',
-    'decoding.plugin.name' = 'pgoutput'
+    'driver' = 'org.postgresql.Driver',
+    'scan.fetch-size' = '2000',
+    'scan.auto-commit' = 'false'
 );
 
 CREATE TEMPORARY TABLE sink_ods_qbit_finance_adjustment (
@@ -94,7 +89,7 @@ CREATE TEMPORARY TABLE sink_ods_qbit_finance_adjustment (
     'userName' = '${secret_values.ADB_PG_USERNAME}',
     'password' = '${secret_values.ADB_PG_PASSWORD}',
     'writeMode' = 'upsert',
-    'batchSize' = '500'
+    'batchSize' = '1000'
 );
 
 INSERT INTO sink_ods_qbit_finance_adjustment
