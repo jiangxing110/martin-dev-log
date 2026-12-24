@@ -12,7 +12,7 @@
 
 - 为两张源表分别提供可单独调度的 T+1 JDBC 增量作业。
 - 以源表主键 `id` 完成 ODS upsert。
-- 变更窗口使用 Asia/Shanghai 前一自然日。
+- 变更窗口从 Asia/Shanghai 昨日零点开始，到作业运行时刻结束。
 - 保留源表字段及其语义，不附加日期分区字段。
 - 为 ODS 表补充必要的列注释，便于后续消费。
 
@@ -24,7 +24,7 @@
 - `risk_name_list.ext` 在 Flink 和 ODS 中按字符串保存 JSON 文本，毫秒时间戳字段按 `BIGINT` 原样保留。
 - 两张目标表不分区。源表时间字段是毫秒整数，且表数据会更新，不适合直接套用按创建日期分区的现有交易表模式。
 - source 主键和 ODS 主键均为 `id`。免打扰表的 `(account_id, list_item_id)` 唯一约束属于源端业务约束，不作为 ODS 主键。
-- 名单表使用 `updated_at` 毫秒时间戳过滤前一自然日变更。
+- 名单表使用 `updated_at` 毫秒时间戳过滤昨天零点至运行时刻的变更。
 - 免打扰表没有 `updated_at`，按 `operated_at` 过滤新增记录。后续解除或其他字段更新不会因 `released_at` 进入 T+1 增量窗口。
 - T+1 upsert 不处理源端物理删除。源表使用软删除状态时，状态字段会按更新时间同步。
 - 执行 DDL、发布 Flink 作业、数据库连接或回灌不在本地改动范围内。
@@ -38,7 +38,7 @@
 - `flink/ods/batch/ods_online_risk_name_list-batch-sql.sql`
 - `flink/ods/batch/ods_online_risk_no_kyc_alert_suppression-batch-sql.sql`
 
-T+1 SQL 按 Asia/Shanghai 前一自然日窗口读取并按 `id` upsert。用户可在调度平台配置每日执行时间。免打扰表按操作时间筛选，后续解除更新不会进入此增量窗口。物理删除不会通过增量 upsert 传播。
+T+1 SQL 从 Asia/Shanghai 昨日零点（含）读取到作业运行时刻（不含），再按 `id` upsert。若作业正好在零点运行，窗口覆盖昨天整天；若零点后启动，则还覆盖当天已发生的变更。免打扰表按操作时间筛选，后续解除更新不会进入此增量窗口。物理删除不会通过增量 upsert 传播。
 
 仓库另保留两份 `flink/ods/batch/` 全量 batch SQL，用于按需补数或全量 upsert。它们不是 T+1 增量作业。
 
@@ -46,8 +46,8 @@ T+1 SQL 按 Asia/Shanghai 前一自然日窗口读取并按 `id` upsert。用户
 
 - 两张 ODS DDL 的列与源表字段对应，主键均为 `id`。
 - 两个 T+1 SQL 均使用一张表的 JDBC source、ADBPG sink 和 INSERT 查询。
-- 名单表筛选前一自然日 `updated_at`，免打扰表筛选前一自然日 `operated_at`。
-- T+1 窗口按 Asia/Shanghai 自然日边界计算，使用毫秒 epoch 与源表字段比较。
+- 名单表筛选昨天零点至运行时刻的 `updated_at`，免打扰表筛选相同窗口的 `operated_at`。
+- T+1 窗口按 Asia/Shanghai 昨日零点和作业当前时刻的 epoch 毫秒边界计算，兼容零点调度。
 - 两份全量 batch SQL 仍可单独用于补数。
 - 字段类型、列顺序和目标表名一致，`git diff --check` 通过。
 - 不连接数据库，不创建线上表或提交/推送 Git。

@@ -1,0 +1,59 @@
+卡·量子卡净消费额
+SELECT
+tr."accountId" ,
+SUM(CASE WHEN tr."businessType" = 'Consumption' THEN tr."originalAmount" 
+WHEN tr."businessType" IN ('Credit','Refund','Reversal') THEN -tr."originalAmount"  ELSE 0 END ) AS"consumptionAmount"
+FROM "qbit_card_transaction" tr
+where
+tr.status in( 'Closed','Pending') AND tr."deleteTime" IS NULL
+and tr."createTime" >'2026-12-01 00:00:00'
+and tr."createTime" >'2026-12-02 00:00:00'
+AND tr."businessType" IN ('Consumption','Credit','Refund','Reversal')
+    
+加密货币·兑换
+SELECT
+trade.account_id ,
+(CASE WHEN trade.side='sell' AND trade.quote_currency='USD' THEN 'OffRamp' 
+WHEN trade.side='buy' AND trade.quote_currency='USD' THEN 'OnRamp' END) AS "type",
+SUM(fer.origin_amount * fer.usd_rate)
+FROM crypto_assets_trades trade
+INNER JOIN crypto_assets_transfers fer ON fer."id"=trade."id"
+WHERE trade.create_time >= '2026-12-01 00:00:00' AND trade.scene='NORMAL'
+and trade.quote_currency='USD'
+GROUP BY trade.account_id,"type";
+
+全球账户·收付款
+入金:
+SELECT
+COALESCE(SUM("usdAmount"),0) as "rechargeAmount",
+COALESCE(SUM("fee"),0) as "fee",
+tr."accountId" 
+FROM "transfer" "tr"
+where
+"tr".status = 'Closed' AND "tr"."deleteTime" IS NULL
+AND "tr"."businessCode" in('10003', '10007')
+GROUP BY "tr"."accountId" 
+
+出金:
+select "accountId",sum(fee),sum("usdAmount")  
+from transfer 
+where "createTime" BETWEEN '2026-11-01 00:00:00' and '2026-11-30 23:59:59'
+and "businessTypeDetail"='Payment'
+and status='Closed'
+GROUP BY "accountId" 
+
+select account_id,sum(fee),sum(origin_amount)
+from crypto_assets_transfers 
+where create_time BETWEEN '2026-11-01 00:00:00' and '2026-11-30 23:59:59'
+and "action"='out' and recipient_type='wire'
+and status='Closed'
+GROUP BY account_id 
+
+实体卡发行量
+SELECT qpc."accountId",qpc."cardStyle" ,count(*)
+FROM public."qbitPhysicalCard" qpc 
+WHERE qpc."createTime" >'2026-12-01 00:00:00'
+and qpc."createTime" <'2026-12-21 00:00:00'
+GROUP BY qpc."accountId", qpc."cardStyle"
+已订购（单独统计）
+这个要从我们的调账表获取

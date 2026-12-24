@@ -5,6 +5,7 @@
 - 新增 `ods_risk_name_list` 和 `ods_risk_no_kyc_alert_suppression` 的 ADBPG ODS 建表脚本。
 - 将两个 `*-cdc-sql.sql` 改为每日 T+1 JDBC 增量同步，不再读取 PostgreSQL WAL。
 - `risk_name_list` 按 `updated_at` 筛选，免打扰表按 `operated_at` 筛选新增记录。
+- 两张表的窗口上界调整为作业运行时刻，零点执行时完整覆盖昨天。
 - 新增两个独立的 JDBC batch SQL，分别全量读取一张源表并按主键 upsert 到 ODS。
 - 补充设计文档和执行计划。
 

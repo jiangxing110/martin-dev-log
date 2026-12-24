@@ -27,7 +27,7 @@ SQL 文件已创建，静态验证通过。未连接数据库或执行建表、�
 
 - [x] 两个 T+1 SQL 均为 JDBC batch source 和 ADBPG upsert sink，可独立调度。
 - [x] 名单表按 `updated_at`、免打扰表按 `operated_at` 过滤。
-- [x] 日期窗口使用 Asia/Shanghai 前一自然日的 epoch 毫秒边界。
+- [x] 日期窗口使用 Asia/Shanghai 昨日零点至作业运行时刻的 epoch 毫秒边界，兼容零点调度。
 - [x] 每个 batch SQL 只包含一张表的 JDBC source 和 ADBPG upsert sink。
 - [x] batch 作业头部说明 upsert 不会清除源端已删除记录，精确重建前需先清空目标表。
 - [x] 源字段与目标字段按列核对，DDL 主键均为 `id`。

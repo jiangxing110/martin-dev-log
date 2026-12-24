@@ -3,7 +3,8 @@
 -- Created Time:   2026-12-22
 -- 功能：PG 表 public.risk_name_list T+1 增量同步到 ODS.ods_risk_name_list
 -- 作业类型：批处理（JDBC 按 updated_at 增量读取 + ADBPG 主键 upsert）
--- 运行方式：每日调度，读取 Asia/Shanghai 前一自然日 updated_at 变更
+-- 运行方式：每日调度，读取昨天零点至作业运行时刻的 updated_at 变更
+-- 时间窗口：昨天 00:00:00（含）至本次作业运行时刻（不含），起点按 Asia/Shanghai 计算。
 -- 注意：只 upsert 窗口内的新增/更新记录，不处理源库物理删除。
 ----------------------------------------------------------------------
 
@@ -40,7 +41,7 @@ CREATE TEMPORARY TABLE source_risk_name_list (
 ) WITH (
     'connector' = 'jdbc',
     'url' = 'jdbc:postgresql://${secret_values.PG_DECISION_PROD_HOST}:${secret_values.PG_DECISION_PROD_PORT}/qbitpay_prod_decision?stringtype=unspecified',
-    'table-name' = '(SELECT id, name_list_type, dim, value, normalized_value, status, expire_at, note, ext::text AS ext, created_by, created_at, updated_by, updated_at, source FROM public.risk_name_list WHERE updated_at >= (EXTRACT(EPOCH FROM (((CURRENT_TIMESTAMP AT TIME ZONE ''Asia/Shanghai'')::date - 1) AT TIME ZONE ''Asia/Shanghai'')) * 1000)::BIGINT AND updated_at < (EXTRACT(EPOCH FROM (((CURRENT_TIMESTAMP AT TIME ZONE ''Asia/Shanghai'')::date) AT TIME ZONE ''Asia/Shanghai'')) * 1000)::BIGINT) AS risk_name_list_t1',
+    'table-name' = '(SELECT id, name_list_type, dim, value, normalized_value, status, expire_at, note, ext::text AS ext, created_by, created_at, updated_by, updated_at, source FROM public.risk_name_list WHERE updated_at >= (EXTRACT(EPOCH FROM (((CURRENT_TIMESTAMP AT TIME ZONE ''Asia/Shanghai'')::date - 1) AT TIME ZONE ''Asia/Shanghai'')) * 1000)::BIGINT AND updated_at < (EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) * 1000)::BIGINT) AS risk_name_list_t1',
     'username' = '${secret_values.PG_DECISION_PROD_USER}',
     'password' = '${secret_values.PG_DECISION_PROD_PASSWORD}',
     'driver' = 'org.postgresql.Driver',
@@ -78,7 +79,7 @@ CREATE TEMPORARY TABLE sink_ods_risk_name_list (
 );
 
 -- ==============================================
--- 3. 读取前一自然日更新记录并按 id upsert
+-- 3. 读取昨天零点至运行时刻的更新记录并按 id upsert
 -- ==============================================
 INSERT INTO sink_ods_risk_name_list
 SELECT
