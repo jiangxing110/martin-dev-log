@@ -18,6 +18,8 @@
 SET 'parallelism.default' = '1';
 SET 'sink.parallelism' = '1';
 SET 'table.dml-sync' = 'true';
+SET 'execution.application-management.enabled' = 'true';
+SET 'execution.multi-jobs-in-application.enable' = 'true';
 SET 'pipeline.operator-chaining' = 'true';
 SET 'execution.checkpointing.interval' = '5min';
 SET 'execution.checkpointing.max-concurrent-checkpoints' = '1';
@@ -34,7 +36,7 @@ SET 'restart-strategy.fixed-delay.delay' = '60s';
 CREATE TEMPORARY VIEW v_no_kyc_match_run_config AS
 SELECT
     '每日全量匹配' AS trigger_cause,
-    '全量存量客户' AS scope;
+    '全量存量客户' AS scan_scope;
 
 CREATE TEMPORARY TABLE source_no_kyc_task_start (
     task_id STRING,
@@ -390,7 +392,7 @@ CREATE TEMPORARY TABLE sink_dws_no_kyc_match_task (
     task_id STRING,
     trigger_scene STRING,
     trigger_cause STRING,
-    scope STRING,
+    `scope` STRING,
     status STRING,
     progress INT,
     matched_rows INT,
@@ -437,7 +439,7 @@ SELECT
     s.task_id,
     'FULL_SCAN',
     c.trigger_cause,
-    c.scope,
+    c.scan_scope,
     'RUNNING',
     0,
     0,
@@ -472,7 +474,7 @@ SELECT
     d.task_id,
     'FULL_SCAN',
     c.trigger_cause,
-    c.scope,
+    c.scan_scope,
     'DONE',
     100,
     d.matched_rows,
