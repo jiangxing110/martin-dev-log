@@ -9,8 +9,8 @@
 --   手动配置：trigger_cause、scope，在下方参数区修改
 -- Notes:
 --   1. 匹配逻辑沿用 dws_no_kyc_match_run.sql，作为 ADBPG JDBC source 子查询执行。
---   2. 一个 statement set 同时提交任务 RUNNING 记录和命中证据；作业结束后由调度器更新 DONE 或 FAILED。
---   3. task_id 在 ADBPG source 查询中通过 dws.dws_no_kyc_match_task_seq 生成。调度器需限制同一作业不并发运行，以便后置 SQL 定位本次 RUNNING 任务。
+--   2. 一个 statement set 同时写入任务 DONE 记录和命中证据，不需要额外后置 SQL。
+--   3. task_id 在 ADBPG source 查询中通过 dws.dws_no_kyc_match_task_seq 自动生成。
 --   4. 运行前需确保名单、免疫表和客户业务表均已同步至 ADBPG，且 source 查询中的表名可访问。
 --   5. 命中表 sink 使用 insert 并省略 BIGSERIAL id，由目标表生成 id。需在目标 ADBPG connector 上验证 insert/default 行为。
 --********************************************************************--
@@ -455,17 +455,15 @@ SELECT
     'FULL_SCAN',
     c.trigger_cause,
     c.scan_scope,
-    'RUNNING',
-    0,
-    0,
-    created_at,
-    CAST(NULL AS TIMESTAMP(3)),
-    created_at
-FROM (
-    SELECT DISTINCT task_id, created_at
-    FROM v_no_kyc_match_output
-) run_task
-CROSS JOIN v_no_kyc_match_run_config c;
+    'DONE',
+    100,
+    CAST(COUNT(list_item_id) AS INT),
+    MIN(created_at),
+    MAX(CAST(CURRENT_TIMESTAMP AS TIMESTAMP(3))),
+    MAX(CAST(CURRENT_TIMESTAMP AS TIMESTAMP(3)))
+FROM v_no_kyc_match_output
+CROSS JOIN v_no_kyc_match_run_config c
+GROUP BY task_id, c.trigger_cause, c.scan_scope;
 
 INSERT INTO sink_dws_no_kyc_match_hit
 SELECT
@@ -482,31 +480,3 @@ SELECT
 FROM v_no_kyc_match_output
 WHERE list_item_id IS NOT NULL;
 END;
-
--- 调度器在 statement set 成功后执行：
--- UPDATE dws.dws_no_kyc_match_task t
---    SET status = 'DONE',
---        progress = 100,
---        matched_rows = (SELECT COUNT(*) FROM dws.dws_no_kyc_match_hit h WHERE h.task_id = t.task_id),
---        finished_at = now(),
---        updated_at = now()
---  WHERE t.task_id = (
---        SELECT task_id
---          FROM dws.dws_no_kyc_match_task
---         WHERE status = 'RUNNING'
---         ORDER BY created_at DESC, task_id DESC
---         LIMIT 1
---  );
-
--- 作业失败后由调度器执行。调度器需限制同一作业不并发运行：
--- UPDATE dws.dws_no_kyc_match_task
---    SET status = 'FAILED',
---        finished_at = now(),
---        updated_at = now()
---  WHERE task_id = (
---        SELECT task_id
---          FROM dws.dws_no_kyc_match_task
---         WHERE status = 'RUNNING'
---         ORDER BY created_at DESC, task_id DESC
---         LIMIT 1
---  );
