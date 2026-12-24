@@ -1,7 +1,54 @@
-/Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/测试数据构建我现在想给测试环境构建一些数据
-sale-report2.0/测试数据构建/qbitpay_prod_core.dws_sales_performance_detail_p_261224102003.sql 
-sale-report2.0/测试数据构建/qbitpay_prod_core.dws_sales_performance_summary_p_261224101907.sql
-这两个销售ID 还有accountId 根据/Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/测试数据构建/qbit_test_core.salesAccountRelation_261224102618.sql
-测试库的来直接在sale-report2.0/测试数据构建/qbitpay_prod_core.dws_sales_performance_detail_p_261224102003.sql 
-sale-report2.0/测试数据构建/qbitpay_prod_core.dws_sales_performance_summary_p_261224101907.sql
-两个文件改
+/Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/测试数据构建/dws_sales_commission_snapshot_p_261224112659.sql
+/Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/测试数据构建/qbitpay_prod_core.dws_sales_commission_snapshot_detail_p_261224112724.sql
+/Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/测试数据构建/qbit_test_core.salesAccountRelation_261224102618.sql
+INSERT INTO "public"."user" ("department_id",
+"id",
+"nickname") VALUES
+(2090383286824607748, 'f9bf62f3-2d42-4f7e-ac87-2ed0405ad7e2', 'yd-sale1'),
+(2090383286824607748, 'acbdc34c-5120-43fd-b36d-e28e95557807', 'xumingru'),
+(2090383286824607748, '3fca45af-39c0-49b4-aac1-99efb57f1d99', '销售2'),
+(2090383286824607748, '573927b6-3b6f-4ffe-b2c5-2dd8b498b5d1', '测试'),
+(2090383286824607748, 'b1e281c3-d67b-4092-ae7c-2b36a28e9452', 'linf-001'),
+(2090383286824607748, '400a4e35-3a8c-4da3-9687-9af4352636d2', '销售二部'),
+(2090383286824607748, '091db31f-1bd8-4f17-a857-2f0886532121', '合同-销售经理'),
+(2090383286824607748, '54c63b9f-261c-457c-98ea-3c2d3ba04176', '14400000004'),
+(2090383286824607749, '441aa940-e92a-46b0-aed4-08cad62b3281', '175627195891'),
+(2090383286824607749, '8ce2d411-7330-4a9a-bd4e-5ed234aefb5e', '销售经理二部'),
+(2090383286824607749, 'f220b6e0-7219-41d9-9084-a806694b1bc0', '许明如-销售二部主管'),
+(2090383286824607749, 'c4378321-f169-4d32-b9d8-c05a123bc0c7', '张三'),
+(2090383286824607749, 'bf43f063-08f1-4420-b976-1f397590d861', '销售二部部门主管'),
+(2090383286824607749, '8340d487-ee31-45cd-bc53-5328a9426ff6', 'wdsds'),
+(2090383286824607749, 'e22cc906-3c23-4387-a194-96b3dd8f08f1', 'wdsdss'),
+(2090383286824607749, '7101f85c-8855-404b-83d7-898adf9936b0', 'aaaa'),
+(2090383286824607749, 'b8c8ea84-92c6-4dd5-9db1-9f121f527e37', '冯科伟'),
+(2090383286824607750, 'e097c876-1867-4e89-92b9-14ea918ad008', '四部销售'),
+(2090383286824607750, 'ba53b4b2-e0ef-4ad8-9207-e4b80026d99b', '测试'),
+(2090383286824607750, 'a2fb1d47-1670-4bc2-ba8e-8a387c92bb88', '测试人脸审核'),
+(2090383286824607750, 'f4f4788f-0bfc-41d6-9096-1ddd9b96eac1', 'zh'),
+(2090383286824607750, '1d3aa959-6827-4dc8-8468-186536691765', 'cs'),
+(2090383286824607750, '6808a41a-3b91-4d73-bc5c-948157e51ed1', '许明如-销售二部销售'),
+(2090383286824607750, 'dc4915de-e2e6-4b11-a5e3-6d43e58dc26c', '12312'),
+(2090383286824607750, '48f19b48-2c8b-4433-af86-95aaac9a90b1', '销售一部越权测试'),
+(2090383286824607750, '54c63b9f-261c-457c-98ea-3c2d3ba04176', '14400000004'),
+(2090383286824607750, 'fbece118-2c5a-459d-a759-fbe92d50d05d', 'AM'),
+(1740319905791647746, '083e22b7-65fd-4058-9a20-59047c6d5418', '江星销售经理'),
+(1740319905791647746, 'f9bf62f3-2d42-4f7e-ac87-2ed0405ad7e2', 'yd-sale1'),
+(1740319905791647746, '9a7f0c14-3504-4535-9c88-7798c76062a0', '销售经理三部'),
+(1740319923059597313, 'f025cba7-8ba6-4b08-9a4a-19ea1517fcfb', '销售一部主管1'),
+(1740319923059597313, 'f9bf62f3-2d42-4f7e-ac87-2ed0405ad7e2', 'yd-sale1'),
+(2090383286824607745, 'f1ce7ec5-18cd-4a96-933f-ca6b4c59bb74', 'Jordan Pollack'),
+(2090383286824607745, 'cb0fed22-20c9-4215-9a99-0eda1bbc7ca5', '海外销售'),
+(2090383286824607745, '06120474-5030-4420-8cd5-28868cbbdfed', '销售一部--小二'),
+(2090383286824607745, 'd567b31d-e724-40d6-aa57-3a823547e445', 'Daniel monge'),
+(2090383394756632577, '6e1087b8-ecbc-4244-9c11-beaf71935fe3', 'Phneos Peng'),
+(2090383394756632577, 'fad941f0-7617-4a6c-9a9e-10d8599f955e', '销售2'),
+(2090383394756632577, '52c276a8-bd16-44e0-a6fa-86a301ab7977', '销售一部--小红'),
+(2090383286824607746, 'cdc1e549-954d-4f03-88c1-d75d899c1a90', '销售三部'),
+(2090383286824607746, 'd2cada3a-b56b-49a2-9c4b-e14359806d28', '0321销售'),
+(2090383286824607746, '547ea3e2-96fd-44e4-9284-f724f1cb90f6', '销售一部--小五'),
+(2090383286824607747, '1198df42-c426-4159-a6f3-ff575f9b99f3', 'rter'),
+(1740319822094311426, 'f9bf62f3-2d42-4f7e-ac87-2ed0405ad7e2', 'yd-sale1'),
+(1740319822094311426, '40255e69-1dc9-46ea-a353-30f3ed48dc27', '海外销售主管');
+我想给测试环境构建一些数据 部门销售更新参考INSERT INTO "public"."user" ("department_id",
+"id",
+"nickname") VALUES
