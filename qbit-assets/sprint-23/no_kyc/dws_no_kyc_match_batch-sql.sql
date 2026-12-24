@@ -9,8 +9,8 @@
 --   手动配置：trigger_cause、scope，在下方参数区修改
 -- Notes:
 --   1. 匹配逻辑沿用 dws_no_kyc_match_run.sql，作为 ADBPG JDBC source 子查询执行。
---   2. 作业按 RUNNING -> 命中写入 -> DONE 顺序更新任务表；异常时需将最新 RUNNING 任务更新为 FAILED。
---   3. task_id 在 ADBPG source 查询中通过 dws.dws_no_kyc_match_task_seq 生成。调度器需限制同一作业不并发运行。
+--   2. 一个 statement set 同时提交任务 RUNNING 记录和命中证据；作业结束后由调度器更新 DONE 或 FAILED。
+--   3. task_id 在 ADBPG source 查询中通过 dws.dws_no_kyc_match_task_seq 生成。调度器需限制同一作业不并发运行，以便后置 SQL 定位本次 RUNNING 任务。
 --   4. 运行前需确保名单、免疫表和客户业务表均已同步至 ADBPG，且 source 查询中的表名可访问。
 --   5. 命中表 sink 使用 insert 并省略 BIGSERIAL id，由目标表生成 id。需在目标 ADBPG connector 上验证 insert/default 行为。
 --********************************************************************--
@@ -18,8 +18,6 @@
 SET 'parallelism.default' = '1';
 SET 'sink.parallelism' = '1';
 SET 'table.dml-sync' = 'true';
-SET 'execution.application-management.enabled' = 'true';
-SET 'execution.multi-jobs-in-application.enable' = 'true';
 SET 'pipeline.operator-chaining' = 'true';
 SET 'execution.checkpointing.interval' = '5min';
 SET 'execution.checkpointing.max-concurrent-checkpoints' = '1';
@@ -52,7 +50,6 @@ CREATE TEMPORARY TABLE source_no_kyc_task_start (
 );
 
 CREATE TEMPORARY TABLE source_no_kyc_match_hit (
-    task_id STRING,
     account_id STRING,
     customer_name STRING,
     list_item_id BIGINT,
@@ -363,8 +360,7 @@ dedup AS (
               AND s.expire_at > (extract(epoch FROM now()) * 1000)::bigint
      )
 )
-SELECT (SELECT task_id FROM dws.dws_no_kyc_match_task WHERE status = ''RUNNING'' ORDER BY created_at DESC, task_id DESC LIMIT 1)::varchar(64) AS task_id,
-       d.account_id,
+SELECT d.account_id,
        a.customer_name,
        d.list_item_id,
        d.hit_field,
@@ -372,7 +368,7 @@ SELECT (SELECT task_id FROM dws.dws_no_kyc_match_task WHERE status = ''RUNNING''
        d.customer_source,
        d.customer_value,
        d.extra,
-       now()
+       now() AS hit_at
   FROM dedup d
   LEFT JOIN (
         SELECT a.id::text AS account_id,
@@ -387,6 +383,23 @@ SELECT (SELECT task_id FROM dws.dws_no_kyc_match_task WHERE status = ''RUNNING''
     'driver' = 'org.postgresql.Driver',
     'scan.fetch-size' = '1000'
 );
+
+CREATE TEMPORARY VIEW v_no_kyc_match_output AS
+SELECT
+    t.task_id,
+    t.created_at,
+    h.account_id,
+    h.customer_name,
+    h.list_item_id,
+    h.hit_field,
+    h.hit_value,
+    h.customer_source,
+    h.customer_value,
+    h.extra,
+    h.hit_at
+FROM source_no_kyc_task_start t
+LEFT JOIN source_no_kyc_match_hit h
+    ON TRUE;
 
 CREATE TEMPORARY TABLE sink_dws_no_kyc_match_task (
     task_id STRING,
@@ -433,56 +446,57 @@ CREATE TEMPORARY TABLE sink_dws_no_kyc_match_hit (
     'batchSize' = '200'
 );
 
--- 同步 DML 确保以下语句按顺序执行。
+-- statement set 将多个 sink 合并为一个 Flink batch 作业。
+EXECUTE STATEMENT SET
+BEGIN
 INSERT INTO sink_dws_no_kyc_match_task
 SELECT
-    s.task_id,
+    task_id,
     'FULL_SCAN',
     c.trigger_cause,
     c.scan_scope,
     'RUNNING',
     0,
     0,
-    s.created_at,
+    created_at,
     CAST(NULL AS TIMESTAMP(3)),
-    s.created_at
-FROM source_no_kyc_task_start s
+    created_at
+FROM (
+    SELECT DISTINCT task_id, created_at
+    FROM v_no_kyc_match_output
+) run_task
 CROSS JOIN v_no_kyc_match_run_config c;
 
 INSERT INTO sink_dws_no_kyc_match_hit
-SELECT task_id, account_id, customer_name, list_item_id, hit_field, hit_value,
-       customer_source, customer_value, extra, hit_at
-FROM source_no_kyc_match_hit;
-
-CREATE TEMPORARY TABLE source_no_kyc_match_task_done (
-    task_id STRING,
-    matched_rows INT,
-    created_at TIMESTAMP(3),
-    finished_at TIMESTAMP(3)
-) WITH (
-    'connector' = 'jdbc',
-    'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
-    'table-name' = '(SELECT t.task_id, COUNT(h.id)::int AS matched_rows, t.created_at, CURRENT_TIMESTAMP::timestamp(3) AS finished_at FROM dws.dws_no_kyc_match_task t LEFT JOIN dws.dws_no_kyc_match_hit h ON h.task_id = t.task_id WHERE t.task_id = (SELECT task_id FROM dws.dws_no_kyc_match_task WHERE status = ''RUNNING'' ORDER BY created_at DESC, task_id DESC LIMIT 1) GROUP BY t.task_id, t.created_at) AS no_kyc_match_task_done',
-    'username' = '${secret_values.ADB_PG_USERNAME}',
-    'password' = '${secret_values.ADB_PG_PASSWORD}',
-    'driver' = 'org.postgresql.Driver',
-    'scan.fetch-size' = '1'
-);
-
-INSERT INTO sink_dws_no_kyc_match_task
 SELECT
-    d.task_id,
-    'FULL_SCAN',
-    c.trigger_cause,
-    c.scan_scope,
-    'DONE',
-    100,
-    d.matched_rows,
-    d.created_at,
-    d.finished_at,
-    d.finished_at
-FROM source_no_kyc_match_task_done d
-CROSS JOIN v_no_kyc_match_run_config c;
+    task_id,
+    account_id,
+    customer_name,
+    list_item_id,
+    hit_field,
+    hit_value,
+    customer_source,
+    customer_value,
+    extra,
+    hit_at
+FROM v_no_kyc_match_output
+WHERE list_item_id IS NOT NULL;
+END;
+
+-- 调度器在 statement set 成功后执行：
+-- UPDATE dws.dws_no_kyc_match_task t
+--    SET status = 'DONE',
+--        progress = 100,
+--        matched_rows = (SELECT COUNT(*) FROM dws.dws_no_kyc_match_hit h WHERE h.task_id = t.task_id),
+--        finished_at = now(),
+--        updated_at = now()
+--  WHERE t.task_id = (
+--        SELECT task_id
+--          FROM dws.dws_no_kyc_match_task
+--         WHERE status = 'RUNNING'
+--         ORDER BY created_at DESC, task_id DESC
+--         LIMIT 1
+--  );
 
 -- 作业失败后由调度器执行。调度器需限制同一作业不并发运行：
 -- UPDATE dws.dws_no_kyc_match_task
