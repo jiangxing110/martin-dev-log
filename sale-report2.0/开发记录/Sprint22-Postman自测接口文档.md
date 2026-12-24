@@ -1,7 +1,7 @@
 # Sprint 22 销售业绩与佣金看板 V2 Postman 自测接口文档
 
 - Created Time: 2026-12-20 12:01:00
-- Updated Time: 2026-12-24 13:40:00
+- Updated Time: 2026-12-24 21:09:00
 - 对应方案：[销售收入与佣金看板整体开发方案.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E9%94%80%E5%94%AE%E6%94%B6%E5%85%A5%E4%B8%8E%E4%BD%A3%E9%87%91%E7%9C%8B%E6%9D%BF%E6%95%B4%E4%BD%93%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88.md)
 - 联调文档：[Sprint22-前后端联调测试文档.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E5%BC%80%E5%8F%91%E8%AE%B0%E5%BD%95/Sprint22-%E5%89%8D%E5%90%8E%E7%AB%AF%E8%81%94%E8%B0%83%E6%B5%8B%E8%AF%95%E6%96%87%E6%A1%A3.md)
 - 导入模板：[财务调整批量导入模板.xlsx](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E5%BC%80%E5%8F%91%E8%AE%B0%E5%BD%95/%E8%B4%A2%E5%8A%A1%E8%B0%83%E6%95%B4%E6%89%B9%E9%87%8F%E5%AF%BC%E5%85%A5%E6%A8%A1%E6%9D%BF.xlsx)
@@ -248,7 +248,7 @@
 - **对比范围自测**：分别将 `compareScope` 改为 `"company"`（单线）、`"team"`（多团队对比，无同团队 Sale+AM 重复）、`"owner"`（多销售对比）。
 - **自测校验点**：
   - 顶部 3 张 KPI：`currentGrossRevenue`、`currentEffectiveRevenue`、`currentGp` 及各自 `MomRate`；
-  - `data.series[*]` 每条曲线同时包含全部 8 个 `List<SaleTrendVO>`：`grossProfit / grossRevenue / effectiveRevenue`（真实数据）与 `cardNetSpend / cryptoExchangeVolume / accountPayin / accountPayout / physicalCardIssuance`（0 值占位，`tpvPending = true`），时间轴从 `2026-01` 起连续无断月。
+  - `data.series[*]` 每条曲线同时包含全部 8 个真实 `List<SaleTrendVO>`：`grossProfit / grossRevenue / effectiveRevenue`（业绩表）与 `cardNetSpend / cryptoExchangeVolume / accountPayin / accountPayout / physicalCardIssuance`（业务量日表），时间轴从 `2026-01` 起连续无断月。
 
 ---
 
@@ -334,4 +334,4 @@
 }
 ```
 - **异常自测**：`rootAccountId` 不传或为空 → 返回 `400` / `11010100522`。
-- **自测校验点**：`productContributions` 的毛利之和等于 `currentGp`；`gpTrend` 与 `effectiveRevenueTrend` 均为 2026-01 起近 12 个月 `List<TrendVO>`（毛利与有效收入双折线）；`ytdGp` 为当年累计毛利；`unbilledUnsupported = true`、`tpvPending = true`。
+- **自测校验点**：`productContributions` 的毛利之和等于 `currentGp`；`gpTrend` 与 `effectiveRevenueTrend` 均为 2026-01 起近 12 个月 `List<TrendVO>`（毛利与有效收入双折线）；`ytdGp` 为当年累计毛利；`businessMetrics` 返回底部 4 张业务量卡真实数据（实体卡无环比）；`unbilledUnsupported = true`。

@@ -1,14 +1,14 @@
 # Sprint 22 销售业绩与佣金看板 V2 前后端联调测试文档
 
 - Created Time: 2026-12-20 11:58:00
-- Updated Time: 2026-12-24 13:08:30
+- Updated Time: 2026-12-24 21:18:00
 - 对应方案：[销售收入与佣金看板整体开发方案.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E9%94%80%E5%94%AE%E6%94%B6%E5%85%A5%E4%B8%8E%E4%BD%A3%E9%87%91%E7%9C%8B%E6%9D%BF%E6%95%B4%E4%BD%93%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88.md)
 - 配套自测文档：[Sprint22-Postman自测接口文档.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E5%BC%80%E5%8F%91%E8%AE%B0%E5%BD%95/Sprint22-Postman%E8%87%AA%E6%B5%8B%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3.md)
 - Excel 导入模板：[财务调整批量导入模板.xlsx](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E5%BC%80%E5%8F%91%E8%AE%B0%E5%BD%95/%E8%B4%A2%E5%8A%A1%E8%B0%83%E6%95%B4%E6%89%B9%E9%87%8F%E5%AF%BC%E5%85%A5%E6%A8%A1%E6%9D%BF.xlsx)
 
 ## 摘要
 
-本文档覆盖 Sprint 22 四个模块共 **17 个后端接口**（财务调整 8 个、总览 3 个、业务趋势 3 个、客户 3 个），提供统一认证/分页/错误码约定、**全部 17 个接口可直接执行的 `curl` 调用示例**、前端交互联动规则及联调验收用例清单。
+本文档覆盖 Sprint 22 四个模块共 **18 个后端接口**（财务调整 8 个、总览 4 个、业务趋势 3 个、客户 3 个），提供统一认证/分页/错误码约定、**全部 18 个接口可直接执行的 `curl` 调用示例**、前端交互联动规则及联调验收用例清单。
 
 ---
 
@@ -227,6 +227,7 @@ curl -X POST "${BASE_URL}/api/admin/sale/finance-adjustment/export" \
 | 9 | `/wallet` | `POST` | 我的佣金钱包（按筛选月的**上个月**复用 1.0，如选 `2026-11` 查 `2026-10` 返佣 + 反算 `illustrativeCommissionRate`） |
 | 10 | `/payout-forecast` | `POST` | 待发放佣金预测（1.0 `next_payout` + V2 待回款毛利 × 10%） |
 | 11 | `/summary` | `POST` | 全产品业绩（3 组口径 List）+ 收入回款率 & 20 号逾期 + 管理指标 |
+| 12 | `/business-metrics` | `POST` | 总览页业务量四卡（量子卡净消费、加密兑换 OnRamp/OffRamp、账户收付款、实体卡发行与已订购） |
 
 ### 前端联动要点
 - **`/summary` 秒切 Tab**：后端一次返回 `views`（固定顺序 3 个对象：`viewType = ALL / COLLECTED / UNCOLLECTED`），前端切换「应计总额 / 已回款部分 / 未回款部分」时**不发新请求**。
@@ -269,6 +270,18 @@ curl -X POST "${BASE_URL}/api/admin/sale/performance/v2/overview/summary" \
   }'
 ```
 
+### 接口 12：`POST /api/admin/sale/performance/v2/overview/business-metrics`（总览页业务量四卡）
+```bash
+curl -X POST "${BASE_URL}/api/admin/sale/performance/v2/overview/business-metrics" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "settlementMonth": "2026-11",
+    "departmentId": null,
+    "saleId": null
+  }'
+```
+
 ---
 
 ## 四、模块三：业务趋势页（Performance Trends，财务 / BI / 销售）
@@ -287,7 +300,7 @@ curl -X POST "${BASE_URL}/api/admin/sale/performance/v2/overview/summary" \
   - `company`：单线汇总；
   - `team`：按当前所属团队拆分多条对比曲线；
   - `owner`：按销售负责人拆分多条对比曲线（按当期毛利倒序）。
-- **TPV 5 项占位**：`tpvPending = true` 时，`cardNetSpend / cryptoExchangeVolume / accountPayin / accountPayout / physicalCardIssuance` 返回 0 值序列，待阶段 5 接入 TPV 底表后自动生效。
+- **TPV 5 项已全部接入**：`cardNetSpend / cryptoExchangeVolume / accountPayin / accountPayout / physicalCardIssuance` 均返回真实月度数据（取自 `dws.dws_sales_business_metric_daily_p`，实体卡趋势不含单独统计的 `ORDERED`）。
 
 ### 接口 12：`POST /api/admin/sale/performance/v2/trends/chart`（顶部 KPI + 近 12 个月趋势图）
 ```bash
@@ -344,7 +357,7 @@ curl -X POST "${BASE_URL}/api/admin/sale/performance/v2/trends/owner-rank/export
 
 ### 前端联动要点
 - **一次请求出齐缩略图（无 N+1）**：`/page` 内部在截取当前页 20 条客户后，自动发 1 次批量 SQL 回填每行 `gpTrend`（近 6 个自然月 `List<TrendVO>`），前端无需再发二次请求。
-- **客户 360 预留标识**：`unbilledUnsupported = true`（未开票暂不支持）、`tpvPending = true`（底部 4 张业务量卡待阶段 5 补齐）。
+- **客户 360 底部 4 张业务量卡已接入**：通过 `businessMetrics` 返回量子卡净消费额、加密货币兑换额（含 `OnRamp / OffRamp` 及环比）、全球账户入金/出金（含法币与加密电汇及环比）及实体卡发行量（按 `card_style` 分项 + 单独统计的 `physicalCardOrderedCount`，不做环比）；`unbilledUnsupported = true`（未开票暂不支持）。
 - **快捷筛选标签（`filterType`，不传默认 `ALL`，同时用于 `/page` 与 `/export`）**：
 
 | 枚举值 | 前端标签含义 | 后端判定逻辑 |

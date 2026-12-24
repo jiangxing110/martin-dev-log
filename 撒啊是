@@ -1,6 +1,2 @@
-/Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/sql/业务经营指标
-看看业务经营指标的数据 我现在想要系洗 实时的客户销售更新可以参考 
-/Users/martinjiang/VsCodeProjects/martin-dev-log/bi-cost/flink/quantum-v2/bb之前这些dwm 的
-清洗逻辑我们都是基于创建时间时属于那个销售就是那个销售
-然后这里我想记录accountId 的同时 记录一个root_account_id
-这部分要出新的/Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0开发方案
+    private DetailQueryContext prepareDetailQueryContext(SalesPerformanceQueryDTO queryDTO) {
+
