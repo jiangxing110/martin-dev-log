@@ -247,7 +247,7 @@
 - **对比范围自测**：分别将 `compareScope` 改为 `"company"`（单线）、`"team"`（多团队对比，无同团队 Sale+AM 重复）、`"owner"`（多销售对比）。
 - **自测校验点**：
   - 顶部 3 张 KPI：`currentGrossRevenue`、`currentEffectiveRevenue`、`currentGp` 及各自 `MomRate`；
-  - `data.series[*]` 每条曲线同时包含全部 8 个 `List<SaleTrendVO>`：`gp / r / e`（真实数据）与 `spend / crypto / payin / payout / physical`（0 值占位，`tpvPending = true`），时间轴从 `2026-01` 起连续无断月。
+  - `data.series[*]` 每条曲线同时包含全部 8 个 `List<SaleTrendVO>`：`grossProfit / grossRevenue / effectiveRevenue`（真实数据）与 `cardNetSpend / cryptoExchangeVolume / accountPayin / accountPayout / physicalCardIssuance`（0 值占位，`tpvPending = true`），时间轴从 `2026-01` 起连续无断月。
 
 ---
 
