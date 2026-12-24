@@ -1,13 +1,14 @@
 # Sprint 22 销售业绩与佣金看板 V2 Postman 自测接口文档
 
 - Created Time: 2026-12-20 12:01:00
-- Updated Time: 2026-12-20 12:01:00
+- Updated Time: 2026-12-24 13:40:00
 - 对应方案：[销售收入与佣金看板整体开发方案.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E9%94%80%E5%94%AE%E6%94%B6%E5%85%A5%E4%B8%8E%E4%BD%A3%E9%87%91%E7%9C%8B%E6%9D%BF%E6%95%B4%E4%BD%93%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88.md)
 - 联调文档：[Sprint22-前后端联调测试文档.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E5%BC%80%E5%8F%91%E8%AE%B0%E5%BD%95/Sprint22-%E5%89%8D%E5%90%8E%E7%AB%AF%E8%81%94%E8%B0%83%E6%B5%8B%E8%AF%95%E6%96%87%E6%A1%A3.md)
+- 导入模板：[财务调整批量导入模板.xlsx](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E5%BC%80%E5%8F%91%E8%AE%B0%E5%BD%95/%E8%B4%A2%E5%8A%A1%E8%B0%83%E6%95%B4%E6%89%B9%E9%87%8F%E5%AF%BC%E5%85%A5%E6%A8%A1%E6%9D%BF.xlsx)
 
 ## 摘要
 
-本文档用于开发本地 / 测试环境使用 Postman 逐个调用验证 Sprint 22 全部 **18 个后端接口**。每个接口均提供可直接复制的 URL、Header、请求体 JSON 及自测校验点。
+本文档用于开发本地 / 测试环境使用 Postman 逐个调用验证 Sprint 22 全部 **17 个后端接口**。每个接口均提供可直接复制的 URL、Header、请求体 JSON 及自测校验点。
 
 ---
 
@@ -301,7 +302,8 @@
   }
 }
 ```
-- **筛选自测**：分别将 `filterType` 改为 `"GROWING"`、`"DECLINING"`、`"NEGATIVE_GP"`、`"OVERDUE"`，以及填入 `keyword`（客户 ID 或名称关键字）验证过滤与分页总数一致。
+- **筛选自测**：分别将 `filterType` 改为 `"GROWING"`（毛利增长）、`"DECLINING"`（毛利下降）、`"NEGATIVE_GP"`（负毛利）、`"OVERDUE"`（逾期未回款），以及填入 `keyword`（客户 ID 或名称关键字）验证过滤与分页总数一致。
+- **自测校验点**：`data.page.records[*]` 每行直接携带 `gpTrend`（近 6 个自然月毛利缩略图 `List<TrendVO>`，空月补 0），前端无需额外请求。
 
 ---
 
@@ -320,26 +322,7 @@
 
 ---
 
-### 4.3 批量查询客户近 6 个月毛利缩略图
-- **Method & URL**：`POST {{baseUrl}}/api/admin/sale/performance/v2/customers/sparklines`
-- **Request Body**：
-```json
-{
-  "settlementMonth": "2026-11",
-  "departmentId": null,
-  "saleId": null,
-  "rootAccountIds": [
-    "请替换为客户ID_1",
-    "请替换为客户ID_2"
-  ]
-}
-```
-- **异常自测**：`rootAccountIds` 传空数组 `[]` → 返回 `400` / `11010100522`。
-- **自测校验点**：返回顺序与入参一致，每个客户 `points` 为近 6 个月（不早于 `2026-01`）的 `List<TrendVO>`。
-
----
-
-### 4.4 客户 360 详情
+### 4.3 客户 360 详情
 - **Method & URL**：`POST {{baseUrl}}/api/admin/sale/performance/v2/customers/detail`
 - **Request Body**：
 ```json
@@ -347,8 +330,8 @@
   "settlementMonth": "2026-11",
   "departmentId": null,
   "saleId": null,
-  "rootAccountId": "请替换为真实客户ID"
+  "rootAccountId": "032df89a-2326-4595-bebf-d50f6ab43858"
 }
 ```
 - **异常自测**：`rootAccountId` 不传或为空 → 返回 `400` / `11010100522`。
-- **自测校验点**：`productContributions` 的毛利之和等于 `currentGp`；`gpTrend` 为近 12 个月 `List<TrendVO>`；`ytdGp` 为当年累计毛利；`unbilledUnsupported = true`、`tpvPending = true`。
+- **自测校验点**：`productContributions` 的毛利之和等于 `currentGp`；`gpTrend` 与 `effectiveRevenueTrend` 均为 2026-01 起近 12 个月 `List<TrendVO>`（毛利与有效收入双折线）；`ytdGp` 为当年累计毛利；`unbilledUnsupported = true`、`tpvPending = true`。

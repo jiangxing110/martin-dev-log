@@ -1,14 +1,14 @@
 # Sprint 22 阶段 3：业务趋势页（Performance Trends）执行计划与开发记录
 
 - Created Time: 2026-12-20 11:14:00
-- Updated Time: 2026-12-20 11:41:00
+- Updated Time: 2026-12-24 13:40:00
 - 对应方案：[销售收入与佣金看板整体开发方案.md](file:///Users/martinjiang/VsCodeProjects/martin-dev-log/sale-report2.0/%E9%94%80%E5%94%AE%E6%94%B6%E5%85%A5%E4%B8%8E%E4%BD%A3%E9%87%91%E7%9C%8B%E6%9D%BF%E6%95%B4%E4%BD%93%E5%BC%80%E5%8F%91%E6%96%B9%E6%A1%88.md)
 - 目标仓库：`/Users/martinjiang/IdeaProjects/qbit-assets`（当前开发分支，未执行 commit/push，待 Code Review）
 
 ## 执行步骤与进度
 
-- [x] Step 1：新增趋势指标枚举 `SalesPerformanceTrendMetricEnum`（`gp / r / e` 已就绪，5 项 TPV 指标预留）、趋势与排名 DTO/VO 及 `SalesOwnerRankExportBO`
-- [x] Step 2：扩展 `SalesPerformanceV2Mapper` 及 `DwsSalesPerformanceV2Mapper.xml` / `DwsLocalSalesPerformanceV2Mapper.xml`，支持 2026-01 起近 12 个月月度聚合（单人查汇总表、公司/部门查明细表防重复）与销售负责人当月/上月排名聚合
+- [x] Step 1：新增趋势与排名 VO 及 `SalesOwnerRankExportBO`（统一复用 `SalesPerformanceQueryDTO`，趋势字段采用完整语义化驼峰命名）
+- [x] Step 2：扩展 `DwsSalesPerformanceV2Mapper` 及 `DwsSalesPerformanceV2Mapper.xml`（`@DS("dw")`），支持 2026-01 起近 12 个月月度聚合（单人查汇总表、公司/部门查明细表防重复）与销售负责人当月/上月排名聚合
 - [x] Step 3：新增 `ExportEnum.SALES_OWNER_RANK` 与 `SalesOwnerRankExportHandler`（复用 `AbstractReportHandler` + `ExportService`）
 - [x] Step 4：实现 `SalesPerformanceTrendsService` / `SalesPerformanceTrendsServiceImpl` 与 `SalesPerformanceTrendsController`（`/api/admin/sale/performance/v2/trends`：`/chart`、`/owner-rank`、`/owner-rank/export`）
 - [x] Step 5：按要求跳过命令行编译，交由开发在 IDEA 编译与 Code Review
@@ -17,7 +17,7 @@
 
 1. **趋势图时间轴、全 8 项指标一次返回与多线对比**：
    - 固定以 `settlementMonth` 为截止月，最多向前追溯 12 个自然月且不早于 `2026-01`，空数据月份自动补 0 保证折线连续。
-   - `POST /chart` 通过 `SalesPerformanceTrendSeriesVO` 一次性返回全部 8 个指标的 `List<TrendVO>`（`gp / r / e` 接入 V2 真实数据；`spend / crypto / payin / payout / physical` 5 项 TPV 指标在阶段 5 接入底表前返回 0 占位并标 `tpvPending = true`），前端切换指标下拉框无需二次请求。
+   - `POST /chart` 通过 `SalesPerformanceTrendSeriesVO` 一次性返回全部 8 个指标的 `List<SaleTrendVO>`（`grossProfit / grossRevenue / effectiveRevenue` 接入 V2 真实数据；`cardNetSpend / cryptoExchangeVolume / accountPayin / accountPayout / physicalCardIssuance` 5 项 TPV 指标在阶段 5 接入底表前返回 0 占位并标 `tpvPending = true`），前端切换指标下拉框无需二次请求。
    - 同步支持 `company`（单线）、`team`（按团队多线对比）与 `owner`（按销售负责人多线对比）。
 2. **销售负责人业绩排名与动态部门回填**：
    - 一次查询 `dws.dws_sales_performance_summary_p` 当月与上月数据，按本期毛利润倒序排列，计算毛利环比、综合毛利率与未回款毛利（按 API 未回款收入占比分摊成本）。
@@ -46,8 +46,7 @@
 - `qbit-core/src/main/java/com/qbit/common_all/analysis/service/impl/salesperformance/SalesOwnerRankExportHandler.java`
 - `qbit-core/src/main/java/com/qbit/admin/analysis/controller/reportform/v2/SalesPerformanceTrendsController.java`
 
-### 增量修改（4 处）
-- `qbit-core/src/main/java/com/qbit/common_all/analysis/mapper/dws/SalesPerformanceV2Mapper.java`（新增 3 个月度趋势与销售排名查询方法）
+### 增量修改（3 处）
+- `qbit-core/src/main/java/com/qbit/common_all/analysis/mapper/dws/DwsSalesPerformanceV2Mapper.java`（新增 3 个月度趋势与销售排名查询方法）
 - `qbit-core/src/main/resources/mapper/dws/DwsSalesPerformanceV2Mapper.xml`
-- `qbit-core/src/main/resources/mapper/dws/DwsLocalSalesPerformanceV2Mapper.xml`
 - `qbit-core/src/main/java/com/qbit/common_all/assets/enums/ExportEnum.java`（新增 `SALES_OWNER_RANK`）
