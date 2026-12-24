@@ -16,13 +16,13 @@ SELECT set_config('dw.no_kyc_scope', '全量存量客户', false);
 -- 生成唯一任务 ID：时间 + 序列，支持同日多次/临时手动跑批
 SELECT set_config('dw.no_kyc_task_id',
     'NO_KYC_' || to_char(now(), 'YYYYMMDD_HH24MISS') || '_'
-    || lpad(nextval('dws_no_kyc_match_task_seq')::text, 4, '0'),
+    || lpad(nextval('dws.dws_no_kyc_match_task_seq')::text, 4, '0'),
     false);
 
 -- ============================================================
 -- Step 1：插入 RUNNING 任务记录（留下任务执行痕迹）
 -- ============================================================
-INSERT INTO dws_no_kyc_match_task
+INSERT INTO dws.dws_no_kyc_match_task
     (task_id, trigger_scene, trigger_cause, scope, status, progress, matched_rows, created_at, updated_at)
 VALUES
     (current_setting('dw.no_kyc_task_id'), 'FULL_SCAN',
@@ -334,7 +334,7 @@ dedup AS (
               AND s.expire_at > (extract(epoch FROM now()) * 1000)::bigint
      )
 )
-INSERT INTO dws_no_kyc_match_hit
+INSERT INTO dws.dws_no_kyc_match_hit
     (task_id, account_id, customer_name, list_item_id, hit_field, hit_value,
      customer_source, customer_value, extra, hit_at)
 SELECT current_setting('dw.no_kyc_task_id'),
@@ -360,11 +360,11 @@ SELECT current_setting('dw.no_kyc_task_id'),
 -- ============================================================
 -- Step 3：任务完成，更新 DONE、进度、命中行数、完成时间
 -- ============================================================
-UPDATE dws_no_kyc_match_task
+UPDATE dws.dws_no_kyc_match_task
    SET status = 'DONE',
        progress = 100,
        matched_rows = (SELECT count(*)
-                         FROM dws_no_kyc_match_hit
+                         FROM dws.dws_no_kyc_match_hit
                         WHERE task_id = current_setting('dw.no_kyc_task_id'))::int,
        finished_at = now(),
        updated_at = now()
@@ -374,7 +374,7 @@ UPDATE dws_no_kyc_match_task
 -- 失败处理（脚本执行异常时由执行人/运维手工执行；task_id 替换为实际值或使用当前会话变量）
 -- 执行后 xxl-job 会把 FAILED 任务记录同步到 risk_no_kyc_scan_task（不生成告警）
 -- ============================================================
--- UPDATE dws_no_kyc_match_task
+-- UPDATE dws.dws_no_kyc_match_task
 --    SET status = 'FAILED',
 --        finished_at = now(),
 --        updated_at = now()
