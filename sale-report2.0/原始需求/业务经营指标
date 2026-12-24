@@ -1,13 +1,13 @@
 卡·量子卡净消费额
 SELECT
-SUM(CASE WHEN tr."business_type" = 'Consumption' THEN tr."origin_amount"
-WHEN tr."business_type" IN ('Credit','Refund','Reversal') THEN -tr."origin_amount" ELSE 0 END ) AS"consumptionAmount"
-FROM "dws_qbit_card_transaction" tr
-LEFT JOIN account as a ON tr."account_id"::UUID = a."id"
+SUM(CASE WHEN tr."businessType" = 'Consumption' THEN tr."originAmount"
+WHEN tr."businessType" IN ('Credit','Refund','Reversal') THEN -tr."originAmount" ELSE 0 END ) AS"consumptionAmount"
+FROM "qbit_card_transaction" tr
+LEFT JOIN account as a ON tr."accountId"::UUID = a."id"
 where
-tr.status in( 'Closed','Pending') AND tr."delete_time" IS NULL
+tr.status in( 'Closed','Pending') AND tr."deleteTime" IS NULL
 and a.type not in ('ApiClientCustomer','ApiClient')
-AND tr."business_type" IN ('Consumption','Credit','Refund','Reversal')
+AND tr."businessType" IN ('Consumption','Credit','Refund','Reversal')
     
 加密货币·兑换
 SELECT
