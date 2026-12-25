@@ -1,27 +1,33 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-12-24 20:56:00
--- Updated Time:   2026-12-25 10:12:00
--- Description:    业务经营指标（TPV）按 startTime ~ endTime 指定日期区间批量回刷（纯 Flink SQL）
+-- Updated Time:   2026-12-25 10:50:30
+-- Description:    业务经营指标（TPV）按 startTime ~ endTime 指定日期区间批量回刷（纯 Flink SQL，5 指标独立 Source 并行写入）
 -- 作业元信息：
 --   作业类型：Flink 批处理（手动触发）
 --   运行方式：2026-01 起历史初始化，或销售历史归属关系订正/特殊情况按指定日期区间回刷
 --   运行参数：startTime, endTime（严格左闭右开 [startTime, endTime)，例如 2026-12-01 00:00:00 ~ 2026-12-25 00:00:00）
 -- Notes:
---   1. 严格按 >= startTime 且 < endTime 过滤，不做自动补月。
---   2. 销售/AM 归属严格按单笔交易 create_time 匹配 dim.dim_sale_account_relation_p（子账户直连优先 -> 根账户回退）。
---   3. 量子卡净消费额对区间内保留维度输出 0 值行，通过 adbpg upsert 原地覆盖，避免 Pending->Failed 残留脏数。
---   4. 部署时需要添加 PostgreSQL JDBC driver 依赖，例如 postgresql-42.7.4.jar。
+--   1. 拆分为 5 个独立 JDBC Source 通过 EXECUTE STATEMENT SET 并行写入同一目标表，
+--      Flink 状态总览中可直接查看每个指标各自的运行状态、处理行数与完成进度。
+--   2. 严格按 >= startTime 且 < endTime 过滤，不做自动补月。
+--   3. 原始业务表均直查 public；销售/AM 归属严格按单笔交易 create_time 匹配
+--      dim.dim_sale_account_relation_p（子账户直连优先 -> 根账户回退），并按时间窗提前裁剪。
+--   4. 量子卡净消费额对区间内保留维度输出 0 值行，通过 adbpg upsert 原地覆盖，避免 Pending->Failed 残留脏数。
+--   5. 部署时需要添加 PostgreSQL JDBC driver 依赖，例如 postgresql-42.7.4.jar。
 --********************************************************************--
 
-SET 'parallelism.default' = '2';
-SET 'pipeline.default-parallelism' = '2';
+SET 'parallelism.default' = '1';
+SET 'pipeline.default-parallelism' = '1';
 SET 'table.exec.mini-batch.enabled' = 'true';
 SET 'table.exec.mini-batch.allow-latency' = '5s';
 SET 'table.exec.mini-batch.size' = '5000';
 SET 'table.dml-sync' = 'true';
 
-CREATE TEMPORARY TABLE source_sales_business_metric_daily (
+-- ============================================================================
+-- Source 1：量子卡净消费额（card_net_spend / NET_SPEND）
+-- ============================================================================
+CREATE TEMPORARY TABLE source_biz_metric_card_net_spend (
     id                BIGINT,
     report_date       DATE,
     metric_code       STRING,
@@ -33,11 +39,469 @@ CREATE TEMPORARY TABLE source_sales_business_metric_daily (
     metric_fee        DECIMAL(20, 4),
     metric_count      BIGINT,
     last_refresh_date DATE,
-    version           INT,
-    remarks           STRING,
-    create_time       TIMESTAMP(6),
-    update_time       TIMESTAMP(6),
-    delete_time       TIMESTAMP(6),
+    PRIMARY KEY (id, report_date) NOT ENFORCED
+) WITH (
+    'connector' = 'jdbc',
+    'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
+    'table-name' = '(WITH
+params AS (
+    SELECT
+        CAST(''${startTime}'' AS timestamp) AS start_ts,
+        CAST(''${endTime}'' AS timestamp) AS end_ts
+),
+sale_rel_window AS (
+    SELECT
+        relation_account_id::varchar AS relation_account_id,
+        sale_id::varchar AS sale_id,
+        am_id::varchar AS am_id,
+        relation_start_time,
+        relation_end_time
+    FROM dim.dim_sale_account_relation_p
+    WHERE delete_time IS NULL
+      AND relation_start_time < (SELECT end_ts FROM params)
+      AND (relation_end_time IS NULL OR relation_end_time > (SELECT start_ts FROM params))
+),
+events_with_root AS (
+    SELECT
+        tr.id::text AS biz_key,
+        tr."createTime"::timestamp AS biz_time,
+        tr."createTime"::date AS report_date,
+        tr."accountId"::varchar(64) AS account_id,
+        COALESCE(aar.root_id::varchar, tr."accountId"::varchar)::varchar(64) AS root_account_id,
+        CASE
+            WHEN tr."deleteTime" IS NULL AND tr.status IN (''Closed'', ''Pending'') AND tr."businessType" = ''Consumption''
+                THEN COALESCE(tr."originalAmount", 0)::numeric(20,4)
+            WHEN tr."deleteTime" IS NULL AND tr.status IN (''Closed'', ''Pending'') AND tr."businessType" IN (''Credit'', ''Refund'', ''Reversal'')
+                THEN -COALESCE(tr."originalAmount", 0)::numeric(20,4)
+            ELSE 0::numeric(20,4)
+        END AS metric_amount,
+        CASE
+            WHEN tr."deleteTime" IS NULL AND tr.status IN (''Closed'', ''Pending'') THEN 1::bigint
+            ELSE 0::bigint
+        END AS metric_count
+    FROM public."qbit_card_transaction" tr
+    LEFT JOIN public.api_account_relation aar
+        ON aar.account_id::varchar = tr."accountId"::varchar
+       AND aar.delete_time IS NULL
+    WHERE tr."createTime" >= (SELECT start_ts FROM params)
+      AND tr."createTime" < (SELECT end_ts FROM params)
+      AND tr."businessType" IN (''Consumption'', ''Credit'', ''Refund'', ''Reversal'')
+      AND tr."accountId" IS NOT NULL
+),
+direct_sale_rel AS (
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
+),
+root_sale_rel AS (
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.root_account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
+),
+agg AS (
+    SELECT
+        e.report_date,
+        ''card_net_spend''::varchar(64) AS metric_code,
+        ''NET_SPEND''::varchar(64) AS sub_type,
+        e.root_account_id,
+        NULLIF(TRIM(COALESCE(d.sale_id, r.sale_id)), '''')::varchar(64) AS sale_id,
+        NULLIF(TRIM(COALESCE(d.am_id, r.am_id)), '''')::varchar(64) AS am_id,
+        SUM(e.metric_amount)::numeric(20,4) AS metric_amount,
+        0::numeric(20,4) AS metric_fee,
+        SUM(e.metric_count)::bigint AS metric_count
+    FROM events_with_root e
+    LEFT JOIN direct_sale_rel d ON d.biz_key = e.biz_key
+    LEFT JOIN root_sale_rel r ON r.biz_key = e.biz_key AND d.biz_key IS NULL
+    GROUP BY 1, 2, 3, 4, 5, 6
+)
+SELECT
+    abs(hashtext(concat_ws('':'', to_char(report_date, ''YYYYMMDD''), metric_code, sub_type, root_account_id, COALESCE(sale_id, ''''), COALESCE(am_id, ''''))))::bigint AS id,
+    report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+    metric_amount, metric_fee, metric_count, CURRENT_DATE AS last_refresh_date
+FROM agg) AS src_card_net_spend',
+    'username' = '${secret_values.ADB_PG_USERNAME}',
+    'password' = '${secret_values.ADB_PG_PASSWORD}',
+    'driver' = 'org.postgresql.Driver',
+    'scan.fetch-size' = '5000',
+    'scan.auto-commit' = 'false'
+);
+
+-- ============================================================================
+-- Source 2：加密货币兑换额（crypto_exchange_volume / OnRamp & OffRamp）
+-- ============================================================================
+CREATE TEMPORARY TABLE source_biz_metric_crypto_exchange (
+    id                BIGINT,
+    report_date       DATE,
+    metric_code       STRING,
+    sub_type          STRING,
+    root_account_id   STRING,
+    sale_id           STRING,
+    am_id             STRING,
+    metric_amount     DECIMAL(20, 4),
+    metric_fee        DECIMAL(20, 4),
+    metric_count      BIGINT,
+    last_refresh_date DATE,
+    PRIMARY KEY (id, report_date) NOT ENFORCED
+) WITH (
+    'connector' = 'jdbc',
+    'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
+    'table-name' = '(WITH
+params AS (
+    SELECT
+        CAST(''${startTime}'' AS timestamp) AS start_ts,
+        CAST(''${endTime}'' AS timestamp) AS end_ts
+),
+sale_rel_window AS (
+    SELECT
+        relation_account_id::varchar AS relation_account_id,
+        sale_id::varchar AS sale_id,
+        am_id::varchar AS am_id,
+        relation_start_time,
+        relation_end_time
+    FROM dim.dim_sale_account_relation_p
+    WHERE delete_time IS NULL
+      AND relation_start_time < (SELECT end_ts FROM params)
+      AND (relation_end_time IS NULL OR relation_end_time > (SELECT start_ts FROM params))
+),
+events_with_root AS (
+    SELECT
+        trade.id::text AS biz_key,
+        trade.create_time::timestamp AS biz_time,
+        trade.create_time::date AS report_date,
+        CASE
+            WHEN trade.side = ''sell'' THEN ''OffRamp''
+            WHEN trade.side = ''buy'' THEN ''OnRamp''
+            ELSE COALESCE(trade.side, ''UNKNOWN'')
+        END::varchar(64) AS sub_type,
+        trade.account_id::varchar(64) AS account_id,
+        COALESCE(aar.root_id::varchar, trade.account_id::varchar)::varchar(64) AS root_account_id,
+        (COALESCE(fer.origin_amount, 0) * COALESCE(fer.usd_rate, 0))::numeric(20,4) AS metric_amount
+    FROM public.crypto_assets_trades trade
+    INNER JOIN public.crypto_assets_transfers fer
+        ON fer.id = trade.id
+       AND fer.delete_time IS NULL
+    LEFT JOIN public.api_account_relation aar
+        ON aar.account_id::varchar = trade.account_id::varchar
+       AND aar.delete_time IS NULL
+    WHERE trade.delete_time IS NULL
+      AND trade.create_time >= (SELECT start_ts FROM params)
+      AND trade.create_time < (SELECT end_ts FROM params)
+      AND trade.scene = ''NORMAL''
+      AND trade.quote_currency = ''USD''
+      AND trade.side IN (''sell'', ''buy'')
+      AND trade.account_id IS NOT NULL
+),
+direct_sale_rel AS (
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
+),
+root_sale_rel AS (
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.root_account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
+),
+agg AS (
+    SELECT
+        e.report_date,
+        ''crypto_exchange_volume''::varchar(64) AS metric_code,
+        e.sub_type,
+        e.root_account_id,
+        NULLIF(TRIM(COALESCE(d.sale_id, r.sale_id)), '''')::varchar(64) AS sale_id,
+        NULLIF(TRIM(COALESCE(d.am_id, r.am_id)), '''')::varchar(64) AS am_id,
+        SUM(e.metric_amount)::numeric(20,4) AS metric_amount,
+        0::numeric(20,4) AS metric_fee,
+        COUNT(*)::bigint AS metric_count
+    FROM events_with_root e
+    LEFT JOIN direct_sale_rel d ON d.biz_key = e.biz_key
+    LEFT JOIN root_sale_rel r ON r.biz_key = e.biz_key AND d.biz_key IS NULL
+    GROUP BY 1, 2, 3, 4, 5, 6
+)
+SELECT
+    abs(hashtext(concat_ws('':'', to_char(report_date, ''YYYYMMDD''), metric_code, sub_type, root_account_id, COALESCE(sale_id, ''''), COALESCE(am_id, ''''))))::bigint AS id,
+    report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+    metric_amount, metric_fee, metric_count, CURRENT_DATE AS last_refresh_date
+FROM agg) AS src_crypto_exchange',
+    'username' = '${secret_values.ADB_PG_USERNAME}',
+    'password' = '${secret_values.ADB_PG_PASSWORD}',
+    'driver' = 'org.postgresql.Driver',
+    'scan.fetch-size' = '5000',
+    'scan.auto-commit' = 'false'
+);
+
+-- ============================================================================
+-- Source 3：全球账户入金（account_payin / PAYIN）
+-- ============================================================================
+CREATE TEMPORARY TABLE source_biz_metric_account_payin (
+    id                BIGINT,
+    report_date       DATE,
+    metric_code       STRING,
+    sub_type          STRING,
+    root_account_id   STRING,
+    sale_id           STRING,
+    am_id             STRING,
+    metric_amount     DECIMAL(20, 4),
+    metric_fee        DECIMAL(20, 4),
+    metric_count      BIGINT,
+    last_refresh_date DATE,
+    PRIMARY KEY (id, report_date) NOT ENFORCED
+) WITH (
+    'connector' = 'jdbc',
+    'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
+    'table-name' = '(WITH
+params AS (
+    SELECT
+        CAST(''${startTime}'' AS timestamp) AS start_ts,
+        CAST(''${endTime}'' AS timestamp) AS end_ts
+),
+sale_rel_window AS (
+    SELECT
+        relation_account_id::varchar AS relation_account_id,
+        sale_id::varchar AS sale_id,
+        am_id::varchar AS am_id,
+        relation_start_time,
+        relation_end_time
+    FROM dim.dim_sale_account_relation_p
+    WHERE delete_time IS NULL
+      AND relation_start_time < (SELECT end_ts FROM params)
+      AND (relation_end_time IS NULL OR relation_end_time > (SELECT start_ts FROM params))
+),
+events_with_root AS (
+    SELECT
+        tr.id::text AS biz_key,
+        tr."createTime"::timestamp AS biz_time,
+        tr."createTime"::date AS report_date,
+        tr."accountId"::varchar(64) AS account_id,
+        COALESCE(aar.root_id::varchar, tr."accountId"::varchar)::varchar(64) AS root_account_id,
+        COALESCE(tr."usdAmount", 0)::numeric(20,4) AS metric_amount,
+        COALESCE(tr.fee, 0)::numeric(20,4) AS metric_fee
+    FROM public."transfer" tr
+    LEFT JOIN public.api_account_relation aar
+        ON aar.account_id::varchar = tr."accountId"::varchar
+       AND aar.delete_time IS NULL
+    WHERE tr."deleteTime" IS NULL
+      AND tr.status = ''Closed''
+      AND tr."businessCode" IN (''10003'', ''10007'')
+      AND tr."createTime" >= (SELECT start_ts FROM params)
+      AND tr."createTime" < (SELECT end_ts FROM params)
+      AND tr."accountId" IS NOT NULL
+),
+direct_sale_rel AS (
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
+),
+root_sale_rel AS (
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.root_account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
+),
+agg AS (
+    SELECT
+        e.report_date,
+        ''account_payin''::varchar(64) AS metric_code,
+        ''PAYIN''::varchar(64) AS sub_type,
+        e.root_account_id,
+        NULLIF(TRIM(COALESCE(d.sale_id, r.sale_id)), '''')::varchar(64) AS sale_id,
+        NULLIF(TRIM(COALESCE(d.am_id, r.am_id)), '''')::varchar(64) AS am_id,
+        SUM(e.metric_amount)::numeric(20,4) AS metric_amount,
+        SUM(e.metric_fee)::numeric(20,4) AS metric_fee,
+        COUNT(*)::bigint AS metric_count
+    FROM events_with_root e
+    LEFT JOIN direct_sale_rel d ON d.biz_key = e.biz_key
+    LEFT JOIN root_sale_rel r ON r.biz_key = e.biz_key AND d.biz_key IS NULL
+    GROUP BY 1, 2, 3, 4, 5, 6
+)
+SELECT
+    abs(hashtext(concat_ws('':'', to_char(report_date, ''YYYYMMDD''), metric_code, sub_type, root_account_id, COALESCE(sale_id, ''''), COALESCE(am_id, ''''))))::bigint AS id,
+    report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+    metric_amount, metric_fee, metric_count, CURRENT_DATE AS last_refresh_date
+FROM agg) AS src_account_payin',
+    'username' = '${secret_values.ADB_PG_USERNAME}',
+    'password' = '${secret_values.ADB_PG_PASSWORD}',
+    'driver' = 'org.postgresql.Driver',
+    'scan.fetch-size' = '5000',
+    'scan.auto-commit' = 'false'
+);
+
+-- ============================================================================
+-- Source 4：全球账户出金（account_payout / FIAT_PAYMENT & CRYPTO_WIRE）
+-- ============================================================================
+CREATE TEMPORARY TABLE source_biz_metric_account_payout (
+    id                BIGINT,
+    report_date       DATE,
+    metric_code       STRING,
+    sub_type          STRING,
+    root_account_id   STRING,
+    sale_id           STRING,
+    am_id             STRING,
+    metric_amount     DECIMAL(20, 4),
+    metric_fee        DECIMAL(20, 4),
+    metric_count      BIGINT,
+    last_refresh_date DATE,
+    PRIMARY KEY (id, report_date) NOT ENFORCED
+) WITH (
+    'connector' = 'jdbc',
+    'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
+    'table-name' = '(WITH
+params AS (
+    SELECT
+        CAST(''${startTime}'' AS timestamp) AS start_ts,
+        CAST(''${endTime}'' AS timestamp) AS end_ts
+),
+sale_rel_window AS (
+    SELECT
+        relation_account_id::varchar AS relation_account_id,
+        sale_id::varchar AS sale_id,
+        am_id::varchar AS am_id,
+        relation_start_time,
+        relation_end_time
+    FROM dim.dim_sale_account_relation_p
+    WHERE delete_time IS NULL
+      AND relation_start_time < (SELECT end_ts FROM params)
+      AND (relation_end_time IS NULL OR relation_end_time > (SELECT start_ts FROM params))
+),
+raw_payout AS (
+    -- 法币出金（Payment）
+    SELECT
+        ''fiat:'' || tr.id::text AS biz_key,
+        tr."createTime"::timestamp AS biz_time,
+        tr."createTime"::date AS report_date,
+        ''FIAT_PAYMENT''::varchar(64) AS sub_type,
+        tr."accountId"::varchar(64) AS account_id,
+        COALESCE(tr."usdAmount", 0)::numeric(20,4) AS metric_amount,
+        COALESCE(tr.fee, 0)::numeric(20,4) AS metric_fee
+    FROM public."transfer" tr
+    WHERE tr."deleteTime" IS NULL
+      AND tr.status = ''Closed''
+      AND tr."businessTypeDetail" = ''Payment''
+      AND tr."createTime" >= (SELECT start_ts FROM params)
+      AND tr."createTime" < (SELECT end_ts FROM params)
+      AND tr."accountId" IS NOT NULL
+
+    UNION ALL
+
+    -- 加密电汇出金（wire，币种均为 USD）
+    SELECT
+        ''wire:'' || tr.id::text AS biz_key,
+        tr.create_time::timestamp AS biz_time,
+        tr.create_time::date AS report_date,
+        ''CRYPTO_WIRE''::varchar(64) AS sub_type,
+        tr.account_id::varchar(64) AS account_id,
+        COALESCE(tr.origin_amount, 0)::numeric(20,4) AS metric_amount,
+        COALESCE(tr.fee, 0)::numeric(20,4) AS metric_fee
+    FROM public.crypto_assets_transfers tr
+    WHERE tr.delete_time IS NULL
+      AND tr.status = ''Closed''
+      AND tr.action = ''out''
+      AND tr.recipient_type = ''wire''
+      AND tr.create_time >= (SELECT start_ts FROM params)
+      AND tr.create_time < (SELECT end_ts FROM params)
+      AND tr.account_id IS NOT NULL
+),
+events_with_root AS (
+    SELECT
+        e.biz_key, e.biz_time, e.report_date, e.sub_type, e.account_id,
+        COALESCE(aar.root_id::varchar, e.account_id::varchar)::varchar(64) AS root_account_id,
+        e.metric_amount, e.metric_fee
+    FROM raw_payout e
+    LEFT JOIN public.api_account_relation aar
+        ON aar.account_id::varchar = e.account_id
+       AND aar.delete_time IS NULL
+),
+direct_sale_rel AS (
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
+),
+root_sale_rel AS (
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.root_account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
+),
+agg AS (
+    SELECT
+        e.report_date,
+        ''account_payout''::varchar(64) AS metric_code,
+        e.sub_type,
+        e.root_account_id,
+        NULLIF(TRIM(COALESCE(d.sale_id, r.sale_id)), '''')::varchar(64) AS sale_id,
+        NULLIF(TRIM(COALESCE(d.am_id, r.am_id)), '''')::varchar(64) AS am_id,
+        SUM(e.metric_amount)::numeric(20,4) AS metric_amount,
+        SUM(e.metric_fee)::numeric(20,4) AS metric_fee,
+        COUNT(*)::bigint AS metric_count
+    FROM events_with_root e
+    LEFT JOIN direct_sale_rel d ON d.biz_key = e.biz_key
+    LEFT JOIN root_sale_rel r ON r.biz_key = e.biz_key AND d.biz_key IS NULL
+    GROUP BY 1, 2, 3, 4, 5, 6
+)
+SELECT
+    abs(hashtext(concat_ws('':'', to_char(report_date, ''YYYYMMDD''), metric_code, sub_type, root_account_id, COALESCE(sale_id, ''''), COALESCE(am_id, ''''))))::bigint AS id,
+    report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+    metric_amount, metric_fee, metric_count, CURRENT_DATE AS last_refresh_date
+FROM agg) AS src_account_payout',
+    'username' = '${secret_values.ADB_PG_USERNAME}',
+    'password' = '${secret_values.ADB_PG_PASSWORD}',
+    'driver' = 'org.postgresql.Driver',
+    'scan.fetch-size' = '5000',
+    'scan.auto-commit' = 'false'
+);
+
+-- ============================================================================
+-- Source 5：实体卡发行量 + 已订购（physical_card_issuance / cardStyle & ORDERED）
+-- ============================================================================
+CREATE TEMPORARY TABLE source_biz_metric_physical_card (
+    id                BIGINT,
+    report_date       DATE,
+    metric_code       STRING,
+    sub_type          STRING,
+    root_account_id   STRING,
+    sale_id           STRING,
+    am_id             STRING,
+    metric_amount     DECIMAL(20, 4),
+    metric_fee        DECIMAL(20, 4),
+    metric_count      BIGINT,
+    last_refresh_date DATE,
     PRIMARY KEY (id, report_date) NOT ENFORCED
 ) WITH (
     'connector' = 'jdbc',
@@ -50,235 +514,72 @@ params AS (
         CAST(''${startTime}'' AS timestamp)::date AS start_date,
         CAST(''${endTime}'' AS timestamp)::date AS end_date
 ),
--- 1. 公共根账户映射（直接读 public.api_account_relation）
-account_root_relation AS (
+sale_rel_window AS (
     SELECT
-        account_id::varchar AS account_id,
-        root_id::varchar AS root_id
-    FROM public.api_account_relation
+        relation_account_id::varchar AS relation_account_id,
+        sale_id::varchar AS sale_id,
+        am_id::varchar AS am_id,
+        relation_start_time,
+        relation_end_time
+    FROM dim.dim_sale_account_relation_p
     WHERE delete_time IS NULL
+      AND relation_start_time < (SELECT end_ts FROM params)
+      AND (relation_end_time IS NULL OR relation_end_time > (SELECT start_ts FROM params))
 ),
--- 2. 汇总 5 大业务经营指标的单笔原始流水（严格 >= start_ts AND < end_ts，原始业务表均直查 public）
-raw_events AS (
-    -- 2.1 量子卡净消费额（保留维度，仅 Closed/Pending 且未删除计入有效金额，其余计 0 以支持 upsert 原地清零）
+events_with_root AS (
     SELECT
-        ''card:'' || tr.id::text AS biz_key,
-        tr."createTime"::timestamp AS biz_time,
-        tr."createTime"::date AS report_date,
-        ''card_net_spend''::varchar(64) AS metric_code,
-        ''NET_SPEND''::varchar(64) AS sub_type,
-        tr."accountId"::varchar(64) AS account_id,
-        CASE
-            WHEN tr."deleteTime" IS NULL AND tr.status IN (''Closed'', ''Pending'') AND tr."businessType" = ''Consumption''
-                THEN COALESCE(tr."originalAmount", 0)::numeric(20,4)
-            WHEN tr."deleteTime" IS NULL AND tr.status IN (''Closed'', ''Pending'') AND tr."businessType" IN (''Credit'', ''Refund'', ''Reversal'')
-                THEN -COALESCE(tr."originalAmount", 0)::numeric(20,4)
-            ELSE 0::numeric(20,4)
-        END AS metric_amount,
-        0::numeric(20,4) AS metric_fee,
-        CASE
-            WHEN tr."deleteTime" IS NULL AND tr.status IN (''Closed'', ''Pending'') THEN 1::bigint
-            ELSE 0::bigint
-        END AS metric_count
-    FROM public."qbit_card_transaction" tr
-    WHERE tr."createTime" >= (SELECT start_ts FROM params)
-      AND tr."createTime" < (SELECT end_ts FROM params)
-      AND tr."businessType" IN (''Consumption'', ''Credit'', ''Refund'', ''Reversal'')
-      AND tr."accountId" IS NOT NULL
-
-    UNION ALL
-
-    -- 2.2 加密货币兑换额（OnRamp / OffRamp）
-    SELECT
-        ''crypto:'' || trade.id::text AS biz_key,
-        trade.create_time::timestamp AS biz_time,
-        trade.create_time::date AS report_date,
-        ''crypto_exchange_volume''::varchar(64) AS metric_code,
-        CASE
-            WHEN trade.side = ''sell'' THEN ''OffRamp''
-            WHEN trade.side = ''buy'' THEN ''OnRamp''
-            ELSE COALESCE(trade.side, ''UNKNOWN'')
-        END::varchar(64) AS sub_type,
-        trade.account_id::varchar(64) AS account_id,
-        (COALESCE(fer.origin_amount, 0) * COALESCE(fer.usd_rate, 0))::numeric(20,4) AS metric_amount,
-        0::numeric(20,4) AS metric_fee,
-        1::bigint AS metric_count
-    FROM public.crypto_assets_trades trade
-    INNER JOIN public.crypto_assets_transfers fer
-        ON fer.id = trade.id
-       AND fer.delete_time IS NULL
-    WHERE trade.delete_time IS NULL
-      AND trade.create_time >= (SELECT start_ts FROM params)
-      AND trade.create_time < (SELECT end_ts FROM params)
-      AND trade.scene = ''NORMAL''
-      AND trade.quote_currency = ''USD''
-      AND trade.side IN (''sell'', ''buy'')
-      AND trade.account_id IS NOT NULL
-
-    UNION ALL
-
-    -- 2.3 全球账户入金（businessCode IN 10003, 10007，来源 public."transfer"）
-    SELECT
-        ''payin:'' || tr.id::text AS biz_key,
-        tr."createTime"::timestamp AS biz_time,
-        tr."createTime"::date AS report_date,
-        ''account_payin''::varchar(64) AS metric_code,
-        ''PAYIN''::varchar(64) AS sub_type,
-        tr."accountId"::varchar(64) AS account_id,
-        COALESCE(tr."usdAmount", 0)::numeric(20,4) AS metric_amount,
-        COALESCE(tr.fee, 0)::numeric(20,4) AS metric_fee,
-        1::bigint AS metric_count
-    FROM public."transfer" tr
-    WHERE tr."deleteTime" IS NULL
-      AND tr.status = ''Closed''
-      AND tr."businessCode" IN (''10003'', ''10007'')
-      AND tr."createTime" >= (SELECT start_ts FROM params)
-      AND tr."createTime" < (SELECT end_ts FROM params)
-      AND tr."accountId" IS NOT NULL
-
-    UNION ALL
-
-    -- 2.4 全球账户出金（法币 Payment，来源 public."transfer"）
-    SELECT
-        ''payout_fiat:'' || tr.id::text AS biz_key,
-        tr."createTime"::timestamp AS biz_time,
-        tr."createTime"::date AS report_date,
-        ''account_payout''::varchar(64) AS metric_code,
-        ''FIAT_PAYMENT''::varchar(64) AS sub_type,
-        tr."accountId"::varchar(64) AS account_id,
-        COALESCE(tr."usdAmount", 0)::numeric(20,4) AS metric_amount,
-        COALESCE(tr.fee, 0)::numeric(20,4) AS metric_fee,
-        1::bigint AS metric_count
-    FROM public."transfer" tr
-    WHERE tr."deleteTime" IS NULL
-      AND tr.status = ''Closed''
-      AND tr."businessTypeDetail" = ''Payment''
-      AND tr."createTime" >= (SELECT start_ts FROM params)
-      AND tr."createTime" < (SELECT end_ts FROM params)
-      AND tr."accountId" IS NOT NULL
-
-    UNION ALL
-
-    -- 2.5 全球账户出金（加密电汇 wire，币种均为 USD）
-    SELECT
-        ''payout_wire:'' || tr.id::text AS biz_key,
-        tr.create_time::timestamp AS biz_time,
-        tr.create_time::date AS report_date,
-        ''account_payout''::varchar(64) AS metric_code,
-        ''CRYPTO_WIRE''::varchar(64) AS sub_type,
-        tr.account_id::varchar(64) AS account_id,
-        COALESCE(tr.origin_amount, 0)::numeric(20,4) AS metric_amount,
-        COALESCE(tr.fee, 0)::numeric(20,4) AS metric_fee,
-        1::bigint AS metric_count
-    FROM public.crypto_assets_transfers tr
-    WHERE tr.delete_time IS NULL
-      AND tr.status = ''Closed''
-      AND tr.action = ''out''
-      AND tr.recipient_type = ''wire''
-      AND tr.create_time >= (SELECT start_ts FROM params)
-      AND tr.create_time < (SELECT end_ts FROM params)
-      AND tr.account_id IS NOT NULL
-
-    UNION ALL
-
-    -- 2.6 实体卡发行量（按 cardStyle 拆分，来源 public."qbitPhysicalCard"）
-    SELECT
-        ''pcard:'' || qpc.id::text AS biz_key,
+        qpc.id::text AS biz_key,
         qpc."createTime"::timestamp AS biz_time,
         qpc."createTime"::date AS report_date,
-        ''physical_card_issuance''::varchar(64) AS metric_code,
         COALESCE(NULLIF(TRIM(qpc."cardStyle"), ''''), ''Unknown'')::varchar(64) AS sub_type,
         qpc."accountId"::varchar(64) AS account_id,
-        0::numeric(20,4) AS metric_amount,
-        0::numeric(20,4) AS metric_fee,
-        1::bigint AS metric_count
+        COALESCE(aar.root_id::varchar, qpc."accountId"::varchar)::varchar(64) AS root_account_id
     FROM public."qbitPhysicalCard" qpc
+    LEFT JOIN public.api_account_relation aar
+        ON aar.account_id::varchar = qpc."accountId"::varchar
+       AND aar.delete_time IS NULL
     WHERE qpc."deleteTime" IS NULL
       AND qpc."createTime" >= (SELECT start_ts FROM params)
       AND qpc."createTime" < (SELECT end_ts FROM params)
       AND qpc."accountId" IS NOT NULL
 ),
--- 3. 补齐顶层根账户 root_account_id
-events_with_root AS (
-    SELECT
-        e.biz_key,
-        e.biz_time,
-        e.report_date,
-        e.metric_code,
-        e.sub_type,
-        e.account_id,
-        COALESCE(aar.root_id, e.account_id)::varchar(64) AS root_account_id,
-        e.metric_amount,
-        e.metric_fee,
-        e.metric_count
-    FROM raw_events e
-    LEFT JOIN account_root_relation aar
-        ON aar.account_id = e.account_id
-),
--- 4. 第一优先级：按交易 create_time 匹配子账户直连的历史销售/AM
 direct_sale_rel AS (
-    SELECT biz_key, sale_id, am_id
-    FROM (
-        SELECT
-            e.biz_key,
-            sr.sale_id,
-            sr.am_id,
-            ROW_NUMBER() OVER (
-                PARTITION BY e.biz_key
-                ORDER BY sr.relation_start_time DESC
-            ) AS rn
-        FROM events_with_root e
-        INNER JOIN dim.dim_sale_account_relation_p sr
-            ON sr.relation_account_id = e.account_id
-           AND sr.delete_time IS NULL
-           AND e.biz_time >= sr.relation_start_time
-           AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
-    ) t
-    WHERE rn = 1
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
 ),
--- 5. 第二优先级：子账户未命中时，按交易 create_time 回退匹配根账户的历史销售/AM
 root_sale_rel AS (
-    SELECT biz_key, sale_id, am_id
-    FROM (
-        SELECT
-            e.biz_key,
-            sr.sale_id,
-            sr.am_id,
-            ROW_NUMBER() OVER (
-                PARTITION BY e.biz_key
-                ORDER BY sr.relation_start_time DESC
-            ) AS rn
-        FROM events_with_root e
-        INNER JOIN dim.dim_sale_account_relation_p sr
-            ON sr.relation_account_id = e.root_account_id
-           AND sr.delete_time IS NULL
-           AND e.biz_time >= sr.relation_start_time
-           AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
-    ) t
-    WHERE rn = 1
+    SELECT DISTINCT ON (e.biz_key)
+        e.biz_key, sr.sale_id, sr.am_id
+    FROM events_with_root e
+    INNER JOIN sale_rel_window sr
+        ON sr.relation_account_id = e.root_account_id
+       AND e.biz_time >= sr.relation_start_time
+       AND (e.biz_time < sr.relation_end_time OR sr.relation_end_time IS NULL)
+    ORDER BY e.biz_key, sr.relation_start_time DESC
 ),
--- 6. 业务流水按 (report_date, metric_code, sub_type, root_account_id, sale_id, am_id) 聚合
-biz_daily_agg AS (
+issued_agg AS (
     SELECT
         e.report_date,
-        e.metric_code,
+        ''physical_card_issuance''::varchar(64) AS metric_code,
         e.sub_type,
         e.root_account_id,
         NULLIF(TRIM(COALESCE(d.sale_id, r.sale_id)), '''')::varchar(64) AS sale_id,
         NULLIF(TRIM(COALESCE(d.am_id, r.am_id)), '''')::varchar(64) AS am_id,
-        SUM(e.metric_amount)::numeric(20,4) AS metric_amount,
-        SUM(e.metric_fee)::numeric(20,4) AS metric_fee,
-        SUM(e.metric_count)::bigint AS metric_count
+        0::numeric(20,4) AS metric_amount,
+        0::numeric(20,4) AS metric_fee,
+        COUNT(*)::bigint AS metric_count
     FROM events_with_root e
-    LEFT JOIN direct_sale_rel d
-        ON d.biz_key = e.biz_key
-    LEFT JOIN root_sale_rel r
-        ON r.biz_key = e.biz_key
-       AND d.biz_key IS NULL
+    LEFT JOIN direct_sale_rel d ON d.biz_key = e.biz_key
+    LEFT JOIN root_sale_rel r ON r.biz_key = e.biz_key AND d.biz_key IS NULL
     GROUP BY 1, 2, 3, 4, 5, 6
 ),
--- 7. 实体卡已订购（ORDERED，单独统计，来源财务调整表 PHYSICAL_CARD_SALES，按记录条数统计）
-ordered_pcard_agg AS (
+ordered_agg AS (
     SELECT
         a.business_date AS report_date,
         ''physical_card_issuance''::varchar(64) AS metric_code,
@@ -298,36 +599,16 @@ ordered_pcard_agg AS (
       AND a.root_account_id IS NOT NULL
     GROUP BY 1, 4, 5, 6
 ),
-all_daily AS (
-    SELECT * FROM biz_daily_agg
+all_pcard AS (
+    SELECT * FROM issued_agg
     UNION ALL
-    SELECT * FROM ordered_pcard_agg
+    SELECT * FROM ordered_agg
 )
 SELECT
-    abs(hashtext(concat_ws('':'',
-        to_char(report_date, ''YYYYMMDD''),
-        metric_code,
-        sub_type,
-        root_account_id,
-        COALESCE(sale_id, ''''),
-        COALESCE(am_id, '''')
-    )))::bigint AS id,
-    report_date,
-    metric_code,
-    sub_type,
-    root_account_id,
-    sale_id,
-    am_id,
-    metric_amount,
-    metric_fee,
-    metric_count,
-    CURRENT_DATE AS last_refresh_date,
-    1::int4 AS version,
-    ''batch flink backfill''::varchar AS remarks,
-    now()::timestamp(6) AS create_time,
-    now()::timestamp(6) AS update_time,
-    NULL::timestamp(6) AS delete_time
-FROM all_daily) AS sales_biz_metric_daily_src',
+    abs(hashtext(concat_ws('':'', to_char(report_date, ''YYYYMMDD''), metric_code, sub_type, root_account_id, COALESCE(sale_id, ''''), COALESCE(am_id, ''''))))::bigint AS id,
+    report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+    metric_amount, metric_fee, metric_count, CURRENT_DATE AS last_refresh_date
+FROM all_pcard) AS src_physical_card',
     'username' = '${secret_values.ADB_PG_USERNAME}',
     'password' = '${secret_values.ADB_PG_PASSWORD}',
     'driver' = 'org.postgresql.Driver',
@@ -335,6 +616,9 @@ FROM all_daily) AS sales_biz_metric_daily_src',
     'scan.auto-commit' = 'false'
 );
 
+-- ============================================================================
+-- 公共 Sink：dws.dws_sales_business_metric_daily_p（5 路并行 upsert，metric_code 互不重叠）
+-- ============================================================================
 CREATE TEMPORARY TABLE sink_dws_sales_business_metric_daily_p (
     id                BIGINT,
     report_date       DATE,
@@ -364,22 +648,50 @@ CREATE TEMPORARY TABLE sink_dws_sales_business_metric_daily_p (
     'batchSize' = '2000'
 );
 
-INSERT INTO sink_dws_sales_business_metric_daily_p
-SELECT
-    id,
-    report_date,
-    metric_code,
-    sub_type,
-    root_account_id,
-    sale_id,
-    am_id,
-    metric_amount,
-    metric_fee,
-    metric_count,
-    last_refresh_date,
-    1 AS version,
-    CAST('batch flink backfill' AS STRING) AS remarks,
-    CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS create_time,
-    CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS update_time,
-    CAST(NULL AS TIMESTAMP(6)) AS delete_time
-FROM source_sales_business_metric_daily;
+EXECUTE STATEMENT SET
+BEGIN
+    INSERT INTO sink_dws_sales_business_metric_daily_p
+    SELECT id, report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+           metric_amount, metric_fee, metric_count, last_refresh_date,
+           1 AS version, CAST('batch flink backfill' AS STRING) AS remarks,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS create_time,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS update_time,
+           CAST(NULL AS TIMESTAMP(6)) AS delete_time
+    FROM source_biz_metric_card_net_spend;
+
+    INSERT INTO sink_dws_sales_business_metric_daily_p
+    SELECT id, report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+           metric_amount, metric_fee, metric_count, last_refresh_date,
+           1 AS version, CAST('batch flink backfill' AS STRING) AS remarks,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS create_time,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS update_time,
+           CAST(NULL AS TIMESTAMP(6)) AS delete_time
+    FROM source_biz_metric_crypto_exchange;
+
+    INSERT INTO sink_dws_sales_business_metric_daily_p
+    SELECT id, report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+           metric_amount, metric_fee, metric_count, last_refresh_date,
+           1 AS version, CAST('batch flink backfill' AS STRING) AS remarks,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS create_time,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS update_time,
+           CAST(NULL AS TIMESTAMP(6)) AS delete_time
+    FROM source_biz_metric_account_payin;
+
+    INSERT INTO sink_dws_sales_business_metric_daily_p
+    SELECT id, report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+           metric_amount, metric_fee, metric_count, last_refresh_date,
+           1 AS version, CAST('batch flink backfill' AS STRING) AS remarks,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS create_time,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS update_time,
+           CAST(NULL AS TIMESTAMP(6)) AS delete_time
+    FROM source_biz_metric_account_payout;
+
+    INSERT INTO sink_dws_sales_business_metric_daily_p
+    SELECT id, report_date, metric_code, sub_type, root_account_id, sale_id, am_id,
+           metric_amount, metric_fee, metric_count, last_refresh_date,
+           1 AS version, CAST('batch flink backfill' AS STRING) AS remarks,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS create_time,
+           CAST(CURRENT_TIMESTAMP AS TIMESTAMP(6)) AS update_time,
+           CAST(NULL AS TIMESTAMP(6)) AS delete_time
+    FROM source_biz_metric_physical_card;
+END;
