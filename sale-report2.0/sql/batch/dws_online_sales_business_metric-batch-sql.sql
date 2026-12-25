@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-12-24 20:56:00
--- Updated Time:   2026-12-24 20:56:00
+-- Updated Time:   2026-12-25 10:12:00
 -- Description:    业务经营指标（TPV）按 startTime ~ endTime 指定日期区间批量回刷（纯 Flink SQL）
 -- 作业元信息：
 --   作业类型：Flink 批处理（手动触发）
@@ -50,43 +50,41 @@ params AS (
         CAST(''${startTime}'' AS timestamp)::date AS start_date,
         CAST(''${endTime}'' AS timestamp)::date AS end_date
 ),
--- 1. 公共根账户映射
+-- 1. 公共根账户映射（直接读 public.api_account_relation）
 account_root_relation AS (
     SELECT
         account_id::varchar AS account_id,
         root_id::varchar AS root_id
-    FROM ods.ods_api_account_relation
+    FROM public.api_account_relation
     WHERE delete_time IS NULL
 ),
--- 2. 汇总 5 大业务经营指标的单笔原始流水（严格 >= start_ts AND < end_ts）
+-- 2. 汇总 5 大业务经营指标的单笔原始流水（严格 >= start_ts AND < end_ts，原始业务表均直查 public）
 raw_events AS (
     -- 2.1 量子卡净消费额（保留维度，仅 Closed/Pending 且未删除计入有效金额，其余计 0 以支持 upsert 原地清零）
     SELECT
         ''card:'' || tr.id::text AS biz_key,
-        tr.create_time::timestamp AS biz_time,
-        tr.create_time::date AS report_date,
+        tr."createTime"::timestamp AS biz_time,
+        tr."createTime"::date AS report_date,
         ''card_net_spend''::varchar(64) AS metric_code,
         ''NET_SPEND''::varchar(64) AS sub_type,
-        tr.account_id::varchar(64) AS account_id,
+        tr."accountId"::varchar(64) AS account_id,
         CASE
-            WHEN tr.delete_time IS NULL AND tr.status IN (''Closed'', ''Pending'') AND tr.business_type = ''Consumption''
-                THEN COALESCE(tr.original_amount, 0)::numeric(20,4)
-            WHEN tr.delete_time IS NULL AND tr.status IN (''Closed'', ''Pending'') AND tr.business_type IN (''Credit'', ''Refund'', ''Reversal'')
-                THEN -COALESCE(tr.original_amount, 0)::numeric(20,4)
+            WHEN tr."deleteTime" IS NULL AND tr.status IN (''Closed'', ''Pending'') AND tr."businessType" = ''Consumption''
+                THEN COALESCE(tr."originalAmount", 0)::numeric(20,4)
+            WHEN tr."deleteTime" IS NULL AND tr.status IN (''Closed'', ''Pending'') AND tr."businessType" IN (''Credit'', ''Refund'', ''Reversal'')
+                THEN -COALESCE(tr."originalAmount", 0)::numeric(20,4)
             ELSE 0::numeric(20,4)
         END AS metric_amount,
         0::numeric(20,4) AS metric_fee,
         CASE
-            WHEN tr.delete_time IS NULL AND tr.status IN (''Closed'', ''Pending'') THEN 1::bigint
+            WHEN tr."deleteTime" IS NULL AND tr.status IN (''Closed'', ''Pending'') THEN 1::bigint
             ELSE 0::bigint
         END AS metric_count
-    FROM ods.ods_qbit_card_transaction tr
-    WHERE tr.dt >= (SELECT start_date FROM params)
-      AND tr.dt <= (SELECT end_date FROM params)
-      AND tr.create_time >= (SELECT start_ts FROM params)
-      AND tr.create_time < (SELECT end_ts FROM params)
-      AND tr.business_type IN (''Consumption'', ''Credit'', ''Refund'', ''Reversal'')
-      AND tr.account_id IS NOT NULL
+    FROM public."qbit_card_transaction" tr
+    WHERE tr."createTime" >= (SELECT start_ts FROM params)
+      AND tr."createTime" < (SELECT end_ts FROM params)
+      AND tr."businessType" IN (''Consumption'', ''Credit'', ''Refund'', ''Reversal'')
+      AND tr."accountId" IS NOT NULL
 
     UNION ALL
 
@@ -105,8 +103,8 @@ raw_events AS (
         (COALESCE(fer.origin_amount, 0) * COALESCE(fer.usd_rate, 0))::numeric(20,4) AS metric_amount,
         0::numeric(20,4) AS metric_fee,
         1::bigint AS metric_count
-    FROM ods.ods_crypto_assets_trades trade
-    INNER JOIN ods.ods_crypto_assets_transfers fer
+    FROM public.crypto_assets_trades trade
+    INNER JOIN public.crypto_assets_transfers fer
         ON fer.id = trade.id
        AND fer.delete_time IS NULL
     WHERE trade.delete_time IS NULL
@@ -119,45 +117,45 @@ raw_events AS (
 
     UNION ALL
 
-    -- 2.3 全球账户入金（business_code IN 10003, 10007）
+    -- 2.3 全球账户入金（businessCode IN 10003, 10007，来源 public."transfer"）
     SELECT
         ''payin:'' || tr.id::text AS biz_key,
-        tr.create_time::timestamp AS biz_time,
-        tr.create_time::date AS report_date,
+        tr."createTime"::timestamp AS biz_time,
+        tr."createTime"::date AS report_date,
         ''account_payin''::varchar(64) AS metric_code,
         ''PAYIN''::varchar(64) AS sub_type,
-        tr.account_id::varchar(64) AS account_id,
-        COALESCE(tr.usd_amount, 0)::numeric(20,4) AS metric_amount,
+        tr."accountId"::varchar(64) AS account_id,
+        COALESCE(tr."usdAmount", 0)::numeric(20,4) AS metric_amount,
         COALESCE(tr.fee, 0)::numeric(20,4) AS metric_fee,
         1::bigint AS metric_count
-    FROM ods.ods_transfer tr
-    WHERE tr.delete_time IS NULL
+    FROM public."transfer" tr
+    WHERE tr."deleteTime" IS NULL
       AND tr.status = ''Closed''
-      AND tr.business_code IN (''10003'', ''10007'')
-      AND tr.create_time >= (SELECT start_ts FROM params)
-      AND tr.create_time < (SELECT end_ts FROM params)
-      AND tr.account_id IS NOT NULL
+      AND tr."businessCode" IN (''10003'', ''10007'')
+      AND tr."createTime" >= (SELECT start_ts FROM params)
+      AND tr."createTime" < (SELECT end_ts FROM params)
+      AND tr."accountId" IS NOT NULL
 
     UNION ALL
 
-    -- 2.4 全球账户出金（法币 Payment）
+    -- 2.4 全球账户出金（法币 Payment，来源 public."transfer"）
     SELECT
         ''payout_fiat:'' || tr.id::text AS biz_key,
-        tr.create_time::timestamp AS biz_time,
-        tr.create_time::date AS report_date,
+        tr."createTime"::timestamp AS biz_time,
+        tr."createTime"::date AS report_date,
         ''account_payout''::varchar(64) AS metric_code,
         ''FIAT_PAYMENT''::varchar(64) AS sub_type,
-        tr.account_id::varchar(64) AS account_id,
-        COALESCE(tr.usd_amount, 0)::numeric(20,4) AS metric_amount,
+        tr."accountId"::varchar(64) AS account_id,
+        COALESCE(tr."usdAmount", 0)::numeric(20,4) AS metric_amount,
         COALESCE(tr.fee, 0)::numeric(20,4) AS metric_fee,
         1::bigint AS metric_count
-    FROM ods.ods_transfer tr
-    WHERE tr.delete_time IS NULL
+    FROM public."transfer" tr
+    WHERE tr."deleteTime" IS NULL
       AND tr.status = ''Closed''
-      AND tr.business_type_detail = ''Payment''
-      AND tr.create_time >= (SELECT start_ts FROM params)
-      AND tr.create_time < (SELECT end_ts FROM params)
-      AND tr.account_id IS NOT NULL
+      AND tr."businessTypeDetail" = ''Payment''
+      AND tr."createTime" >= (SELECT start_ts FROM params)
+      AND tr."createTime" < (SELECT end_ts FROM params)
+      AND tr."accountId" IS NOT NULL
 
     UNION ALL
 
@@ -172,7 +170,7 @@ raw_events AS (
         COALESCE(tr.origin_amount, 0)::numeric(20,4) AS metric_amount,
         COALESCE(tr.fee, 0)::numeric(20,4) AS metric_fee,
         1::bigint AS metric_count
-    FROM ods.ods_crypto_assets_transfers tr
+    FROM public.crypto_assets_transfers tr
     WHERE tr.delete_time IS NULL
       AND tr.status = ''Closed''
       AND tr.action = ''out''
@@ -183,22 +181,22 @@ raw_events AS (
 
     UNION ALL
 
-    -- 2.6 实体卡发行量（按 card_style 拆分）
+    -- 2.6 实体卡发行量（按 cardStyle 拆分，来源 public."qbitPhysicalCard"）
     SELECT
         ''pcard:'' || qpc.id::text AS biz_key,
-        qpc.create_time::timestamp AS biz_time,
-        qpc.create_time::date AS report_date,
+        qpc."createTime"::timestamp AS biz_time,
+        qpc."createTime"::date AS report_date,
         ''physical_card_issuance''::varchar(64) AS metric_code,
-        COALESCE(NULLIF(TRIM(qpc.card_style), ''''), ''Unknown'')::varchar(64) AS sub_type,
-        qpc.account_id::varchar(64) AS account_id,
+        COALESCE(NULLIF(TRIM(qpc."cardStyle"), ''''), ''Unknown'')::varchar(64) AS sub_type,
+        qpc."accountId"::varchar(64) AS account_id,
         0::numeric(20,4) AS metric_amount,
         0::numeric(20,4) AS metric_fee,
         1::bigint AS metric_count
-    FROM ods.ods_qbit_physical_card qpc
-    WHERE qpc.delete_time IS NULL
-      AND qpc.create_time >= (SELECT start_ts FROM params)
-      AND qpc.create_time < (SELECT end_ts FROM params)
-      AND qpc.account_id IS NOT NULL
+    FROM public."qbitPhysicalCard" qpc
+    WHERE qpc."deleteTime" IS NULL
+      AND qpc."createTime" >= (SELECT start_ts FROM params)
+      AND qpc."createTime" < (SELECT end_ts FROM params)
+      AND qpc."accountId" IS NOT NULL
 ),
 -- 3. 补齐顶层根账户 root_account_id
 events_with_root AS (
