@@ -1,0 +1,94 @@
+1.将原api客户报价模式中的上线时间，以及其他费用模块，单独出配置接口，以及申请单接口
+2.baas低消配置接口单独拆出来，以及新增低消配置申请单接口
+3.需要单独出量子卡低消接口，以及新增低消申请单接口
+现在我们是一个接口直接编辑没有经过apply申请审批流程
+curl --location --request POST 'https://circle-test.qbitnetwork.com/api/admin/apiClient/convert/edit/debit/config' \
+--header 'authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjRjNWVlNzA1LTFkYjgtNDcyOS04OTU0LTJiY2I4NjZiNmZkZCIsImFjY291bnQiOiIrODYxODU1ODI0MTQ0MCIsInJvbGUiOiJBZG1pbiIsImFjY291bnRJZCI6ImZjMzgyN2VjLTU4ZTktNGY0Mi1hNjYxLWEzYWE2NThjM2U2MSIsInBob25lIjoiKzg2MTg1NTgyNDE0NDAiLCJpc01vcmUiOmZhbHNlLCJpYXQiOjE3OTgxODEzNjUsImV4cCI6MTc5ODI2Nzc2NX0.nay0uZrouZo5XRzPjyi9yq2NAkinvyZpHnKML9ZZwsU' \
+--header 'domain: test-admin.qbitnetwork.com' \
+--header 'fingerprint: 4a6a33cd0367e1c25722e707ea9661b2' \
+--header 'lang: zh_CN' \
+--header 'nonce: 099966595b02ac90b01253cc76ec690c4b87a012ea59741680bed1e78d10c2ab' \
+--header 'priority: u=1, i' \
+--header 'sign: 899a76580ffd4b11d8782d73f9417589198b8711060b957f93f65d8bb440f8e9' \
+--header 'timestamp: 1798183458973' \
+--header 'content-type: application/json' \
+--data-raw '{
+    "accountId": "dbddbc26-de32-4d54-b5ff-879070619d4d",
+    "status": "Active",
+    "signTime": 1796054400000,
+    "onlineTime": 1761148800000,
+    "minAmount": 5000,
+    "baasMinAmount": 5000,
+    "baasDiscountConfig": [
+        {
+            "month": 1,
+            "amount": 10,
+            "discountType": "PERCENT",
+            "foreverFlag": false
+        },
+        {
+            "month": 2,
+            "amount": 10,
+            "discountType": "PERCENT",
+            "foreverFlag": false
+        }
+    ],
+    "remarks": "891177",
+    "debitType": "Online",
+    "statementType": "Realtime",
+    "discounts": [
+        {
+            "month": 1,
+            "amount": 10,
+            "discountType": "PERCENT",
+            "foreverFlag": false
+        },
+        {
+            "month": 2,
+            "amount": 10,
+            "discountType": "PERCENT",
+            "foreverFlag": false
+        },
+        {
+            "month": 3,
+            "amount": 10,
+            "discountType": "PERCENT",
+            "foreverFlag": false
+        }
+    ],
+    "otherAmounts": [
+        {
+            "itemName": "其他1",
+            "amount": 100,
+            "isShareEqually": true
+        },
+        {
+            "itemName": "其他2",
+            "amount": 200,
+            "isShareEqually": true
+        }
+    ],
+    "minimumVolumeCommitments": [
+        {
+            "startMonth": 1,
+            "endMonth": 2,
+            "minRequiredVolume": 10000,
+            "commitmentFee": 100
+        },
+        {
+            "startMonth": 3,
+            "endMonth": 4,
+            "minRequiredVolume": 100000,
+            "commitmentFee": 1000
+        }
+    ]
+}'
+按产品的意思我们要新增三个申请单,和查询生效的接口
+现在新费率申请是 /Users/martinjiang/WebstormProjects/qbitpay_service项目
+curl --location --request POST 'https://global.service.test.qbitnetwork.com/admin-graphql' \
+--header 'authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjQ1YTg1M2E3LWY3ODctNDdkYS05YjE4LWMwODdlZDczZTU2YyIsImFjY291bnQiOiIrODYxOTk5OTk5OTk4OCIsInJvbGUiOiJBZG1pbiIsImFjY291bnRJZCI6ImZjMzgyN2VjLTU4ZTktNGY0Mi1hNjYxLWEzYWE2NThjM2U2MSIsInBob25lIjoiKzg2MTk5OTk5OTk5ODgiLCJpc01vcmUiOmZhbHNlLCJpYXQiOjE3OTgxODE3OTksImV4cCI6MTc5ODI2ODE5OX0.JcnaaHcgn4ZAtNnLJTFb1Xh3TnM3YpnRDLce0SDIhhs' \
+--header 'fingerprint: 9ec51d7558db9e84620ba413e79a6ebe' \
+--header 'content-type: application/json' \
+--data-raw '{"query":"mutation apply($data: ApplyInput!) {\n  apply(data: $data)\n}","variables":{"data":{"accountId":"0cdfbc38-6534-4b21-b128-64d982e51bfd"," ":"AccountFeeItem","data":{"accountFeeItemApply":{"businessType":"quantum_card","applyList":[{"channel":"QbitIssuing","channelField":"49387519","businessType":"quantum_card","feeGroupName":"transaction_fee","feeName":"QuantumCardApplePayFee","feeNickname":"Apple Pay费","feeNicknameEn":"Apple Pay Auth Fee","transactionCountry":"all","deductionNode":"monthly","effectiveTimestamp":1798214400000,"rateType":"fixed","ladderType":"single","ladder":[{"ladderMinAmount":"0","rootRateValue":"1"}],"relatedId":"077d20fd-3b85-431e-8697-9a23dc42512b"}],"userComment":[{"comment":"5555555","attachment":""}]}}}}}'
+
+制定开发方案 
