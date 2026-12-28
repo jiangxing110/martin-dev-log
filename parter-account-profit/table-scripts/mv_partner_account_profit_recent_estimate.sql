@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-09-02
--- Updated Time:   2026-12-09 16:00:14
+-- Updated Time:   2026-12-28 17:37:03
 -- Description:    合伙人客户毛利近6个月估算物化视图
 -- Notes:
 --   1. 独立复用销售 v2 的底层收入、成本、返现和调整事实逻辑，不读取销售佣金物化视图。
@@ -103,6 +103,8 @@ revenue_base_raw AS (
        AND r.metric_code = 'month_revenue'
        AND NULLIF(TRIM(r.provider), '') IS NOT NULL
         THEN 'api_monthly_settlement_fee'
+      WHEN r.product = 'open_api' AND r.metric_code = 'month_receivable'
+        THEN 'api_monthly_fee'
       -- 无渠道的月费/一次性费用当前源表未给出进一步类型，仍按原直算月费逻辑处理。
       WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue'
         THEN 'api_monthly_fee'
@@ -111,6 +113,8 @@ revenue_base_raw AS (
     CASE
       WHEN r.product = 'bi_month_tag' AND r.metric_code = 'offline_api_income_amount'
         THEN 'offline_api_income'
+      WHEN r.product = 'open_api' AND r.metric_code = 'month_receivable'
+        THEN 'api_monthly_billing'
       WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue'
        AND r.settlement_month = date_trunc('month', r.report_date - interval '1 month')::date THEN 'billing_decline_fee'
       WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue' THEN 'past_due_invoice'
@@ -118,7 +122,10 @@ revenue_base_raw AS (
       WHEN r.metric_code = 'billing_decline_fee' THEN 'billing_decline_fee'
       ELSE 'real_time_processing_fee'
     END AS source_type,
-    'current_payout' AS commission_stage,
+    CASE
+      WHEN r.product = 'open_api' AND r.metric_code = 'month_receivable' THEN 'future_payout'
+      ELSE 'current_payout'
+    END AS commission_stage,
     r.sale_id,
     CASE WHEN r.product = 'crypto_connect' THEN csdm.department_id ELSE sdm.department_id END AS department_id,
     r.am_id,
@@ -131,6 +138,8 @@ revenue_base_raw AS (
     CASE
       WHEN r.product = 'open_api' AND r.metric_code = 'month_revenue'
         THEN date_trunc('month', r.report_date + interval '1 month')::date
+      WHEN r.product = 'open_api' AND r.metric_code = 'month_receivable'
+        THEN date_trunc('month', r.settlement_month + interval '1 month')::date
       ELSE r.settlement_month
     END AS payable_settlement_month,
     SUM(COALESCE(r.income_value, 0))::numeric(20,4) AS effective_revenue
@@ -140,10 +149,11 @@ revenue_base_raw AS (
   LEFT JOIN crypto_sale_department_mapping csdm
     ON csdm.sale_id = COALESCE(r.sale_id, r.am_id)
   WHERE r.delete_time IS NULL
-    AND NOT (r.product = 'open_api' AND r.metric_code = 'month_receivable')
     AND (
       (r.product = 'open_api' AND r.metric_code = 'month_revenue'
        AND r.report_date >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
+      OR (r.product = 'open_api' AND r.metric_code = 'month_receivable'
+          AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
       OR (r.product = 'crypto_connect' AND r.metric_code = 'main'
           AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
       OR (r.product = 'global_account' AND r.metric_code = 'main'
@@ -697,25 +707,20 @@ offline_refund_cost AS (
     AND date_trunc('month', t.statistics_time)::date >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
   GROUP BY date_trunc('month', t.statistics_time)::date, COALESCE(aar.root_id, t.account_id), t.product_line
 ),
--- 量子卡/加密专项扣减指标：不进入 cogs，直接从有效收入中扣减。
+-- 量子卡专项扣减指标：不进入 cogs，直接从有效收入中扣减。
 commission_metric_deduction AS (
   SELECT
     r.settlement_month,
     r.root_account_id,
-    CASE r.metric_code
-      WHEN 'qbit_card_collection_fee' THEN 'qbit_card'
-      WHEN 'crypto_connect_income' THEN 'crypto'
-    END AS product,
+    'qbit_card' AS product,
     NULLIF(TRIM(r.provider), '') AS provider,
     SUM(COALESCE(r.income_value, 0))::numeric(20,4) AS deduction_amount
   FROM "dws"."dws_metrics_sales_revenue_monthly" r
   WHERE r.delete_time IS NULL
     AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
-    AND (
-      (r.product = 'qbit_card' AND r.metric_code = 'qbit_card_collection_fee')
-      OR (r.product = 'crypto_connect' AND r.metric_code = 'crypto_connect_income')
-    )
-  GROUP BY r.settlement_month, r.root_account_id, r.metric_code, NULLIF(TRIM(r.provider), '')
+    AND r.product = 'qbit_card'
+    AND r.metric_code = 'qbit_card_collection_fee'
+  GROUP BY r.settlement_month, r.root_account_id, NULLIF(TRIM(r.provider), '')
 ),
 crypto_acceptance_cost AS (
   SELECT
@@ -1025,6 +1030,7 @@ partner_profit_base_pre_physical_gp AS (
     b.provider,
     b.item,
     b.source_type,
+    b.commission_stage,
     b.allocated_effective_revenue AS effective_revenue,
     b.allocated_cogs AS cogs,
     CASE
@@ -1032,7 +1038,6 @@ partner_profit_base_pre_physical_gp AS (
       ELSE (b.allocated_effective_revenue - b.allocated_cogs)::numeric(20,4)
     END AS gp
   FROM channel_gp_pool_allocated b
-  WHERE b.commission_stage = 'current_payout'
 ),
 -- 实体卡毛利按源表 provider 直接补到同渠道量子卡的最终 GP；同渠道多条明细时仅补一次。
 partner_profit_base AS (
@@ -1046,6 +1051,7 @@ partner_profit_base AS (
     b.provider,
     b.item,
     b.source_type,
+    b.commission_stage,
     b.effective_revenue,
     b.cogs,
     CASE
@@ -1059,7 +1065,7 @@ partner_profit_base AS (
       e.*,
       ROW_NUMBER() OVER (
         PARTITION BY e.settlement_month, e.root_account_id, e.root_account_referral_id,
-                     e.source_product, COALESCE(e.provider, '')
+                     e.source_product, e.commission_stage, COALESCE(e.provider, '')
         ORDER BY e.effective_revenue DESC, e.source_type, e.item NULLS FIRST
       ) AS physical_gp_target_rn
     FROM partner_profit_base_pre_physical_gp e
@@ -1081,6 +1087,7 @@ aggregated AS (
     provider,
     item,
     source_type,
+    commission_stage,
     SUM(effective_revenue)::numeric(20,4) AS effective_revenue,
     SUM(cogs)::numeric(20,4) AS cogs,
     SUM(gp)::numeric(20,4) AS gp
@@ -1094,7 +1101,8 @@ aggregated AS (
     source_product,
     provider,
     item,
-    source_type
+    source_type,
+    commission_stage
 )
 SELECT
   abs(hashtext(concat_ws(':',
@@ -1106,7 +1114,8 @@ SELECT
     source_product,
     COALESCE(provider, ''),
     COALESCE(item, ''),
-    source_type
+    source_type,
+    commission_stage
   )))::bigint AS id,
   report_date,
   settlement_month,
@@ -1117,11 +1126,14 @@ SELECT
   provider,
   item,
   source_type,
+  commission_stage,
   effective_revenue,
   cogs,
   gp,
   now() AS refreshed_at
 FROM aggregated
+WHERE root_account_referral_id IS NOT NULL
+  AND root_account_referral_id <> '00000000-0000-0000-0000-000000000000'
 WITH DATA
 DISTRIBUTED BY (id);
 

@@ -1,0 +1,39 @@
+BEGIN;
+
+-- 1. 佣金操作日志
+DELETE FROM partner_commission_operation_log
+WHERE monthly_commission_id IN (
+SELECT id
+FROM partner_monthly_commission
+WHERE  settlement_month = DATE '2026-11-01'
+and delete_time is null
+);
+
+-- 2. 佣金审批轮次
+UPDATE partner_commission_approval_round
+SET delete_time = NOW()
+WHERE monthly_commission_id IN (
+SELECT id
+FROM partner_monthly_commission
+WHERE  settlement_month = DATE '2026-11-01'
+and delete_time is null
+)
+AND delete_time IS NULL;
+
+-- 3. 月度佣金明细
+UPDATE partner_monthly_commission_detail
+SET delete_time = NOW(),
+    remarks = '1224存量合伙人迁移后重跑'
+WHERE 
+  settlement_month = DATE '2026-11-01'
+  AND delete_time IS NULL;
+
+-- 4. 月度佣金主表
+UPDATE partner_monthly_commission
+SET delete_time = NOW(),
+    remarks = '1224存量合伙人迁移后重跑'
+WHERE 
+  settlement_month = DATE '2026-11-01'
+  AND delete_time IS NULL;
+
+COMMIT;

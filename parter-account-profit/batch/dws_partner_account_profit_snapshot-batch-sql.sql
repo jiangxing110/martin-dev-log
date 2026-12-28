@@ -1,6 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-09-02
+-- Updated Time:   2026-12-28 18:44:59
 -- Description:    合伙人客户毛利月度快照批处理
 -- Parameters:     snapshot_date=yyyy-MM-dd, settlement_month=yyyy-MM
 --********************************************************************--
@@ -29,7 +30,7 @@ CREATE TEMPORARY TABLE source_profit (
 ) WITH (
   'connector' = 'jdbc',
   'url' = 'jdbc:postgresql://${secret_values.ADB_PG_VPC_HOSTNAME}:${secret_values.ADB_PG_VPC_PORT}/${secret_values.ADB_PG_DATABASE}',
-  'table-name' = '(SELECT id, report_date, settlement_month, root_account_id, root_account_referral_id, product, source_product, provider, item, source_type, effective_revenue, cogs, gp FROM dws.mv_partner_account_profit_recent_estimate WHERE settlement_month = CAST(CONCAT(''${settlement_month}'', ''-01'') AS date)) AS profit_f',
+  'table-name' = '(SELECT mpapre.id, mpapre.report_date, mpapre.settlement_month, mpapre.root_account_id, mpapre.root_account_referral_id, mpapre.product, mpapre.source_product, mpapre.provider, mpapre.item, mpapre.source_type, mpapre.effective_revenue, mpapre.cogs, mpapre.gp FROM dws.mv_partner_account_profit_recent_estimate mpapre JOIN public.account c ON c.id::varchar = mpapre.root_account_id AND c."deleteTime" IS NULL JOIN public."referralCode" r ON r.id::varchar = c."referralCodeId" AND r."deleteTime" IS NULL JOIN public.account p ON p.id = r."accountId" AND p."deleteTime" IS NULL WHERE mpapre.settlement_month = CAST(CONCAT(''${settlement_month}'', ''-01'') AS date) AND mpapre.root_account_referral_id IS NOT NULL AND mpapre.root_account_referral_id <> ''00000000-0000-0000-0000-000000000000'' AND p.type IN (''InterlacePartnerReferral'', ''InterlacePartnerSalesAgent'', ''InterlacePartnerWhiteLabel'') AND mpapre.commission_stage = ''current_payout'') AS profit_f',
   'username' = '${secret_values.ADB_PG_USERNAME}',
   'password' = '${secret_values.ADB_PG_PASSWORD}',
   'driver' = 'org.postgresql.Driver',
