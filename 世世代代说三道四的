@@ -37,3 +37,10 @@ WHERE
   AND delete_time IS NULL;
 
 COMMIT;
+
+
+投资机构
+
+industryWeb3ExchangeRuleTest
+industryWeb3WalletProviderRuleTest
+industryWeb3DefiRuleTest
