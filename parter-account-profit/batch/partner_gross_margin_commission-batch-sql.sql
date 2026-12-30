@@ -1,11 +1,12 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-09-02
+-- Updated Time:   2026-12-29 07:04:06
 -- Description:    合伙人客户业务线毛利返佣计算批任务
 -- Parameters:     snapshot_date=yyyy-MM-dd, settlement_month=yyyy-MM
 -- Notes:
 --   1. 从合伙人客户毛利快照主表读取客户业务线毛利。
---   2. QUANTUM_ACCOUNT 使用 qbit_card；CRYPTO_ASSETS 使用 crypto。
+--   2. QUANTUM_ACCOUNT 使用 qbit_card；CRYPTO_ASSETS 使用 crypto；group_account 与 global_payouts 合并进入 GLOBAL_ACCOUNT。
 --   3. 采用超额累进；负毛利不产生返佣。
 --********************************************************************--
 
@@ -64,12 +65,24 @@ CREATE TEMPORARY TABLE source_config_detail (
 
 CREATE TEMPORARY VIEW v_profit AS
 SELECT
-  snapshot_date, settlement_month, root_account_referral_id AS partner_id, root_account_id AS account_id,
-  CASE WHEN product = 'qbit_card' THEN 'QUANTUM_ACCOUNT' WHEN product = 'crypto' THEN 'CRYPTO_ASSETS' ELSE NULL END AS product_line_type,
-  total_gp AS gross_profit
-FROM source_profit
-WHERE root_account_referral_id IS NOT NULL
-  AND product IN ('qbit_card', 'crypto');
+  snapshot_date, settlement_month, partner_id, account_id, product_line_type,
+  SUM(gross_profit)::DECIMAL(20,4) AS gross_profit
+FROM (
+  SELECT
+    snapshot_date, settlement_month, root_account_referral_id AS partner_id, root_account_id AS account_id,
+    CASE
+      WHEN product = 'qbit_card' THEN 'QUANTUM_ACCOUNT'
+      WHEN product = 'crypto' THEN 'CRYPTO_ASSETS'
+      WHEN product IN ('group_account', 'global_payouts') THEN 'GLOBAL_ACCOUNT'
+      ELSE NULL
+    END AS product_line_type,
+    total_gp AS gross_profit
+  FROM source_profit
+  WHERE root_account_referral_id IS NOT NULL
+    AND product IN ('qbit_card', 'crypto', 'group_account', 'global_payouts')
+) p
+WHERE product_line_type IS NOT NULL
+GROUP BY snapshot_date, settlement_month, partner_id, account_id, product_line_type;
 
 CREATE TEMPORARY VIEW v_config_match AS
 SELECT

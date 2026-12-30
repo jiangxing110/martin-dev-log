@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-09-02
--- Updated Time:   2026-12-28 17:37:03
+-- Updated Time:   2026-12-29 07:04:06
 -- Description:    合伙人客户毛利近6个月估算物化视图
 -- Notes:
 --   1. 独立复用销售 v2 的底层收入、成本、返现和调整事实逻辑，不读取销售佣金物化视图。
@@ -157,6 +157,8 @@ revenue_base_raw AS (
       OR (r.product = 'crypto_connect' AND r.metric_code = 'main'
           AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
       OR (r.product = 'global_account' AND r.metric_code = 'main'
+          AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
+      OR (r.product = 'global_payouts' AND r.metric_code = 'main'
           AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
       OR (r.product = 'qbit_card' AND r.metric_code = 'main'
           AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
@@ -467,17 +469,35 @@ global_account_channel_cost AS (
   WHERE c.delete_time IS NULL
     AND c.source_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
     AND c.product_line = 'GLOBAL_ACCOUNT'
-    AND c.provider IN ('BZ', 'CL')
+    AND (c.provider = 'CL' OR (c.provider = 'BZ' AND c.cost_type <> 'PAYOUT_FEE'))
   GROUP BY
     c.source_month,
     COALESCE(aar.root_id::varchar, c.account_id::varchar)
 ),
--- v2: 结汇成本 SETTLEMENT_COST（从 dwm_finance_channel_cost_p 读取分摊后的成本）
-global_account_settlement_cost AS (
+global_payouts_channel_cost AS (
   SELECT
     source_month AS settlement_month,
     COALESCE(aar.root_id::varchar, c.account_id::varchar) AS root_account_id,
-    'group_account' AS product,
+    'global_payouts' AS product,
+    NULL::varchar AS provider,
+    SUM(COALESCE(c.cost_amount, 0))::numeric(20,4) AS cogs
+  FROM "dwm"."dwm_finance_channel_cost_p" c
+  LEFT JOIN account_root_relation aar ON aar.account_id = c.account_id
+  WHERE c.delete_time IS NULL
+    AND c.source_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
+    AND c.product_line = 'GLOBAL_ACCOUNT'
+    AND c.provider = 'BZ'
+    AND c.cost_type = 'PAYOUT_FEE'
+  GROUP BY
+    c.source_month,
+    COALESCE(aar.root_id::varchar, c.account_id::varchar)
+),
+-- CNY 结汇成本归到 Global Payouts。
+global_payouts_settlement_cost AS (
+  SELECT
+    source_month AS settlement_month,
+    COALESCE(aar.root_id::varchar, c.account_id::varchar) AS root_account_id,
+    'global_payouts' AS product,
     NULL::varchar AS provider,
     SUM(COALESCE(c.cost_amount, 0))::numeric(20,4) AS cogs
   FROM "dwm"."dwm_finance_channel_cost_p" c
@@ -649,11 +669,11 @@ qbit_card_physical_gp AS (
   GROUP BY r.settlement_month, r.root_account_id, r.provider
 ),
 -- v2: 全球账户离线 fee_cost（从 payment_transaction_record 直接查询）
-global_account_offline_fee_cost AS (
+global_payouts_offline_fee_cost AS (
   SELECT
     date_trunc('month', ptr.submit_time)::date AS settlement_month,
     COALESCE(aar.root_id::varchar, ptr.account_id::varchar) AS root_account_id,
-    'group_account' AS product,
+    'global_payouts' AS product,
     NULL::varchar AS provider,
     SUM(
       COALESCE(
@@ -804,8 +824,10 @@ v_cost_by_account_product AS (
   FROM (
     SELECT settlement_month, root_account_id, product, provider, cogs FROM global_account_channel_cost
     UNION ALL
-    -- v2: 结汇成本
-    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_account_settlement_cost
+    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_payouts_channel_cost
+    UNION ALL
+    -- CNY 结汇成本归入 Global Payouts。
+    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_payouts_settlement_cost
     UNION ALL
     SELECT settlement_month, root_account_id, product, provider, cogs FROM qbit_card_bb_cost
     UNION ALL
@@ -820,7 +842,7 @@ v_cost_by_account_product AS (
     SELECT settlement_month, root_account_id, product, provider, cogs FROM crypto_acceptance_cost
     UNION ALL
     -- v2: 全球账户离线 fee_cost
-    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_account_offline_fee_cost
+    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_payouts_offline_fee_cost
     UNION ALL
     -- v2: 线下退款（所有 product_line）
     SELECT settlement_month, root_account_id, product, provider, cogs FROM offline_refund_cost

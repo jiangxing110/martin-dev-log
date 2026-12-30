@@ -317,6 +317,139 @@
     .notice { font-size: 12px; color: var(--orange); margin-top: 10px; }
     .nowrap { white-space: nowrap; }
     .spark { width: 88px; height: 28px; }
+    .sql-help-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      margin-left: 5px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid #3c657e;
+      background: #133449;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      vertical-align: middle;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .sql-help-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #07202e;
+      transform: scale(1.08);
+    }
+    .dialog.sql-dialog { max-width: 920px; width: 100%; }
+    .sql-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+      padding: 10px 12px;
+      background: #0a2032;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .sql-meta div { min-width: 0; word-break: break-all; }
+    .sql-meta span { color: var(--muted); display: block; font-size: 11px; }
+    .sql-formula {
+      margin: 10px 0;
+      padding: 9px 12px;
+      border-left: 3px solid var(--accent);
+      background: #102f43;
+      font-size: 12px;
+      color: var(--txt);
+      line-height: 1.6;
+    }
+    .sql-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 14px 0 6px;
+      letter-spacing: .3px;
+    }
+    .sql-steps {
+      margin: 0;
+      padding: 10px 14px 10px 28px;
+      background: #0a2032;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--txt);
+    }
+    .sql-steps li { margin-bottom: 4px; }
+    .sql-steps li:last-child { margin-bottom: 0; }
+    .sql-steps code {
+      background: #14364c;
+      color: var(--yellow);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    .sql-field-wrap {
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0a2032;
+    }
+    .sql-field-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      white-space: normal;
+    }
+    .sql-field-table th {
+      position: sticky;
+      top: 0;
+      background: #102d41;
+      color: var(--muted);
+      padding: 7px 10px;
+      font-size: 11px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sql-field-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid #1b3648;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    .sql-field-table td:first-child {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .sql-field-table td:nth-child(2) {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .sql-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 8px; }
+    .sql-tabs button { padding: 5px 11px; font-size: 12px; }
+    .sql-code-wrap { position: relative; }
+    .sql-code-box {
+      margin: 0;
+      padding: 14px;
+      background: #061522;
+      border: 1px solid #21455c;
+      border-radius: 8px;
+      color: #d6eefb;
+      font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: auto;
+      max-height: 400px;
+      white-space: pre;
+    }
+    .sql-copy-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
     @media (max-width: 1100px) {
       .layout { grid-template-columns: 1fr; }
       .layout .performance { grid-row: 1; }
@@ -355,7 +488,7 @@
             <option value="sales">销售</option>
           </select>
         </div>
-        <div class="demo">交互式原型 · 模拟数据</div>
+        <div class="demo">交互式原型 · 点击任意 ? 查口径与 SQL</div>
       </div>
     </header>
     <nav class="nav" id="nav"></nav>
@@ -589,6 +722,7 @@
     const seg = (items, key) => `<div class="seg">${items.map(([v, n]) => btn(n, `set('${key}','${v}')`, state[key] === v ? 'active' : '')).join('')}</div>`;
     const title = (h, s = '', right = '') => `<div class="head"><div><h2>${h}</h2>${s ? `<div class="sub">${s}</div>` : ''}</div>${right}</div>`;
     const kpi = (label, n, sub = '', cl = '') => `<div class="kpi"><div class="eyebrow">${label}</div><div class="num ${cl}">${n}</div>${sub}</div>`;
+    const helpIcon = (key, extra = '') => `<button type="button" class="sql-help-btn" title="点击查看业务口径与查询 SQL" onclick="event.stopPropagation();openSqlModal('${key}',0,'${extra}')">?</button>`;
     const delta = (a, b) => b > 0 ? `<span class="${a >= b ? 'green' : 'red'}">${a >= b ? '+' : ''}${pct((a - b) / b)}</span>` : a > 0 ? '<span class="green">新增</span>' : '—';
 
     function set(k, v) {
@@ -644,10 +778,10 @@
         <div class="stack">${wallet(x)}</div>
         <div class="stack performance">
           <section class="panel">
-            ${title('全产品业绩', '按业务发生月份统计')}
+            ${title('全产品业绩' + helpIcon('ov_summary'), '按业务发生月份统计')}
             <div class="kpis">
-              ${[['总收入', 'r', 'ur'], ['有效收入', 'e', 'ue'], ['毛利润', 'gp', 'ugp']].map(([n, k, u]) =>
-                kpi(n, fmt(x[k]),
+              ${[['总收入', 'r', 'ur', 'ov_gross'], ['有效收入', 'e', 'ue', 'ov_eff'], ['毛利润', 'gp', 'ugp', 'ov_gp']].map(([n, k, u, sk]) =>
+                kpi(n + helpIcon(sk), fmt(x[k]),
                   `<div class="row tiny"><span class="muted">已回款部分</span><span>${fmt(x[k] - x[u])}</span></div>` +
                   `<div class="row tiny orange"><span>未回款部分</span><span>${fmt(x[u])}</span></div>` +
                   `<div class="row tiny muted"><span>环比上月</span>${delta(x[k], prev[k])}</div>`,
@@ -659,8 +793,8 @@
               <table>
                 <thead>
                   <tr>
-                    <th>产品</th>
-                    ${['收入', '有效收入', '销售成本', '毛利润', '毛利率'].map(s => `<th class="right">${s}</th>`).join('')}
+                    <th>产品${helpIcon('ov_product_table')}</th>
+                    ${[['收入', 'ov_gross'], ['有效收入', 'ov_eff'], ['销售成本', 'ov_cogs'], ['毛利润', 'ov_gp'], ['毛利率', 'ov_margin']].map(([s, sk]) => `<th class="right">${s}${helpIcon(sk)}</th>`).join('')}
                   </tr>
                 </thead>
                 <tbody>
@@ -681,7 +815,7 @@
             ${state.drill ? drillPanel() : ''}
             <div class="sep"></div>
             <div class="row">
-              <h3>收入回款率 · 当前业务批次</h3>
+              <h3>收入回款率 · 当前业务批次${helpIcon('ov_collection_rate')}</h3>
               <strong title="已回款收入 ÷ 应计总收入">${x.r ? pct((x.r - x.ur) / x.r) : '—'}</strong>
             </div>
             <div class="bar">
@@ -689,9 +823,9 @@
               <span style="flex:1;background:var(--orange)"></span>
             </div>
             <div class="row tiny">
-              <span>未开票 <b class="muted">暂不支持</b></span>
-              <span>已开票未回款 <b>${fmt(x.unpaid)}</b></span>
-              <span>其中逾期（20号后） <b class="orange">${fmt(x.overdue)}</b></span>
+              <span>未开票${helpIcon('ov_unbilled')} <b class="muted">暂不支持</b></span>
+              <span>已开票未回款${helpIcon('ov_uncollected')} <b>${fmt(x.unpaid)}</b></span>
+              <span>其中逾期（20号后）${helpIcon('ov_overdue')} <b class="orange">${fmt(x.overdue)}</b></span>
             </div>
             <div class="info">回款拆分依据客户收入事件及其分摊的返利/成本，不代表金融机构付款状态。未开票当前暂不支持；当月账单 10 号生成后计入已开票未回款，20 号后未结部分转入逾期。</div>
           </section>
@@ -724,57 +858,59 @@
       let waiting = Math.max(0, base.ugp * .06);
       let next = months[state.month] || '12月';
       return `<section class="panel">
-        ${title('我的佣金钱包', '现金回款口径 · 仅作示意')}
+        ${title('我的佣金钱包' + helpIcon('wallet_payout'), '现金回款口径 · 仅作示意')}
         <div class="walletHero">
-          <div class="eyebrow">${months[state.month - 1]} 12 · 预计发放金额</div>
+          <div class="eyebrow">${months[state.month - 1]} 12 · 预计发放金额${helpIcon('wallet_payout')}</div>
           <div class="big">${money(paid)}</div>
           ${tag('示意发放金额', 'blue')}
           <div class="muted tiny">上期回款批次（演示）</div>
         </div>
-        <div class="walletline row"><span class="muted">上期已回款毛利</span><strong>${fmt(priorCollected)}</strong></div>
-        <div class="walletline row"><span class="muted">示意提成率（提成 ÷ 毛利）</span><strong>6.0%</strong></div>
+        <div class="walletline row"><span class="muted">上期已回款毛利${helpIcon('wallet_prior_gp')}</span><strong>${fmt(priorCollected)}</strong></div>
+        <div class="walletline row"><span class="muted">示意提成率（提成 ÷ 毛利）${helpIcon('wallet_comm_rate')}</span><strong>6.0%</strong></div>
         <div class="info">示意提成率由最终提成与最终毛利反向计算；演示金额按原型示例值展示。</div>
       </section>
       <section class="panel">
-        ${title('待发放佣金预测', '佣金估算，不构成工资承诺')}
+        ${title('待发放佣金预测' + helpIcon('forecast_projected'), '佣金估算，不构成工资承诺')}
         <div class="pipeline">
-          <div class="eyebrow">${next} 12 · 预计发放（Projected payout）</div>
+          <div class="eyebrow">${next} 12 · 预计发放（Projected payout）${helpIcon('forecast_projected')}</div>
           <div class="amt">${money(pending)}</div>
           <div class="sub">下个月总提成预估，以最终结算和资格审核为准</div>
         </div>
         <div class="pipeline">
-          <div class="eyebrow">待回款（Pending collection）</div>
+          <div class="eyebrow">待回款（Pending collection）${helpIcon('forecast_pending')}</div>
           <div class="amt">${money(waiting)}</div>
           <div class="sub">当前月份未收部分全部收回后的预计提成</div>
         </div>
-        <div class="walletline row"><span>估算合计</span><strong>${money(pending + waiting)}</strong></div>
+        <div class="walletline row"><span>估算合计${helpIcon('forecast_total')}</span><strong>${money(pending + waiting)}</strong></div>
         <div class="info">结算状态和发放资格与收入回款分别管理。不同发放状态之间不重复计算。</div>
       </section>
       <section class="panel">
         ${title('管理指标', '当前业务批次')}
-        <div class="walletline row"><span>逾期收入</span><b class="orange">${fmt(cohort.overdue)}</b></div>
-        <div class="walletline row"><span>预估金融机构成本</span><b>${fmt(cohort.estimated)}</b></div>
-        <div class="walletline row"><span>毛利为负的客户</span><b class="red">${customers.filter(included).filter(c => sum(rows(state.month, [c])).gp < 0).length}</b></div>
+        <div class="walletline row"><span>逾期收入${helpIcon('ov_overdue')}</span><b class="orange">${fmt(cohort.overdue)}</b></div>
+        <div class="walletline row"><span>预估金融机构成本${helpIcon('mgmt_fi_cost')}</span><b>${fmt(cohort.estimated)}</b></div>
+        <div class="walletline row"><span>毛利为负的客户${helpIcon('mgmt_neg_gp')}</span><b class="red">${customers.filter(included).filter(c => sum(rows(state.month, [c])).gp < 0).length}</b></div>
         ${btn('查看客户组合', "set('tab','Customers')")}
       </section>`;
     }
 
-    function volume(x, prev) {
-      const vol = (name, val, sub) => `<div class="volume"><div class="eyebrow">${name}</div><div class="big">${val}</div>${sub}</div>`;
+    function volume(x, prev, customerMode = false) {
+      const ctxFlag = customerMode ? 'customer' : 'overview';
+      const vol = (name, val, sub, sk) => `<div class="volume"><div class="eyebrow">${name}${helpIcon(sk, ctxFlag)}</div><div class="big">${val}</div>${sub}</div>`;
       const line = (n, a, b, isCount = false) => `<div class="row tiny"><span class="muted">${n}</span><b>${isCount ? count(a) : compact(a)} &nbsp; ${delta(a, b)}</b></div>`;
       // Sprint22：实体卡数量统计不做环比
       const countOnlyLine = (n, a) => `<div class="row tiny"><span class="muted">${n}</span><b>${count(a)}</b></div>`;
       return `<section class="panel">
-        ${title('业务量', '成功/已结算业务 · 除特别说明外均为美元等值')}
+        ${title('业务量' + helpIcon('vol_all', ctxFlag), '成功/已结算业务 · 除特别说明外均为美元等值')}
         <div class="metricbox">
-          ${vol('卡 · 量子卡净消费额', compact(x.spend), `<div class="row tiny"><span class="muted">环比上月</span>${delta(x.spend, prev.spend)}</div>`)}
-          ${vol('加密货币 · 兑换', compact(x.on + x.off), line('法币入金', x.on, prev.on) + line('法币出金', x.off, prev.off))}
-          ${vol('全球账户 · 收付款', compact(x.payin + x.payout), line('入金', x.payin, prev.payin) + line('出金', x.payout, prev.payout))}
+          ${vol('卡 · 量子卡净消费额', compact(x.spend), `<div class="row tiny"><span class="muted">环比上月</span>${delta(x.spend, prev.spend)}</div>`, 'vol_card_spend')}
+          ${vol('加密货币 · 兑换', compact(x.on + x.off), line('法币入金', x.on, prev.on) + line('法币出金', x.off, prev.off), 'vol_crypto')}
+          ${vol('全球账户 · 收付款', compact(x.payin + x.payout), line('入金', x.payin, prev.payin) + line('出金', x.payout, prev.payout), 'vol_global_acct')}
           ${vol('实体卡发行量', count(x.pvc + x.metal + x.ceramic),
             countOnlyLine('PVC 卡', x.pvc) +
             countOnlyLine('金属卡', x.metal) +
             countOnlyLine('陶瓷卡', x.ceramic) +
-            `<div class="sep"></div>${countOnlyLine('已订购（单独统计）', x.ordered)}`
+            `<div class="sep"></div>${countOnlyLine('已订购（单独统计）' + helpIcon('vol_pcard_ordered', ctxFlag), x.ordered)}`,
+            'vol_pcard'
           )}
         </div>
         <div class="info">入金与出金、法币兑换及卡消费可能代表同一笔资金在不同环节的流转，不应合并计算为公司总支付额。</div>
@@ -834,11 +970,11 @@
 
       // Sprint22：去掉毛利拆分 KPI（经常性/一次性毛利）及毛利构成筛选框
       return `<section class="panel">
-        ${title('业绩趋势', '历史月度业绩 · 公司 / 团队 / 个人')}
+        ${title('业绩趋势' + helpIcon('tr_chart'), '历史月度业绩 · 公司 / 团队 / 个人')}
         <div class="kpis">
-          ${kpi('本期总收入', fmt(cur.r), delta(cur.r, prev.r))}
-          ${kpi('本期有效收入', fmt(cur.e), delta(cur.e, prev.e))}
-          ${kpi('本期毛利', fmt(cur.gp), delta(cur.gp, prev.gp), 'green')}
+          ${kpi('本期总收入' + helpIcon('ov_gross'), fmt(cur.r), delta(cur.r, prev.r))}
+          ${kpi('本期有效收入' + helpIcon('ov_eff'), fmt(cur.e), delta(cur.e, prev.e))}
+          ${kpi('本期毛利' + helpIcon('ov_gp'), fmt(cur.gp), delta(cur.gp, prev.gp), 'green')}
         </div>
         <div class="filters" style="padding:0">
           ${field('指标', sel('metric', key, Object.entries(metricNames), "set('trendMetric',this.value)"))}
@@ -848,19 +984,19 @@
         <div class="info">按自然月整月口径统计；当前月在对账完成前以虚线/空心点标识暂定值。</div>
       </section>
       <section class="panel">
-        ${title('销售负责人业绩排名', '本期数据 · 按毛利排名')}
+        ${title('销售负责人业绩排名' + helpIcon('tr_owner_rank'), '本期数据 · 按毛利排名')}
         <div class="tablewrap">
           <table>
             <thead>
               <tr>
                 <th>销售负责人</th>
                 <th>团队</th>
-                <th class="right">总收入</th>
-                <th class="right">有效收入</th>
-                <th class="right">毛利润</th>
-                <th class="right">毛利环比</th>
-                <th class="right" title="毛利率 = 毛利 / 有效收入">毛利率</th>
-                <th class="right">未回款毛利</th>
+                <th class="right">总收入${helpIcon('tr_owner_rank')}</th>
+                <th class="right">有效收入${helpIcon('tr_owner_rank')}</th>
+                <th class="right">毛利润${helpIcon('tr_owner_rank')}</th>
+                <th class="right">毛利环比${helpIcon('tr_owner_rank')}</th>
+                <th class="right" title="毛利率 = 毛利 / 有效收入">毛利率${helpIcon('tr_owner_rank')}</th>
+                <th class="right">未回款毛利${helpIcon('tr_owner_rank')}</th>
               </tr>
             </thead>
             <tbody>
@@ -907,11 +1043,11 @@
       let detail = list.find(c => c.id === state.selected);
 
       return `<section class="panel">
-        ${title('客户组合', '选择客户查看产品明细和历史业绩')}
+        ${title('客户组合' + helpIcon('cust_portfolio'), '选择客户查看产品明细和历史业绩')}
         <div class="kpis">
-          ${kpi('范围内客户数', count(list.length))}
-          ${kpi('毛利增长客户', count(list.filter(c => c.x.gp > c.p.gp).length), '', 'green')}
-          ${kpi('毛利下降客户', count(list.filter(c => c.x.gp < c.p.gp).length), '', 'orange')}
+          ${kpi('范围内客户数' + helpIcon('cust_portfolio'), count(list.length))}
+          ${kpi('毛利增长客户' + helpIcon('cust_portfolio'), count(list.filter(c => c.x.gp > c.p.gp).length), '', 'green')}
+          ${kpi('毛利下降客户' + helpIcon('cust_portfolio'), count(list.filter(c => c.x.gp < c.p.gp).length), '', 'orange')}
         </div>
         <div class="row" style="flex-wrap:wrap">
           <input id="search" placeholder="搜索客户名称或编号" value="${esc(state.search)}" oninput="searchCustomers(this.value)">
@@ -923,13 +1059,13 @@
               <tr>
                 <th>客户 / 负责人</th>
                 <th>已启用产品</th>
-                <th class="right">收入</th>
-                <th class="right">有效收入</th>
-                <th class="right">毛利润</th>
-                <th class="right">毛利环比</th>
-                <th class="right">未回款收入</th>
-                <th class="right">逾期</th>
-                <th>毛利趋势</th>
+                <th class="right">收入${helpIcon('cust_portfolio')}</th>
+                <th class="right">有效收入${helpIcon('cust_portfolio')}</th>
+                <th class="right">毛利润${helpIcon('cust_portfolio')}</th>
+                <th class="right">毛利环比${helpIcon('cust_portfolio')}</th>
+                <th class="right">未回款收入${helpIcon('cust_portfolio')}</th>
+                <th class="right">逾期${helpIcon('ov_overdue')}</th>
+                <th>毛利趋势${helpIcon('cust_sparkline')}</th>
               </tr>
             </thead>
             <tbody>
@@ -968,16 +1104,16 @@
       let ms = Array.from({ length: state.month }, (_, i) => i + 1);
       let vals = ms.map(m => sum(rows(m, [c])));
       return `<section class="panel detail" id="customerDetail">
-        ${title(esc(c.name) + ' · 客户 360', `${c.id} · ${ownerOf(c).name} · ${teamLabel(ownerOf(c).team)}`, btn('关闭', "state.selected=null;render()"))}
+        ${title(esc(c.name) + ' · 客户 360' + helpIcon('cust_detail'), `${c.id} · ${ownerOf(c).name} · ${teamLabel(ownerOf(c).team)}`, btn('关闭', "state.selected=null;render()"))}
         <div class="kpis">
-          ${kpi('本期毛利', fmt(c.x.gp), '', 'green')}
-          ${kpi('年初至今毛利', fmt(ytd.gp))}
-          ${kpi('毛利率', c.x.e > 0 ? pct(c.x.gp / c.x.e) : '—')}
+          ${kpi('本期毛利' + helpIcon('cust_detail'), fmt(c.x.gp), '', 'green')}
+          ${kpi('年初至今毛利' + helpIcon('cust_detail'), fmt(ytd.gp))}
+          ${kpi('毛利率' + helpIcon('cust_detail'), c.x.e > 0 ? pct(c.x.gp / c.x.e) : '—')}
         </div>
         <div class="split">
           <div>
             ${chart([{ name: '毛利润', values: vals.map(x => x.gp) }, { name: '有效收入', values: vals.map(x => x.e) }], ms.map(m => months[m - 1]), 'money', state.month === 11)}
-            <div class="muted tiny">月度趋势按自然整月统计。</div>
+            <div class="muted tiny">月度趋势按自然整月统计。${helpIcon('cust_detail')}</div>
           </div>
           <div>
             <h3>产品开通情况</h3>
@@ -985,7 +1121,7 @@
           </div>
         </div>
         <div class="sep"></div>
-        <h3>产品贡献</h3>
+        <h3>产品贡献${helpIcon('cust_detail')}</h3>
         <div class="tablewrap">
           <table>
             <thead>
@@ -999,11 +1135,11 @@
           </table>
         </div>
         <div class="kpis">
-          ${kpi('未开票', '暂不支持')}
-          ${kpi('已开票未回款', fmt(c.x.unpaid))}
-          ${kpi('逾期（子集）', fmt(c.x.overdue))}
+          ${kpi('未开票' + helpIcon('ov_unbilled'), '暂不支持')}
+          ${kpi('已开票未回款' + helpIcon('cust_detail_uncollected'), fmt(c.x.unpaid))}
+          ${kpi('逾期（子集）' + helpIcon('cust_detail_overdue'), fmt(c.x.overdue))}
         </div>
-        ${volume(c.x, c.p)}
+        ${volume(c.x, c.p, true)}
       </section>`;
     }
 
@@ -1020,14 +1156,14 @@
 
       return `<section class="panel">
         ${title(
-          '财务调整台账',
+          '财务调整台账' + helpIcon('adj_list'),
           '手工录入与 Excel 批量导入 · 提交后直接生效为已通过状态并计入同一业务台账（仅财务 / BI 可见）',
           `<div class="head-actions">${btn('导入 Excel', 'openExcelImport()', 'secondary')}${btn('+ 新建调整', 'openAdjustment()', 'primary')}</div>`
         )}
         <div class="kpis">
-          ${kpi('调整收入影响', fmt(approved.r))}
-          ${kpi('调整有效收入影响', fmt(approved.e))}
-          ${kpi('调整毛利影响', fmt(approved.gp), '', approved.gp >= 0 ? 'green' : 'red')}
+          ${kpi('调整收入影响' + helpIcon('adj_impact'), fmt(approved.r))}
+          ${kpi('调整有效收入影响' + helpIcon('adj_impact'), fmt(approved.e))}
+          ${kpi('调整毛利影响' + helpIcon('adj_impact'), fmt(approved.gp), '', approved.gp >= 0 ? 'green' : 'red')}
         </div>
         <div class="tablewrap">
           <table>
@@ -1514,6 +1650,1233 @@
       importPreviewRows = [];
       closeModal();
       render();
+    }
+
+    // ========== 指标口径与 SQL 查询弹窗（测试核对专用） ==========
+    function sqlDateCtx() {
+      const m = state.month;
+      const ym = `2026-${String(m).padStart(2, '0')}`;
+      const curStart = `${ym}-01`;
+      const prevM = Math.max(1, m - 1);
+      const prevStart = m === 1 ? '2025-12-01' : `2026-${String(prevM).padStart(2, '0')}-01`;
+      const nextStart = m === 12 ? '2027-01-01' : `2026-${String(m + 1).padStart(2, '0')}-01`;
+      const sparkStart = `2026-${String(Math.max(1, m - 5)).padStart(2, '0')}-01`;
+      const dueDate = m === 12 ? '2027-01-20' : `2026-${String(m + 1).padStart(2, '0')}-20`;
+      return { ym, curStart, prevStart, nextStart, sparkStart, dueDate };
+    }
+
+    function getSqlSpec(key, extraCtx = '') {
+      const d = sqlDateCtx();
+      const isCust = extraCtx === 'customer';
+      const custFilterDws = isCust ? `\n  AND m.root_account_id = 'root-account-uuid' -- 替换为目标客户 ID` : '';
+      const custFilterRawAcct = isCust ? `\n  -- 单客户核对时：先查该 root_account_id 及其子账户列表，再按 account_id IN (...) 过滤` : '';
+      const volApi = isCust
+        ? 'POST /api/admin/sale/performance/v2/customers/detail（businessMetrics 字段）'
+        : 'POST /api/admin/sale/performance/v2/overview/business-metrics';
+
+      // ---------- 公共字段中文字典（按模块复用） ----------
+      const F_PERF_CORE = [
+        ['product', '产品线代码', 'qbit_card（卡）、global_account（全球账户）、global_payouts（全球付款）、crypto_assets（加密资产）、acquiring（收单）、financing（理财）、other（其他）'],
+        ['revenue_type', '收入事实类型（核心区分列）', 'NON_API_RECEIVED = 非API实收（即期到账）；API_RECEIVABLE = API应收（账期应收总额）；API_RECEIVED = API实收（账期已回款部分）'],
+        ['total_gross_revenue', '总收入', '对应 gross_revenue / total_gross_revenue，未扣返利前的总收入（美元）'],
+        ['total_rebate', '返利合计', '对应 rebate_amount / total_rebate，包含客户返利、渠道返利、回款返利'],
+        ['total_effective_revenue', '有效收入', '有效收入 = 总收入 - 返利（gross_revenue - rebate_amount）'],
+        ['total_cogs', '销售成本（COGS）', '渠道成本 + 线下手续费成本 + 调账成本变动等'],
+        ['total_estimated_fi_cost', '预估金融机构成本', '通道/金融机构侧的预估成本，用于管理指标展示'],
+        ['total_physical_card_gp', '实体卡毛利', '实体卡单独核算的毛利项，直接加进总毛利'],
+        ['total_gp', '毛利润（GP）', '毛利 = 有效收入 - 销售成本 + 实体卡毛利（effective_revenue - cogs + physical_card_gp）'],
+        ['last_refresh_date', '最后刷新日期', '数仓最近一次 T+1 刷新日期']
+      ];
+
+      const F_WALLET = [
+        ['settlement_month', '发薪结算月份', '页面选 ' + d.ym + ' 时，钱包自动减 1 个月查上月（' + d.prevStart + '）'],
+        ['commission_stage', '提成发放阶段', 'current_payout = 本期实际发薪（钱包只取这一档）；future_payout = 未来待发（钱包不计入）'],
+        ['total_effective_revenue', '有效收入合计', '上月 current_payout 对应的有效收入'],
+        ['total_cogs', '销售成本合计', '上月 current_payout 对应的销售成本'],
+        ['total_gp', '已回款毛利合计', '上月 current_payout 对应的毛利（也是「示意提成率」的分母）'],
+        ['total_commission', '预计发放提成金额', '快照表取 commission_amount，预估视图取 estimated_commission（也是「示意提成率」的分子）'],
+        ['illustrative_commission_rate', '示意提成率', '公式：total_commission ÷ total_gp（保留 4 位小数，分母为 0 返回 0）']
+      ];
+
+      const F_TPV_DWS = [
+        ['report_date / settlement_month', '业务日期 / 归属月份', '日表按天存储 report_date，接口按 date_trunc(\'month\', report_date) 归整成自然月汇总'],
+        ['metric_code', '指标编码', 'card_net_spend（卡净消费）、crypto_exchange_volume（加密兑换）、account_payin（入金）、account_payout（出金）、physical_card_issuance（实体卡）'],
+        ['sub_type', '子类型', 'NET_SPEND / OnRamp / OffRamp / PAYIN / FIAT_PAYMENT / CRYPTO_WIRE / PVC / Metal / Ceramic / ORDERED'],
+        ['root_account_id', '顶层根账户 ID', '子账户已按 public.api_account_relation 统一收口到根账户'],
+        ['sale_id / am_id', '历史归属销售 / AM', '按单笔交易 create_time 匹配 dim.dim_sale_account_relation_p（子账户直连优先 → 根账户回退）'],
+        ['total_amount', '业务金额（USD）', '卡净消费、加密兑换、账户入金、账户出金均取本字段'],
+        ['total_fee', '手续费（USD）', '全球账户入金/出金同步留存的手续费'],
+        ['total_count', '业务笔数 / 发卡张数', '实体卡发行量与已订购（ORDERED）取本字段，其余指标为交易笔数']
+      ];
+
+      const overviewDetailSql = `SELECT
+    d.product,                                              -- 产品线代码
+    d.revenue_type,                                         -- 事实类型：NON_API_RECEIVED / API_RECEIVABLE / API_RECEIVED
+    COALESCE(SUM(d.gross_revenue), 0)     AS total_gross_revenue,     -- 总收入
+    COALESCE(SUM(d.rebate_amount), 0)     AS total_rebate,            -- 返利合计
+    COALESCE(SUM(d.effective_revenue), 0) AS total_effective_revenue, -- 有效收入（总收入 - 返利）
+    COALESCE(SUM(d.cogs), 0)              AS total_cogs,              -- 销售成本（COGS）
+    COALESCE(SUM(d.estimated_fi_cost), 0) AS total_estimated_fi_cost, -- 预估金融机构成本
+    COALESCE(SUM(d.physical_card_gp), 0)  AS total_physical_card_gp,  -- 实体卡毛利
+    COALESCE(SUM(d.gp), 0)                AS total_gp,                -- 毛利润（有效收入 - COGS + 实体卡毛利）
+    MAX(d.last_refresh_date)              AS last_refresh_date        -- 最后刷新日期
+FROM dws.dws_sales_performance_detail_p d
+WHERE d.delete_time IS NULL
+  AND d.settlement_month = DATE '${d.curStart}'
+  -- 公司全量不加权限条件；部门多人时传该部门全部销售 ID（防同一客户 Sale 与 AM 同部门重复计算）
+  -- AND (d.sale_id IN ('sale-uuid-1', 'sale-uuid-2') OR d.am_id IN ('sale-uuid-1', 'sale-uuid-2'))
+GROUP BY d.product, d.revenue_type;`;
+
+      const overviewSummarySql = `SELECT
+    s.product,                                              -- 产品线代码
+    s.revenue_type,                                         -- 事实类型：NON_API_RECEIVED / API_RECEIVABLE / API_RECEIVED
+    COALESCE(SUM(s.total_gross_revenue), 0)     AS total_gross_revenue,     -- 总收入
+    COALESCE(SUM(s.total_rebate), 0)            AS total_rebate,            -- 返利合计
+    COALESCE(SUM(s.total_effective_revenue), 0) AS total_effective_revenue, -- 有效收入
+    COALESCE(SUM(s.total_cogs), 0)              AS total_cogs,              -- 销售成本
+    COALESCE(SUM(s.total_estimated_fi_cost), 0) AS total_estimated_fi_cost, -- 预估金融机构成本
+    COALESCE(SUM(s.total_physical_card_gp), 0)  AS total_physical_card_gp,  -- 实体卡毛利
+    COALESCE(SUM(s.total_gp), 0)                AS total_gp,                -- 毛利润
+    MAX(s.last_refresh_date)                    AS last_refresh_date        -- 最后刷新日期
+FROM dws.dws_sales_performance_summary_p s
+WHERE s.delete_time IS NULL
+  AND s.settlement_month = DATE '${d.curStart}'
+  AND s.sale_id IN ('sale-uuid-1') -- 仅单人视角直查汇总表
+GROUP BY s.product, s.revenue_type;`;
+
+      const walletSnapshotSql = `-- 筛选月份 ${d.ym} 时，钱包 SQL 自动减 1 个月查上月（${d.prevStart}），且只取 current_payout
+SELECT
+    TO_CHAR(settlement_month, 'YYYY-MM') AS settlement_month,        -- 发薪月份（上月）
+    COALESCE(SUM(effective_revenue), 0)  AS total_effective_revenue, -- 上月已回款有效收入
+    COALESCE(SUM(cogs), 0)               AS total_cogs,              -- 上月已回款成本
+    COALESCE(SUM(gp), 0)                 AS total_gp,                -- 上月已回款毛利（示意提成率分母）
+    COALESCE(SUM(commission_amount), 0)  AS total_commission,        -- 预计发放提成金额（示意提成率分子）
+    CASE WHEN COALESCE(SUM(gp), 0) = 0 THEN 0
+         ELSE ROUND(SUM(commission_amount) / SUM(gp), 4) END AS illustrative_commission_rate -- 示意提成率
+FROM dws.dws_sales_commission_snapshot_detail_p
+WHERE delete_time IS NULL
+  AND settlement_month = (DATE '${d.curStart}' - INTERVAL '1 month')::date
+  AND commission_stage = 'current_payout'
+  -- AND (sale_id IN ('sale-uuid-1') OR am_id IN ('sale-uuid-1'))
+GROUP BY settlement_month;`;
+
+      const walletEstimateSql = `-- 上月未出正式快照时，自动降级查实时预估视图（同样仅取 current_payout）
+SELECT
+    TO_CHAR(settlement_month, 'YYYY-MM')   AS settlement_month,        -- 发薪月份（上月）
+    COALESCE(SUM(effective_revenue), 0)    AS total_effective_revenue, -- 预估有效收入
+    COALESCE(SUM(cogs), 0)                 AS total_cogs,              -- 预估成本
+    COALESCE(SUM(gp), 0)                   AS total_gp,                -- 预估毛利（分母）
+    COALESCE(SUM(estimated_commission), 0) AS total_commission,        -- 预估发放提成（分子）
+    CASE WHEN COALESCE(SUM(gp), 0) = 0 THEN 0
+         ELSE ROUND(SUM(estimated_commission) / SUM(gp), 4) END AS illustrative_commission_rate -- 示意提成率
+FROM dws.mv_sales_commission_recent_estimate
+WHERE settlement_month = (DATE '${d.curStart}' - INTERVAL '1 month')::date
+  AND commission_stage = 'current_payout'
+  -- AND (sale_id IN ('sale-uuid-1') OR am_id IN ('sale-uuid-1'))
+GROUP BY settlement_month;`;
+
+      const S_OVERVIEW_3VIEW = [
+        '第 1 步（查表路由）：如果只选了单个销售，查汇总表 <code>dws_sales_performance_summary_p</code>；如果选了「全公司」或「某个团队/部门」，查明细表 <code>dws_sales_performance_detail_p</code>（避免同一客户因 Sale 和 AM 在同一部门被算两遍）。',
+        '第 2 步（拆分三类行）：SQL 按 <code>product + revenue_type</code> 汇总，每个产品最多返回 3 行：<code>NON_API_RECEIVED</code>（非 API 实收）、<code>API_RECEIVABLE</code>（API 应收）、<code>API_RECEIVED</code>（API 实收）。',
+        '第 3 步（页面「应计总额」Tab）：<code>应计总额 = NON_API_RECEIVED + API_RECEIVABLE</code>（注意不加 API_RECEIVED，防止重复算账）。',
+        '第 4 步（页面「已回款部分」Tab）：收入 = <code>NON_API_RECEIVED + API_RECEIVED</code>；成本 = <code>非API成本 + API应收成本 × (API实收有效收入 ÷ API应收有效收入)</code>（比例封顶 100%）；毛利 = 已回款有效收入 - 已回款成本 + 非API实体卡毛利。',
+        '第 5 步（页面「未回款部分」Tab）：收入/有效收入 = <code>MAX(API_RECEIVABLE - API_RECEIVED, 0)</code>；成本 = <code>API应收成本 - 已回款分摊成本</code>；毛利 = 未回款有效收入 - 未回款成本。严格满足：<code>已回款 + 未回款 = 应计总额</code>。',
+        '第 6 步（环比上月）：用同样 SQL 再查一次上月（' + d.prevStart + '），公式 <code>(本月 - 上月) ÷ |上月|</code>；上月为 0 时页面显示「— / 新增」。'
+      ];
+
+      const specs = {
+        wallet_payout: {
+          title: '我的佣金钱包 · 预计发放金额',
+          api: 'POST /api/admin/sale/performance/v2/overview/wallet',
+          ds: '数仓 @DS("dw") · dws_sales_commission_snapshot_detail_p / mv_sales_commission_recent_estimate',
+          steps: [
+            '第 1 步（月份偏移）：页面顶部选 ' + d.ym + ' 时，钱包查的是「上一个月」已回款批次（即 <code>' + d.prevStart + '</code>，次月 12 号发薪）。',
+            '第 2 步（判断数据源）：先查上月在 <code>dws_sales_commission_snapshot_p</code> 是否有正式快照；有快照则查快照明细表 <code>dws_sales_commission_snapshot_detail_p</code>，没快照则降级查实时预估视图 <code>mv_sales_commission_recent_estimate</code>。',
+            '第 3 步（过滤 stage）：只统计 <code>commission_stage = \'current_payout\'</code>（本期实际发薪），不包含 <code>future_payout</code>。',
+            '第 4 步（页面取值）：页面大字「预计发放金额」= SQL 查出的 <code>total_commission</code>。'
+          ],
+          fields: F_WALLET,
+          tabs: [
+            { name: '已出快照 SQL（正式）', sql: walletSnapshotSql },
+            { name: '未出快照 SQL（预估视图）', sql: walletEstimateSql }
+          ]
+        },
+        wallet_prior_gp: {
+          title: '上期已回款毛利（钱包分母）',
+          api: 'POST /api/admin/sale/performance/v2/overview/wallet',
+          ds: '数仓 @DS("dw") · 同佣金钱包表',
+          steps: [
+            '第 1 步：与「预计发放金额」查同一张表（上月 <code>' + d.prevStart + '</code> 且 <code>commission_stage = \'current_payout\'</code>）。',
+            '第 2 步：页面「上期已回款毛利」直接取 SQL 的 <code>total_gp</code>（注意：取的是佣金快照/预估表的 <code>gp</code>，不是 V2 业绩表 <code>dws_sales_performance_detail_p.gp</code>）。'
+          ],
+          fields: F_WALLET,
+          tabs: [
+            { name: '已出快照 SQL', sql: walletSnapshotSql },
+            { name: '未出快照 SQL', sql: walletEstimateSql }
+          ]
+        },
+        wallet_comm_rate: {
+          title: '示意提成率（Illustrative commission rate）',
+          api: 'POST /api/admin/sale/performance/v2/overview/wallet',
+          ds: '数仓 @DS("dw") · 同佣金钱包表',
+          steps: [
+            '第 1 步：分子取钱包查出的上月 <code>current_payout</code> 提成合计 <code>total_commission</code>。',
+            '第 2 步：分母取同一张表的上月 <code>current_payout</code> 毛利合计 <code>total_gp</code>。',
+            '第 3 步：页面「示意提成率」= <code>total_commission ÷ total_gp</code>（保留 4 位小数，前端乘 100% 展示；若分母为 0 则返回 0）。'
+          ],
+          fields: F_WALLET,
+          tabs: [
+            { name: '已出快照 SQL', sql: walletSnapshotSql },
+            { name: '未出快照 SQL', sql: walletEstimateSql }
+          ]
+        },
+        forecast_projected: {
+          title: '待发放佣金预测 · Projected payout（下次预计发放）',
+          api: 'POST /api/admin/sale/performance/v2/overview/payout-forecast',
+          ds: '数仓 @DS("dw") · dws_sales_commission_snapshot_detail_p / mv_sales_commission_recent_estimate',
+          steps: [
+            '第 1 步：查询当前选中月份（<code>' + d.curStart + '</code>）的 1.0 业绩提成（有快照查快照表，无快照查预估视图）。',
+            '第 2 步（关键区别）：此处 SQL <b>不按 <code>commission_stage</code> 过滤</b>，即页面「Projected payout」取的是当月 <code>current_payout + future_payout</code> <b>两档提成之和</b>。',
+            '第 3 步：卡片上显示的预计发放日期（次月 12 号）与状态（estimated / paid）取 <code>current_payout</code> 对应的发薪管道。'
+          ],
+          fields: [
+            ['settlement_month', '结算月份', '当前选中的业务月份（' + d.curStart + '），不减月'],
+            ['projected_effective_revenue', '预计发放对应有效收入', '当月两档 stage 合计有效收入'],
+            ['projected_gp', '预计发放对应毛利', '当月两档 stage 合计毛利'],
+            ['projected_payout_commission', '预计发放提成金额', '页面大字展示值 = 当月 current_payout + future_payout 两档提成之和']
+          ],
+          tabs: [
+            {
+              name: '已出快照 SQL（两档之和）',
+              sql: `SELECT
+    TO_CHAR(settlement_month, 'YYYY-MM') AS settlement_month,            -- 当前结算月
+    COALESCE(SUM(effective_revenue), 0)  AS projected_effective_revenue, -- 有效收入合计
+    COALESCE(SUM(gp), 0)                 AS projected_gp,                -- 毛利合计
+    COALESCE(SUM(commission_amount), 0)  AS projected_payout_commission  -- 预计发放提成（两档之和）
+FROM dws.dws_sales_commission_snapshot_detail_p
+WHERE delete_time IS NULL
+  AND settlement_month = DATE '${d.curStart}'
+  -- 注意：不按 commission_stage 过滤，汇总 current_payout + future_payout 两档之和
+  -- AND (sale_id IN ('sale-uuid-1') OR am_id IN ('sale-uuid-1'))
+GROUP BY settlement_month;`
+            },
+            {
+              name: '未出快照 SQL（预估视图）',
+              sql: `SELECT
+    TO_CHAR(settlement_month, 'YYYY-MM')   AS settlement_month,            -- 当前结算月
+    COALESCE(SUM(effective_revenue), 0)    AS projected_effective_revenue, -- 预估有效收入
+    COALESCE(SUM(gp), 0)                   AS projected_gp,                -- 预估毛利
+    COALESCE(SUM(estimated_commission), 0) AS projected_payout_commission  -- 预估提成（两档之和）
+FROM dws.mv_sales_commission_recent_estimate
+WHERE settlement_month = DATE '${d.curStart}'
+  -- AND (sale_id IN ('sale-uuid-1') OR am_id IN ('sale-uuid-1'))
+GROUP BY settlement_month;`
+            }
+          ]
+        },
+        forecast_pending: {
+          title: '待发放佣金预测 · Pending collection（待回款潜在提成）',
+          api: 'POST /api/admin/sale/performance/v2/overview/payout-forecast',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p / summary_p',
+          steps: [
+            '第 1 步（注意来源）：本指标<b>不取快照表的 <code>future_payout</code></b>，而是直接从 V2 业绩表计算当月未回款毛利。',
+            '第 2 步（算未回款毛利）：先按 V2 规则算出当月 <code>未回款有效收入 = MAX(API_RECEIVABLE - API_RECEIVED, 0)</code>，减去按未收比例分摊的 API 成本，得到 <code>未回款毛利（uncollectedGp）</code>。',
+            '第 3 步（乘 10%）：若 <code>uncollectedGp > 0</code>，则页面「Pending collection」= <code>uncollectedGp × 10%</code>（四舍五入保留 4 位小数）；若 <code>uncollectedGp <= 0</code> 则为 0。'
+          ],
+          fields: F_PERF_CORE,
+          tabs: [
+            { name: 'V2 明细表 SQL（公司/部门）', sql: overviewDetailSql },
+            { name: 'V2 汇总表 SQL（单人）', sql: overviewSummarySql }
+          ]
+        },
+        forecast_total: {
+          title: '待发放佣金预测 · 估算合计',
+          api: 'POST /api/admin/sale/performance/v2/overview/payout-forecast',
+          ds: '数仓 @DS("dw") · 1.0 佣金表 + V2 业绩表',
+          steps: [
+            '第 1 步：算出上方的 <code>Projected payout</code>（1.0 当月两档提成之和）。',
+            '第 2 步：算出上方的 <code>Pending collection</code>（V2 当月未回款毛利 × 10%）。',
+            '第 3 步：页面「估算合计」= <code>Projected payout + Pending collection</code>。'
+          ],
+          fields: F_PERF_CORE,
+          tabs: [
+            { name: 'V2 业绩表 SQL（算未回款毛利）', sql: overviewDetailSql }
+          ]
+        },
+        ov_summary: {
+          title: '全产品业绩总览（3 套口径视图）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p / summary_p',
+          steps: S_OVERVIEW_3VIEW,
+          fields: F_PERF_CORE,
+          tabs: [
+            { name: '公司/部门多人（detail_p）', sql: overviewDetailSql },
+            { name: '单人视角（summary_p）', sql: overviewSummarySql }
+          ]
+        },
+        ov_gross: {
+          title: '总收入（Gross Revenue）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p / summary_p',
+          steps: [
+            '第 1 步：页面大字（应计总收入）= SQL 中 <code>NON_API_RECEIVED + API_RECEIVABLE</code> 两行的 <code>total_gross_revenue</code> 之和。',
+            '第 2 步：卡片下方「已回款部分」= <code>NON_API_RECEIVED + API_RECEIVED</code> 两行的 <code>total_gross_revenue</code> 之和。',
+            '第 3 步：卡片下方「未回款部分」= <code>MAX(API_RECEIVABLE - API_RECEIVED, 0)</code>。',
+            '第 4 步：卡片下方「环比上月」= <code>(本月应计总收入 - 上月应计总收入) ÷ |上月应计总收入|</code>。'
+          ],
+          fields: F_PERF_CORE,
+          tabs: [
+            { name: '公司/部门多人（detail_p）', sql: overviewDetailSql },
+            { name: '单人视角（summary_p）', sql: overviewSummarySql }
+          ]
+        },
+        ov_eff: {
+          title: '有效收入（Effective Revenue）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p / summary_p',
+          steps: [
+            '第 1 步（单行公式）：数仓已预计算 <code>effective_revenue = gross_revenue - rebate_amount</code>（总收入减返利）。',
+            '第 2 步：页面大字（应计有效收入）= <code>NON_API_RECEIVED + API_RECEIVABLE</code> 两行的 <code>total_effective_revenue</code> 之和。',
+            '第 3 步：「已回款部分」= <code>NON_API_RECEIVED + API_RECEIVED</code>；「未回款部分」= <code>MAX(API_RECEIVABLE - API_RECEIVED, 0)</code>；「环比上月」= <code>(本月 - 上月) ÷ |上月|</code>。'
+          ],
+          fields: F_PERF_CORE,
+          tabs: [
+            { name: '公司/部门多人（detail_p）', sql: overviewDetailSql },
+            { name: '单人视角（summary_p）', sql: overviewSummarySql }
+          ]
+        },
+        ov_cogs: {
+          title: '销售成本（COGS）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p / summary_p',
+          steps: [
+            '第 1 步：「应计总额」Tab 销售成本 = <code>NON_API_RECEIVED.total_cogs + API_RECEIVABLE.total_cogs</code>。',
+            '第 2 步（按回款比例分摊 API 成本）：计算 <code>API回款比例 = MIN(API_RECEIVED有效收入 ÷ API_RECEIVABLE有效收入, 1)</code>（分母 <= 0 时为 0）。',
+            '第 3 步：「已回款部分」Tab 销售成本 = <code>非API成本 + API应收成本 × API回款比例</code>；「未回款部分」Tab 销售成本 = <code>API应收成本 - 已回款API成本</code>。'
+          ],
+          fields: F_PERF_CORE,
+          tabs: [
+            { name: '公司/部门多人（detail_p）', sql: overviewDetailSql },
+            { name: '单人视角（summary_p）', sql: overviewSummarySql }
+          ]
+        },
+        ov_gp: {
+          title: '毛利润（Gross Profit）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p / summary_p',
+          steps: [
+            '第 1 步（单行公式）：<code>毛利润 = 有效收入 - 销售成本 + 实体卡毛利</code>。',
+            '第 2 步：页面大字（应计毛利润）= <code>NON_API_RECEIVED + API_RECEIVABLE</code> 两行的 <code>total_gp</code> 之和。',
+            '第 3 步：「已回款部分」毛利 = 已回款有效收入 - 已回款分摊成本 + 非API实体卡毛利；「未回款部分」毛利 = 未回款有效收入 - 未回款分摊成本。',
+            '第 4 步：「环比上月」= <code>(本月应计毛利 - 上月应计毛利) ÷ |上月应计毛利|</code>。'
+          ],
+          fields: F_PERF_CORE,
+          tabs: [
+            { name: '公司/部门多人（detail_p）', sql: overviewDetailSql },
+            { name: '单人视角（summary_p）', sql: overviewSummarySql }
+          ]
+        },
+        ov_margin: {
+          title: '毛利率（GP Margin）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · 后端内存派生计算',
+          steps: [
+            '第 1 步：取当前切换 Tab（应计总额 / 已回款部分 / 未回款部分）下该产品行（或合计行）的 <code>毛利润</code> 与 <code>有效收入</code>。',
+            '第 2 步：页面「毛利率」= <code>毛利润 ÷ 有效收入</code>（保留 4 位小数，前端转百分比；有效收入为 0 时显示「—」）。'
+          ],
+          fields: F_PERF_CORE,
+          tabs: [
+            { name: '公司/部门多人（detail_p）', sql: overviewDetailSql }
+          ]
+        },
+        ov_product_table: {
+          title: '产品明细表（含 Global Account / Global Payouts 拆分）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p / summary_p',
+          steps: [
+            '第 1 步：按 SQL 的 <code>product</code> 归类为 7 条标准产品线，并按顶部 Tab（应计/已回款/未回款）分别填入收入、有效收入、成本、毛利、毛利率。',
+            '第 2 步（全球账户 vs 全球付款拆分来源）：清洗时均来自 <code>dwm.dwm_global_account_sales_revenue_daily</code>，其中 <code>deposit_fee / fx_income</code> 归 <code>global_account</code>，<code>payment_fee</code> 归 <code>global_payouts</code>（线下手续费成本来自 <code>ods_payment_transaction_record.extra</code>）。',
+            '第 3 步（橙色小字）：在「应计总额」Tab 下，单元格下方的橙色小字展示的是该产品对应的「未回款部分」金额。'
+          ],
+          fields: F_PERF_CORE,
+          tabs: [
+            { name: '公司/部门多人（detail_p）', sql: overviewDetailSql },
+            { name: '单人视角（summary_p）', sql: overviewSummarySql }
+          ]
+        },
+        ov_collection_rate: {
+          title: '收入回款率 · 当前业务批次（Revenue collection）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p / summary_p',
+          steps: [
+            '第 1 步（算分母 Total）：<code>accrued_eff</code>（应计有效收入）= <code>NON_API_RECEIVED + API_RECEIVABLE</code> 的有效收入之和。',
+            '第 2 步（算分子 Collected-linked）：<code>collected_eff</code>（已回款有效收入）= <code>NON_API_RECEIVED + API_RECEIVED</code> 的有效收入之和。',
+            '第 3 步（算百分比）：页面「收入回款率」= <code>MIN(collected_eff ÷ accrued_eff, 100%)</code>（保留 4 位小数，分母为 0 返回 0）。',
+            '第 4 步（进度条）：绿色段占比 = 回款率，橙色段占比 = <code>100% - 回款率</code>。'
+          ],
+          fields: [
+            ['accrued_eff', '应计有效收入（分母 Total）', 'NON_API_RECEIVED + API_RECEIVABLE 的有效收入'],
+            ['collected_eff', '已回款有效收入（分子）', 'NON_API_RECEIVED + API_RECEIVED 的有效收入'],
+            ['uncollected_eff', '未回款有效收入', 'MAX(API_RECEIVABLE - API_RECEIVED, 0)'],
+            ['collection_rate', '收入回款率', 'MIN(collected_eff ÷ accrued_eff, 1.0000)']
+          ],
+          tabs: [
+            {
+              name: '一键核对回款率 SQL',
+              sql: `SELECT
+    SUM(CASE WHEN revenue_type IN ('NON_API_RECEIVED', 'API_RECEIVABLE') THEN effective_revenue ELSE 0 END) AS accrued_eff,   -- 应计有效收入（分母）
+    SUM(CASE WHEN revenue_type IN ('NON_API_RECEIVED', 'API_RECEIVED')   THEN effective_revenue ELSE 0 END) AS collected_eff, -- 已回款有效收入（分子）
+    GREATEST(
+        SUM(CASE WHEN revenue_type = 'API_RECEIVABLE' THEN effective_revenue ELSE 0 END)
+      - SUM(CASE WHEN revenue_type = 'API_RECEIVED'   THEN effective_revenue ELSE 0 END), 0
+    ) AS uncollected_eff -- 未回款有效收入
+FROM dws.dws_sales_performance_detail_p
+WHERE delete_time IS NULL
+  AND settlement_month = DATE '${d.curStart}'
+  -- AND (sale_id IN ('sale-uuid-1') OR am_id IN ('sale-uuid-1'))
+;`
+            }
+          ]
+        },
+        ov_unbilled: {
+          title: '未开票（Unbilled）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary & /customers/detail',
+          ds: '无（Sprint 22 暂不支持）',
+          steps: [
+            '第 1 步：Sprint 22 暂不拆分「未开票（Unbilled）」与「已开票未回款（Billed & unpaid）」。',
+            '第 2 步：后端接口直接返回 <code>unbilledUnsupported = true</code>，页面固定展示「暂不支持」，不查账单开票状态表。'
+          ],
+          fields: [
+            ['unbilledUnsupported', '未开票暂不支持标识', '固定返回 true，前端直接展示「暂不支持」']
+          ],
+          tabs: [
+            { name: '说明', sql: `-- Sprint 22 暂不区分未开票与已开票未回款，所有未回款统一按 GREATEST(API_RECEIVABLE - API_RECEIVED, 0) 计算。` }
+          ]
+        },
+        ov_uncollected: {
+          title: '已开票未回款（Uncollected-linked）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p',
+          steps: [
+            '第 1 步：取当月 <code>API_RECEIVABLE</code>（API 应收）的有效收入合计，减去 <code>API_RECEIVED</code>（API 实收）的有效收入合计。',
+            '第 2 步：差值小于 0 时兜底取 0，即页面展示值 = <code>MAX(API应收有效收入 - API实收有效收入, 0)</code>。'
+          ],
+          fields: [
+            ['uncollected_effective_revenue', '未回款有效收入', 'MAX(API_RECEIVABLE - API_RECEIVED, 0)']
+          ],
+          tabs: [
+            {
+              name: '核对 SQL',
+              sql: `SELECT
+    GREATEST(
+        COALESCE(SUM(CASE WHEN revenue_type = 'API_RECEIVABLE' THEN effective_revenue ELSE 0 END), 0)
+      - COALESCE(SUM(CASE WHEN revenue_type = 'API_RECEIVED'   THEN effective_revenue ELSE 0 END), 0),
+        0
+    ) AS uncollected_effective_revenue -- 未回款有效收入
+FROM dws.dws_sales_performance_detail_p
+WHERE delete_time IS NULL
+  AND settlement_month = DATE '${d.curStart}'
+  -- AND (sale_id IN ('sale-uuid-1') OR am_id IN ('sale-uuid-1'))
+;`
+            }
+          ]
+        },
+        ov_overdue: {
+          title: '逾期收入（of which overdue · 次月 20 号后）',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary & /customers/page',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p',
+          steps: [
+            '第 1 步（算到期日）：到期日 <code>due_date = 结算月的次月 20 号</code>（例如当前选 ' + d.ym + '，到期日为 <code>' + d.dueDate + '</code>）。',
+            '第 2 步（算未回款基数）：<code>uncollected_eff = MAX(API_RECEIVABLE - API_RECEIVED, 0)</code>（注意：基数是未回款有效收入，不是全额 API_RECEIVABLE）。',
+            '第 3 步（逾期判定）：如果 <code>今天日期 > ' + d.dueDate + '</code> 且 <code>uncollected_eff > 0</code>，则整笔 <code>uncollected_eff</code> 计为「逾期收入」；否则逾期收入为 <code>0</code>。'
+          ],
+          fields: [
+            ['due_date', '账期到期日', '结算月的次月 20 号（本账期为 ' + d.dueDate + '）'],
+            ['uncollected_eff', '未回款有效收入', 'MAX(API_RECEIVABLE - API_RECEIVED, 0)'],
+            ['overdue_revenue', '逾期收入', '超过到期日且未回款 > 0 时等于 uncollected_eff，否则为 0']
+          ],
+          tabs: [
+            {
+              name: '核对 SQL',
+              sql: `WITH base AS (
+    SELECT
+        GREATEST(
+            COALESCE(SUM(CASE WHEN revenue_type = 'API_RECEIVABLE' THEN effective_revenue ELSE 0 END), 0)
+          - COALESCE(SUM(CASE WHEN revenue_type = 'API_RECEIVED'   THEN effective_revenue ELSE 0 END), 0),
+            0
+        ) AS uncollected_eff -- 未回款有效收入
+    FROM dws.dws_sales_performance_detail_p
+    WHERE delete_time IS NULL
+      AND settlement_month = DATE '${d.curStart}'
+      -- AND (sale_id IN ('sale-uuid-1') OR am_id IN ('sale-uuid-1'))
+)
+SELECT
+    DATE '${d.dueDate}' AS due_date,        -- 次月 20 号到期日
+    uncollected_eff,                        -- 未回款基数
+    CASE WHEN CURRENT_DATE > DATE '${d.dueDate}' AND uncollected_eff > 0
+         THEN uncollected_eff ELSE 0 END AS overdue_revenue -- 逾期收入
+FROM base;`
+            }
+          ]
+        },
+        mgmt_fi_cost: {
+          title: '管理指标 · 预估金融机构成本',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws_sales_performance_detail_p / summary_p',
+          steps: [
+            '第 1 步：取当月（<code>' + d.curStart + '</code>）应计口径（<code>NON_API_RECEIVED + API_RECEIVABLE</code>）下所有记录。',
+            '第 2 步：页面「预估金融机构成本」= <code>SUM(estimated_fi_cost)</code>。'
+          ],
+          fields: [
+            ['total_estimated_fi_cost', '预估金融机构成本合计', '当月应计口径下 estimated_fi_cost 求和']
+          ],
+          tabs: [
+            {
+              name: '核对 SQL',
+              sql: `SELECT COALESCE(SUM(estimated_fi_cost), 0) AS total_estimated_fi_cost -- 预估金融机构成本
+FROM dws.dws_sales_performance_detail_p
+WHERE delete_time IS NULL
+  AND settlement_month = DATE '${d.curStart}'
+  AND revenue_type IN ('NON_API_RECEIVED', 'API_RECEIVABLE')
+  -- AND (sale_id IN ('sale-uuid-1') OR am_id IN ('sale-uuid-1'))
+;`
+            }
+          ]
+        },
+        mgmt_neg_gp: {
+          title: '管理指标 · 毛利为负的客户数',
+          api: 'POST /api/admin/sale/performance/v2/overview/summary',
+          ds: '数仓 @DS("dw") · dws.dws_sales_performance_detail_p',
+          steps: [
+            '第 1 步：取当月（<code>' + d.curStart + '</code>）应计口径（<code>NON_API_RECEIVED + API_RECEIVABLE</code>）明细。',
+            '第 2 步：按 <code>root_account_id</code>（顶层客户）分组累加每个客户的 <code>SUM(gp)</code>。',
+            '第 3 步：统计 <code>SUM(gp) < 0</code> 的去重客户个数，即页面展示的红色数字。'
+          ],
+          fields: [
+            ['root_account_id', '顶层根账户 ID', '按根账户去重统计客户数'],
+            ['negative_gp_customer_count', '毛利为负的客户数', '当月应计毛利 < 0 的客户总数']
+          ],
+          tabs: [
+            {
+              name: '后端实际 SQL（countNegativeGpCustomers）',
+              sql: `SELECT COUNT(1) AS negative_gp_customer_count -- 毛利为负的客户数
+FROM (
+    SELECT d.root_account_id
+    FROM dws.dws_sales_performance_detail_p d
+    WHERE d.delete_time IS NULL
+      AND d.settlement_month = DATE '${d.curStart}'
+      AND d.revenue_type IN ('NON_API_RECEIVED', 'API_RECEIVABLE')
+      -- AND (d.sale_id IN ('sale-uuid-1') OR d.am_id IN ('sale-uuid-1'))
+    GROUP BY d.root_account_id
+    HAVING COALESCE(SUM(d.gp), 0) < 0
+) neg_accounts;`
+            }
+          ]
+        },
+        vol_all: {
+          title: '业务量四卡总览（TPV 日表月度聚合）',
+          api: volApi,
+          ds: '数仓 @DS("dw") · dws.dws_sales_business_metric_daily_p',
+          steps: [
+            '第 1 步：一条 SQL 一次拉出「当月（' + d.curStart + '）」和「上月（' + d.prevStart + '）」按 <code>metric_code + sub_type</code> 聚合后的金额、手续费、笔数。',
+            '第 2 步：后端分别拼装 4 张卡片（量子卡净消费、加密货币兑换、全球账户收付款、实体卡发行量），并计算当月对比上月的环比 <code>(本月 - 上月) ÷ |上月|</code>。',
+            '第 3 步（特殊规则）：实体卡数量<b>不做环比</b>；<code>ORDERED</code>（已订购）单独放分隔线下方展示，<b>不计入</b>实体卡发行量总数。'
+          ],
+          fields: F_TPV_DWS,
+          tabs: [
+            {
+              name: '后端实际 SQL（selectCustomerBusinessMetricsRaw）',
+              sql: `SELECT
+    date_trunc('month', m.report_date)::date AS settlement_month, -- 归属自然月
+    m.metric_code,                                                -- 指标编码
+    m.sub_type,                                                   -- 子类型
+    COALESCE(SUM(m.metric_amount), 0)        AS total_amount,     -- 业务金额（USD）
+    COALESCE(SUM(m.metric_fee), 0)           AS total_fee,        -- 手续费（USD）
+    COALESCE(SUM(m.metric_count), 0)         AS total_count       -- 笔数 / 发卡张数
+FROM dws.dws_sales_business_metric_daily_p m
+WHERE m.delete_time IS NULL
+  AND m.report_date >= DATE '${d.prevStart}'
+  AND m.report_date <  DATE '${d.nextStart}'${custFilterDws}
+  -- AND (m.sale_id IN ('sale-uuid-1') OR m.am_id IN ('sale-uuid-1'))
+GROUP BY date_trunc('month', m.report_date)::date, m.metric_code, m.sub_type
+ORDER BY settlement_month ASC, m.metric_code ASC, m.sub_type ASC;`
+            }
+          ]
+        },
+        vol_card_spend: {
+          title: '卡 · 量子卡净消费额（card_net_spend）',
+          api: volApi,
+          ds: '清洗表：dws.dws_sales_business_metric_daily_p ｜ 原表：public."qbit_card_transaction"',
+          steps: [
+            '第 1 步（原表口径）：取 <code>status IN (\'Closed\', \'Pending\')</code> 且未软删的卡交易；<code>Consumption</code> 取正值 <code>+originalAmount</code>，<code>Credit / Refund / Reversal</code> 取负值 <code>-originalAmount</code>。',
+            '第 2 步（Pending 流转清零）：每日定时清洗会自动抓昨天 <code>updateTime</code> 变更的历史交易日期重算，已变 <code>Failed</code> 的交易输出 0 值行原地覆盖清零。',
+            '第 3 步（页面计算）：大字 = 当月 <code>SUM(metric_amount)</code>；环比上月 = <code>(当月 - 上月) ÷ |上月|</code>。'
+          ],
+          fields: [
+            ['businessType', '交易类型（原表）', 'Consumption（消费，取正）；Credit / Refund / Reversal（退款冲正，取负）'],
+            ['originalAmount', '交易原金额（原表）', '净消费额计算基数（USD）'],
+            ['status', '交易状态（原表）', '仅统计 Closed（已结算）与 Pending（待结算）'],
+            ['card_net_spend', '量子卡净消费额（清洗后）', 'dws 表 metric_code = \'card_net_spend\', sub_type = \'NET_SPEND\' 的 SUM(metric_amount)']
+          ],
+          tabs: [
+            {
+              name: '清洗后数仓 SQL（接口查）',
+              sql: `SELECT
+    date_trunc('month', m.report_date)::date AS settlement_month, -- 归属月份
+    COALESCE(SUM(m.metric_amount), 0)        AS card_net_spend,   -- 量子卡净消费额（页面大字）
+    COALESCE(SUM(m.metric_count), 0)         AS tx_count          -- 有效交易笔数
+FROM dws.dws_sales_business_metric_daily_p m
+WHERE m.delete_time IS NULL
+  AND m.metric_code = 'card_net_spend'
+  AND m.sub_type    = 'NET_SPEND'
+  AND m.report_date >= DATE '${d.prevStart}'
+  AND m.report_date <  DATE '${d.nextStart}'${custFilterDws}
+  -- AND (m.sale_id IN ('sale-uuid-1') OR m.am_id IN ('sale-uuid-1'))
+GROUP BY 1 ORDER BY 1;`
+            },
+            {
+              name: '业务原表原值 SQL（核对用）',
+              sql: `SELECT
+    date_trunc('month', tr."createTime")::date AS settlement_month, -- 交易创建月份
+    COUNT(*) AS raw_count,                                          -- 有效交易笔数
+    COALESCE(SUM(CASE
+        WHEN tr."businessType" = 'Consumption' THEN COALESCE(tr."originalAmount", 0)
+        WHEN tr."businessType" IN ('Credit', 'Refund', 'Reversal') THEN -COALESCE(tr."originalAmount", 0)
+        ELSE 0 END), 0)::numeric(20, 4) AS raw_net_spend            -- 净消费额原值（应与清洗表一致）
+FROM public."qbit_card_transaction" tr
+WHERE tr."deleteTime" IS NULL
+  AND tr.status IN ('Closed', 'Pending')
+  AND tr."businessType" IN ('Consumption', 'Credit', 'Refund', 'Reversal')
+  AND tr."accountId" IS NOT NULL
+  AND tr."createTime" >= TIMESTAMP '${d.curStart} 00:00:00'
+  AND tr."createTime" <  TIMESTAMP '${d.nextStart} 00:00:00'${custFilterRawAcct}
+GROUP BY 1;`
+            }
+          ]
+        },
+        vol_crypto: {
+          title: '加密货币 · 兑换（OnRamp / OffRamp）',
+          api: volApi,
+          ds: '清洗表：dws.dws_sales_business_metric_daily_p ｜ 原表：public.crypto_assets_trades JOIN public.crypto_assets_transfers',
+          steps: [
+            '第 1 步（原表口径）：<code>crypto_assets_trades</code> 关联 <code>crypto_assets_transfers</code>（<code>fer.id = trade.id</code>），筛选 <code>scene = \'NORMAL\'</code> 且 <code>quote_currency = \'USD\'</code>。',
+            '第 2 步（金额与子类型）：单笔金额 = <code>fer.origin_amount × fer.usd_rate</code>；<code>side = \'buy\'</code> 归为 <code>OnRamp</code>（页面「法币入金」），<code>side = \'sell\'</code> 归为 <code>OffRamp</code>（页面「法币出金」）。',
+            '第 3 步（页面计算）：卡片大字 = <code>OnRamp + OffRamp</code>；下方两行分别展示 OnRamp 与 OffRamp 各自当月金额及对比上月的环比。'
+          ],
+          fields: [
+            ['side / sub_type', '买卖方向 / 子类型', 'buy → OnRamp（法币入金）；sell → OffRamp（法币出金）'],
+            ['origin_amount * usd_rate', '折合美元金额（原表）', '兑换业务量计算公式'],
+            ['exchange_volume', '兑换额（清洗后）', 'dws 表 metric_code = \'crypto_exchange_volume\' 的 SUM(metric_amount)']
+          ],
+          tabs: [
+            {
+              name: '清洗后数仓 SQL（接口查）',
+              sql: `SELECT
+    date_trunc('month', m.report_date)::date AS settlement_month, -- 归属月份
+    m.sub_type,                                                   -- OnRamp(法币入金) / OffRamp(法币出金)
+    COALESCE(SUM(m.metric_amount), 0)        AS exchange_volume,  -- 兑换额（USD）
+    COALESCE(SUM(m.metric_count), 0)         AS tx_count          -- 笔数
+FROM dws.dws_sales_business_metric_daily_p m
+WHERE m.delete_time IS NULL
+  AND m.metric_code = 'crypto_exchange_volume'
+  AND m.report_date >= DATE '${d.prevStart}'
+  AND m.report_date <  DATE '${d.nextStart}'${custFilterDws}
+  -- AND (m.sale_id IN ('sale-uuid-1') OR m.am_id IN ('sale-uuid-1'))
+GROUP BY 1, 2 ORDER BY 1, 2;`
+            },
+            {
+              name: '业务原表原值 SQL（核对用）',
+              sql: `SELECT
+    CASE WHEN trade.side = 'sell' THEN 'OffRamp' ELSE 'OnRamp' END AS sub_type, -- 子类型
+    COUNT(*) AS raw_count,                                                      -- 笔数
+    COALESCE(SUM(COALESCE(fer.origin_amount, 0) * COALESCE(fer.usd_rate, 0)), 0)::numeric(20, 4) AS raw_volume -- 兑换额原值
+FROM public.crypto_assets_trades trade
+INNER JOIN public.crypto_assets_transfers fer
+    ON fer.id = trade.id AND fer.delete_time IS NULL
+WHERE trade.delete_time IS NULL
+  AND trade.scene = 'NORMAL'
+  AND trade.quote_currency = 'USD'
+  AND trade.side IN ('sell', 'buy')
+  AND trade.account_id IS NOT NULL
+  AND trade.create_time >= TIMESTAMP '${d.curStart} 00:00:00'
+  AND trade.create_time <  TIMESTAMP '${d.nextStart} 00:00:00'${custFilterRawAcct}
+GROUP BY 1 ORDER BY 1;`
+            }
+          ]
+        },
+        vol_global_acct: {
+          title: '全球账户 · 收付款（入金 Payin / 出金 Payout）',
+          api: volApi,
+          ds: '清洗表：dws.dws_sales_business_metric_daily_p ｜ 原表：public."transfer" + public.crypto_assets_transfers',
+          steps: [
+            '第 1 步（入金 Payin）：来源 <code>public."transfer"</code>，<code>status = \'Closed\'</code> 且 <code>"businessCode" IN (\'10003\', \'10007\')</code>，取 <code>SUM("usdAmount")</code>。',
+            '第 2 步（出金 Payout = 两部分之和）：① 法币出金（<code>FIAT_PAYMENT</code>）：<code>public."transfer"</code> 中 <code>"businessTypeDetail" = \'Payment\'</code> 取 <code>"usdAmount"</code>；② 加密电汇出金（<code>CRYPTO_WIRE</code>）：<code>public.crypto_assets_transfers</code> 中 <code>action = \'out\' AND recipient_type = \'wire\'</code> 取 <code>origin_amount</code>（币种均为 USD）。',
+            '第 3 步（页面计算）：卡片大字 = <code>入金 + 出金</code>；下方「入金」「出金」两行各自展示当月总额及对比上月的环比。'
+          ],
+          fields: [
+            ['account_payin / PAYIN', '全球账户入金', 'transfer.businessCode IN (\'10003\', \'10007\') 的 usdAmount'],
+            ['account_payout / FIAT_PAYMENT', '法币出金', 'transfer.businessTypeDetail = \'Payment\' 的 usdAmount'],
+            ['account_payout / CRYPTO_WIRE', '加密电汇出金', 'crypto_assets_transfers action=\'out\' & recipient_type=\'wire\' 的 origin_amount'],
+            ['total_amount / total_fee', '金额 / 手续费', '页面展示金额为 total_amount，同时在接口中留存 total_fee']
+          ],
+          tabs: [
+            {
+              name: '清洗后数仓 SQL（接口查）',
+              sql: `SELECT
+    date_trunc('month', m.report_date)::date AS settlement_month, -- 归属月份
+    m.metric_code,                                                -- account_payin(入金) / account_payout(出金)
+    m.sub_type,                                                   -- PAYIN / FIAT_PAYMENT / CRYPTO_WIRE
+    COALESCE(SUM(m.metric_amount), 0)        AS total_amount,     -- 金额（USD）
+    COALESCE(SUM(m.metric_fee), 0)           AS total_fee,        -- 手续费（USD）
+    COALESCE(SUM(m.metric_count), 0)         AS tx_count          -- 笔数
+FROM dws.dws_sales_business_metric_daily_p m
+WHERE m.delete_time IS NULL
+  AND m.metric_code IN ('account_payin', 'account_payout')
+  AND m.report_date >= DATE '${d.prevStart}'
+  AND m.report_date <  DATE '${d.nextStart}'${custFilterDws}
+  -- AND (m.sale_id IN ('sale-uuid-1') OR m.am_id IN ('sale-uuid-1'))
+GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;`
+            },
+            {
+              name: '业务原表原值 SQL（核对用）',
+              sql: `-- ① 全球账户入金（PAYIN）
+SELECT 'account_payin' AS metric_code, 'PAYIN' AS sub_type, COUNT(*) AS raw_count,
+       COALESCE(SUM(tr."usdAmount"), 0)::numeric(20,4) AS raw_amount,
+       COALESCE(SUM(tr.fee), 0)::numeric(20,4)         AS raw_fee
+FROM public."transfer" tr
+WHERE tr."deleteTime" IS NULL AND tr.status = 'Closed'
+  AND tr."businessCode" IN ('10003', '10007') AND tr."accountId" IS NOT NULL
+  AND tr."createTime" >= TIMESTAMP '${d.curStart} 00:00:00'
+  AND tr."createTime" <  TIMESTAMP '${d.nextStart} 00:00:00'
+UNION ALL
+-- ② 法币出金（FIAT_PAYMENT）
+SELECT 'account_payout', 'FIAT_PAYMENT', COUNT(*),
+       COALESCE(SUM(tr."usdAmount"), 0)::numeric(20,4),
+       COALESCE(SUM(tr.fee), 0)::numeric(20,4)
+FROM public."transfer" tr
+WHERE tr."deleteTime" IS NULL AND tr.status = 'Closed'
+  AND tr."businessTypeDetail" = 'Payment' AND tr."accountId" IS NOT NULL
+  AND tr."createTime" >= TIMESTAMP '${d.curStart} 00:00:00'
+  AND tr."createTime" <  TIMESTAMP '${d.nextStart} 00:00:00'
+UNION ALL
+-- ③ 加密电汇出金（CRYPTO_WIRE，币种均为 USD）
+SELECT 'account_payout', 'CRYPTO_WIRE', COUNT(*),
+       COALESCE(SUM(tr.origin_amount), 0)::numeric(20,4),
+       COALESCE(SUM(tr.fee), 0)::numeric(20,4)
+FROM public.crypto_assets_transfers tr
+WHERE tr.delete_time IS NULL AND tr.status = 'Closed'
+  AND tr.action = 'out' AND tr.recipient_type = 'wire' AND tr.account_id IS NOT NULL
+  AND tr.create_time >= TIMESTAMP '${d.curStart} 00:00:00'
+  AND tr.create_time <  TIMESTAMP '${d.nextStart} 00:00:00';`
+            }
+          ]
+        },
+        vol_pcard: {
+          title: '实体卡发行量（PVC / 金属 / 陶瓷 + 已订购）',
+          api: volApi,
+          ds: '清洗表：dws.dws_sales_business_metric_daily_p ｜ 原表：public."qbitPhysicalCard" + ods.ods_qbit_finance_adjustment',
+          steps: [
+            '第 1 步（已发行卡片）：来源 <code>public."qbitPhysicalCard"</code>，按 <code>"cardStyle"</code> 统计 PVC / Metal（金属）/ Ceramic（陶瓷）各自发行张数。',
+            '第 2 步（页面大字）：卡片顶部大字 = <code>PVC + 金属 + 陶瓷</code>（仅统计已发行卡总数，<b>不含</b>已订购 <code>ORDERED</code>）。',
+            '第 3 步（无环比）：按 Sprint 22 规范，实体卡数量全部<b>不做环比</b>；分隔线下方单独展示「已订购（ORDERED）」。'
+          ],
+          fields: [
+            ['cardStyle / sub_type', '卡材质 / 子类型', 'PVC / Metal（金属卡）/ Ceramic（陶瓷卡）/ Unknown；ORDERED 为调账表已订购'],
+            ['card_count', '发卡张数 / 记录数', '取 dws 表 SUM(metric_count)']
+          ],
+          tabs: [
+            {
+              name: '清洗后数仓 SQL（接口查）',
+              sql: `SELECT
+    date_trunc('month', m.report_date)::date AS settlement_month, -- 归属月份
+    m.sub_type,                                                   -- PVC / Metal / Ceramic / ORDERED
+    COALESCE(SUM(m.metric_count), 0)         AS card_count        -- 张数（ORDERED 不计入发行总数）
+FROM dws.dws_sales_business_metric_daily_p m
+WHERE m.delete_time IS NULL
+  AND m.metric_code = 'physical_card_issuance'
+  AND m.report_date >= DATE '${d.curStart}'
+  AND m.report_date <  DATE '${d.nextStart}'${custFilterDws}
+  -- AND (m.sale_id IN ('sale-uuid-1') OR m.am_id IN ('sale-uuid-1'))
+GROUP BY 1, 2 ORDER BY 1, 2;`
+            },
+            {
+              name: '业务原表原值 SQL（核对用）',
+              sql: `-- ① 已发行实体卡（按 cardStyle）
+SELECT COALESCE(NULLIF(TRIM(qpc."cardStyle"), ''), 'Unknown') AS sub_type, COUNT(*) AS raw_count
+FROM public."qbitPhysicalCard" qpc
+WHERE qpc."deleteTime" IS NULL AND qpc."accountId" IS NOT NULL
+  AND qpc."createTime" >= TIMESTAMP '${d.curStart} 00:00:00'
+  AND qpc."createTime" <  TIMESTAMP '${d.nextStart} 00:00:00'
+GROUP BY 1
+UNION ALL
+-- ② 已订购（单独统计，来源财务调整表 PHYSICAL_CARD_SALES）
+SELECT 'ORDERED' AS sub_type, COUNT(*) AS raw_count
+FROM ods.ods_qbit_finance_adjustment a
+WHERE a.delete_time IS NULL AND a.status = 'Approved'
+  AND a.adjustment_type = 'PHYSICAL_CARD_SALES' AND a.root_account_id IS NOT NULL
+  AND a.business_date >= DATE '${d.curStart}'
+  AND a.business_date <  DATE '${d.nextStart}';`
+            }
+          ]
+        },
+        vol_pcard_ordered: {
+          title: '实体卡 · 已订购（ORDERED，单独统计）',
+          api: volApi,
+          ds: '业务库：public.qbit_finance_adjustment → 数仓：ods.ods_qbit_finance_adjustment → dws_sales_business_metric_daily_p',
+          steps: [
+            '第 1 步：财务在「财务调整」页录入类型为 <code>PHYSICAL_CARD_SALES</code>（实体卡销售）的记录，落入 <code>public.qbit_finance_adjustment</code> 并同步至 <code>ods.ods_qbit_finance_adjustment</code>。',
+            '第 2 步：清洗脚本筛选 <code>status = \'Approved\'</code> 且未软删的记录，按 <code>business_date</code> 归属日期统计记录条数 <code>COUNT(*)</code>，写入 <code>sub_type = \'ORDERED\'</code>。',
+            '第 3 步：页面单独一行展示，不并入已发行实体卡总数，也不计入业绩趋势图。'
+          ],
+          fields: [
+            ['adjustment_type', '调账类型', '固定筛选 PHYSICAL_CARD_SALES（实体卡销售）'],
+            ['business_date', '业务日期', '清洗时直接作为 dws 表的 report_date'],
+            ['ordered_count', '已订购数量', '当前按符合条件的记录条数 COUNT(*) 统计']
+          ],
+          tabs: [
+            {
+              name: '数仓清洗结果 SQL',
+              sql: `SELECT COALESCE(SUM(m.metric_count), 0) AS ordered_count -- 已订购数量
+FROM dws.dws_sales_business_metric_daily_p m
+WHERE m.delete_time IS NULL
+  AND m.metric_code = 'physical_card_issuance'
+  AND m.sub_type    = 'ORDERED'
+  AND m.report_date >= DATE '${d.curStart}'
+  AND m.report_date <  DATE '${d.nextStart}'${custFilterDws};`
+            },
+            {
+              name: '调账原表核对 SQL',
+              sql: `SELECT COUNT(*) AS raw_ordered_count -- 调账表已生效实体卡销售记录条数
+FROM ods.ods_qbit_finance_adjustment a
+WHERE a.delete_time IS NULL
+  AND a.status = 'Approved'
+  AND a.adjustment_type = 'PHYSICAL_CARD_SALES'
+  AND a.business_date >= DATE '${d.curStart}'
+  AND a.business_date <  DATE '${d.nextStart}';`
+            }
+          ]
+        },
+        tr_chart: {
+          title: '业绩趋势图（8 大指标一次性返回）',
+          api: 'POST /api/admin/sale/performance/v2/trends/chart',
+          ds: '数仓 @DS("dw") · dws_sales_performance_* + dws_sales_business_metric_daily_p',
+          steps: [
+            '第 1 步（时间轴）：从 <code>2026-01</code> 起最多取近 12 个自然月（到当前选中月 ' + d.ym + '），无数据的月份自动补 0，保证折线不断裂。',
+            '第 2 步（财务 3 条曲线）：<code>grossProfit</code>（毛利）、<code>grossRevenue</code>（总收入）、<code>effectiveRevenue</code>（有效收入）均按应计口径（<code>NON_API_RECEIVED + API_RECEIVABLE</code>）按月汇总。',
+            '第 3 步（TPV 5 条曲线）：从 <code>dws_sales_business_metric_daily_p</code> 按月汇总；<code>physicalCardIssuance</code> 取 <code>total_count</code> 且自动排除 <code>ORDERED</code>，其余 4 项（卡消费、加密兑换、入金、出金）取 <code>total_amount</code>。',
+            '第 4 步（对比范围切换）：选「当前范围合计」走单线 SQL；选「销售负责人」或「团队」走多线 SQL，每个销售/团队输出一条独立折线（且 8 大指标一次返回，前端切指标下拉框无需重调接口）。'
+          ],
+          fields: [
+            ['settlement_month', '自然月', '横轴月份（2026-01 起近 12 个月）'],
+            ['total_gp / total_gross_revenue / total_effective_revenue', '毛利 / 总收入 / 有效收入', '财务 3 项趋势曲线（应计口径）'],
+            ['metric_code', 'TPV 指标编码', 'card_net_spend / crypto_exchange_volume / account_payin / account_payout / physical_card_issuance'],
+            ['total_amount / total_count', 'TPV 金额 / 实体卡张数', '实体卡趋势取 total_count（不含 ORDERED），其余 4 项取 total_amount']
+          ],
+          tabs: [
+            {
+              name: '财务 3 项趋势（单线 · detail_p）',
+              sql: `SELECT
+    d.settlement_month,                                         -- 自然月（横轴）
+    d.revenue_type,                                             -- 取 NON_API_RECEIVED + API_RECEIVABLE 应计合计
+    COALESCE(SUM(d.gross_revenue), 0)     AS total_gross_revenue,     -- 总收入
+    COALESCE(SUM(d.effective_revenue), 0) AS total_effective_revenue, -- 有效收入
+    COALESCE(SUM(d.gp), 0)                AS total_gp                 -- 毛利润
+FROM dws.dws_sales_performance_detail_p d
+WHERE d.delete_time IS NULL
+  AND d.settlement_month >= DATE '2026-01-01'
+  AND d.settlement_month <= DATE '${d.curStart}'
+  -- AND (d.sale_id IN (...) OR d.am_id IN (...))
+GROUP BY d.settlement_month, d.revenue_type
+ORDER BY d.settlement_month ASC;`
+            },
+            {
+              name: 'TPV 5 项趋势（单线 · daily_p）',
+              sql: `SELECT
+    date_trunc('month', m.report_date)::date AS settlement_month, -- 自然月（横轴）
+    m.metric_code,                                                -- 5 大 TPV 指标编码
+    COALESCE(SUM(m.metric_amount), 0)        AS total_amount,     -- 金额（前 4 项指标取此列）
+    COALESCE(SUM(m.metric_count), 0)         AS total_count       -- 张数（实体卡取此列，已排除 ORDERED）
+FROM dws.dws_sales_business_metric_daily_p m
+WHERE m.delete_time IS NULL
+  AND m.report_date >= DATE '2026-01-01'
+  AND m.report_date <  DATE '${d.nextStart}'
+  AND NOT (m.metric_code = 'physical_card_issuance' AND m.sub_type = 'ORDERED')
+  -- AND (m.sale_id IN (...) OR m.am_id IN (...))
+GROUP BY 1, 2 ORDER BY 1 ASC;`
+            },
+            {
+              name: 'TPV 5 项趋势（销售多线对比）',
+              sql: `SELECT u.owner_id AS sale_id, u.settlement_month, u.metric_code,
+       COALESCE(SUM(u.metric_amount), 0) AS total_amount, -- 金额
+       COALESCE(SUM(u.metric_count), 0)  AS total_count   -- 实体卡张数
+FROM (
+    SELECT m.sale_id AS owner_id, date_trunc('month', m.report_date)::date AS settlement_month,
+           m.metric_code, m.metric_amount, m.metric_count
+    FROM dws.dws_sales_business_metric_daily_p m
+    WHERE m.delete_time IS NULL AND m.sale_id IS NOT NULL
+      AND m.report_date >= DATE '2026-01-01' AND m.report_date < DATE '${d.nextStart}'
+      AND NOT (m.metric_code = 'physical_card_issuance' AND m.sub_type = 'ORDERED')
+    UNION ALL
+    SELECT m.am_id AS owner_id, date_trunc('month', m.report_date)::date AS settlement_month,
+           m.metric_code, m.metric_amount, m.metric_count
+    FROM dws.dws_sales_business_metric_daily_p m
+    WHERE m.delete_time IS NULL AND m.am_id IS NOT NULL AND (m.sale_id IS NULL OR m.am_id <> m.sale_id)
+      AND m.report_date >= DATE '2026-01-01' AND m.report_date < DATE '${d.nextStart}'
+      AND NOT (m.metric_code = 'physical_card_issuance' AND m.sub_type = 'ORDERED')
+) u
+GROUP BY 1, 2, 3 ORDER BY 1 ASC, 2 ASC;`
+            }
+          ]
+        },
+        tr_owner_rank: {
+          title: '销售负责人业绩排名',
+          api: 'POST /api/admin/sale/performance/v2/trends/owner-rank（& /owner-rank/export）',
+          ds: '数仓 @DS("dw") · dws.dws_sales_performance_summary_p',
+          steps: [
+            '第 1 步：一次查出当月（' + d.curStart + '）与上月（' + d.prevStart + '）每位销售（<code>sale_id</code>，汇总表已含该人作为 Sale 与 AM 的去重业绩）的三类 <code>revenue_type</code> 数据。',
+            '第 2 步（页面各列公式）：总收入 / 有效收入 / 毛利润均取当月应计口径（<code>NON_API_RECEIVED + API_RECEIVABLE</code>）；毛利环比 = <code>(当月毛利 - 上月毛利) ÷ |上月毛利|</code>；毛利率 = <code>当月毛利 ÷ 当月有效收入</code>。',
+            '第 3 步（未回款毛利）：先算 <code>API回款比例 = MIN(API实收有效收入 ÷ API应收有效收入, 1)</code>，未回款毛利 = <code>MAX(API应收有效收入 - API实收有效收入, 0) - API应收成本 × (1 - API回款比例)</code>。',
+            '第 4 步（排序）：按当月毛利润降序排列，剔除当期全 0 销售。'
+          ],
+          fields: [
+            ['sale_id', '销售负责人 ID', '对应页面「销售负责人」姓名与当前所属团队（后端批量回填）'],
+            ['settlement_month', '结算月份', '同时查当月（展示列）与上月（算毛利环比）'],
+            ['revenue_type', '事实类型', 'NON_API_RECEIVED / API_RECEIVABLE / API_RECEIVED'],
+            ['total_gross_revenue / total_effective_revenue / total_gp', '总收入 / 有效收入 / 毛利润', '应计口径下直接相加展示']
+          ],
+          tabs: [
+            {
+              name: '后端实际 SQL（selectOwnerRawFromSummary）',
+              sql: `SELECT
+    s.sale_id,                                                  -- 销售负责人 ID
+    s.settlement_month,                                         -- 当月 / 上月
+    s.revenue_type,                                             -- 事实类型
+    COALESCE(SUM(s.total_gross_revenue), 0)     AS total_gross_revenue,     -- 总收入
+    COALESCE(SUM(s.total_effective_revenue), 0) AS total_effective_revenue, -- 有效收入
+    COALESCE(SUM(s.total_cogs), 0)              AS total_cogs,              -- 销售成本
+    COALESCE(SUM(s.total_physical_card_gp), 0)  AS total_physical_card_gp,  -- 实体卡毛利
+    COALESCE(SUM(s.total_gp), 0)                AS total_gp                 -- 毛利润
+FROM dws.dws_sales_performance_summary_p s
+WHERE s.delete_time IS NULL
+  AND s.settlement_month IN (DATE '${d.curStart}', DATE '${d.prevStart}')
+  -- AND s.sale_id IN (...)
+GROUP BY s.sale_id, s.settlement_month, s.revenue_type;`
+            }
+          ]
+        },
+        cust_portfolio: {
+          title: '客户组合列表与顶部筛选计数',
+          api: 'POST /api/admin/sale/performance/v2/customers/page（& /customers/export）',
+          ds: '数仓 @DS("dw") · dws.dws_sales_performance_detail_p',
+          steps: [
+            '第 1 步：一次查出当月（' + d.curStart + '）与上月（' + d.prevStart + '）按 <code>root_account_id</code> 聚合的明细行，当期收入/毛利/未回款全为 0 的客户自动剔除。',
+            '第 2 步（页面各列公式）：收入/有效收入/毛利润均取当月应计口径；毛利环比 = <code>(当月毛利 - 上月毛利) ÷ |上月毛利|</code>；未回款收入 = <code>MAX(API应收有效收入 - API实收有效收入, 0)</code>；逾期 = 过次月 20 号（' + d.dueDate + '）且未回款 > 0 时等于未回款收入。',
+            '第 3 步（顶部计数 & 快捷筛选）：<code>GROWING</code>（毛利环比 > 0）、<code>DECLINING</code>（毛利环比 < 0）、<code>NEGATIVE_GP</code>（本期毛利 < 0）、<code>OVERDUE</code>（逾期 > 0），按本期毛利降序分页。'
+          ],
+          fields: [
+            ['root_account_id', '顶层根账户 ID', '页面「客户」行主键，后端批量回填客户名与 displayId'],
+            ['sale_id / am_id', '归属销售 / AM', '当期优先，缺失时回退上月归属'],
+            ['product', '启用产品', '合并去重展示在「已启用产品」列'],
+            ['total_gross_revenue / total_effective_revenue / total_gp', '收入 / 有效收入 / 毛利润', '当月应计口径聚合展示']
+          ],
+          tabs: [
+            {
+              name: '后端实际 SQL（selectCustomerPortfolioRaw）',
+              sql: `SELECT
+    d.root_account_id,                                      -- 顶层客户 ID
+    MAX(d.sale_id)                        AS sale_id,       -- 归属销售
+    MAX(d.am_id)                          AS am_id,         -- 归属 AM
+    d.settlement_month, d.product, d.revenue_type,          -- 月份 / 产品 / 事实类型
+    COALESCE(SUM(d.gross_revenue), 0)     AS total_gross_revenue,     -- 总收入
+    COALESCE(SUM(d.rebate_amount), 0)     AS total_rebate,            -- 返利
+    COALESCE(SUM(d.effective_revenue), 0) AS total_effective_revenue, -- 有效收入
+    COALESCE(SUM(d.cogs), 0)              AS total_cogs,              -- 成本
+    COALESCE(SUM(d.physical_card_gp), 0)  AS total_physical_card_gp,  -- 实体卡毛利
+    COALESCE(SUM(d.gp), 0)                AS total_gp                 -- 毛利润
+FROM dws.dws_sales_performance_detail_p d
+WHERE d.delete_time IS NULL
+  AND d.settlement_month IN (DATE '${d.curStart}', DATE '${d.prevStart}')
+  -- AND (d.sale_id IN (...) OR d.am_id IN (...))
+GROUP BY d.root_account_id, d.settlement_month, d.product, d.revenue_type;`
+            }
+          ]
+        },
+        cust_sparkline: {
+          title: '客户列表 · 近 6 个月毛利缩略图（gpTrend）',
+          api: 'POST /api/admin/sale/performance/v2/customers/page（内嵌 gpTrend 字段）',
+          ds: '数仓 @DS("dw") · dws.dws_sales_performance_detail_p',
+          steps: [
+            '第 1 步：列表完成分页后，拿到当前页的客户 ID 列表（最多 100 个），再发 1 条 SQL 批量查这些客户近 6 个月（' + d.sparkStart + ' ~ ' + d.curStart + '）的应计毛利。',
+            '第 2 步：后端按连续 6 个自然月补 0，填回每行客户的 <code>gpTrend</code>；前端画成迷你折线图（末月 >= 首月绿色，否则红色）。'
+          ],
+          fields: [
+            ['root_account_id', '顶层客户 ID', '当前页客户列表'],
+            ['settlement_month', '自然月', '近 6 个月时间轴（不早于 2026-01）'],
+            ['gp', '月度应计毛利', 'NON_API_RECEIVED + API_RECEIVABLE 毛利之和']
+          ],
+          tabs: [
+            {
+              name: '后端实际 SQL（selectCustomerSparklineRaw）',
+              sql: `SELECT
+    d.root_account_id,                                  -- 顶层客户 ID
+    d.settlement_month,                                 -- 自然月
+    COALESCE(SUM(d.effective_revenue), 0) AS effective_revenue, -- 月度有效收入
+    COALESCE(SUM(d.gp), 0)                AS gp                 -- 月度应计毛利（缩略图 Y 轴）
+FROM dws.dws_sales_performance_detail_p d
+WHERE d.delete_time IS NULL
+  AND d.settlement_month >= DATE '${d.sparkStart}'
+  AND d.settlement_month <= DATE '${d.curStart}'
+  AND d.revenue_type IN ('NON_API_RECEIVED', 'API_RECEIVABLE')
+  AND d.root_account_id IN ('account-uuid-1', 'account-uuid-2')
+  -- AND (d.sale_id IN (...) OR d.am_id IN (...))
+GROUP BY d.root_account_id, d.settlement_month
+ORDER BY d.root_account_id ASC, d.settlement_month ASC;`
+            }
+          ]
+        },
+        cust_detail: {
+          title: '客户 360 详情（本期/YTD 毛利、12 月双趋势、产品贡献）',
+          api: 'POST /api/admin/sale/performance/v2/customers/detail',
+          ds: '数仓 @DS("dw") · dws.dws_sales_performance_detail_p',
+          steps: [
+            '第 1 步：一次查出该客户 <code>2026-01</code> 起最多近 12 个月的全部产品业绩行（按 <code>settlement_month ASC</code> 排序）。',
+            '第 2 步（顶部 3 张卡）：① 本期毛利 = 当月应计 <code>SUM(gp)</code>；② 年初至今毛利（YTD）= 与当前月同属一个自然年（2026）的所有应计月毛利之和；③ 毛利率 = 当月毛利 ÷ 当月有效收入。',
+            '第 3 步（双折线趋势）：按连续月轴补 0 分别输出 <code>gpTrend</code>（青色毛利线）与 <code>effectiveRevenueTrend</code>（蓝色有效收入线）。',
+            '第 4 步（产品贡献表）：仅取当月应计行按产品聚合，按毛利降序排列；归属销售/AM 优先取当月，缺失回退历史最近月。'
+          ],
+          fields: F_PERF_CORE,
+          tabs: [
+            {
+              name: '后端实际 SQL（selectCustomerDetailRaw）',
+              sql: `SELECT
+    d.root_account_id,                                      -- 顶层客户 ID
+    MAX(d.sale_id) AS sale_id, MAX(d.am_id) AS am_id,       -- 归属销售 / AM
+    d.settlement_month, d.product, d.revenue_type,          -- 月份 / 产品 / 事实类型
+    COALESCE(SUM(d.gross_revenue), 0)     AS total_gross_revenue,     -- 总收入
+    COALESCE(SUM(d.rebate_amount), 0)     AS total_rebate,            -- 返利
+    COALESCE(SUM(d.effective_revenue), 0) AS total_effective_revenue, -- 有效收入
+    COALESCE(SUM(d.cogs), 0)              AS total_cogs,              -- 成本
+    COALESCE(SUM(d.physical_card_gp), 0)  AS total_physical_card_gp,  -- 实体卡毛利
+    COALESCE(SUM(d.gp), 0)                AS total_gp                 -- 毛利润
+FROM dws.dws_sales_performance_detail_p d
+WHERE d.delete_time IS NULL
+  AND d.root_account_id = 'root-account-uuid'
+  AND d.settlement_month >= DATE '2026-01-01'
+  AND d.settlement_month <= DATE '${d.curStart}'
+  -- AND (d.sale_id IN (...) OR d.am_id IN (...))
+GROUP BY d.root_account_id, d.settlement_month, d.product, d.revenue_type
+ORDER BY d.settlement_month ASC;`
+            }
+          ]
+        },
+        cust_detail_uncollected: {
+          title: '客户 360 · 已开票未回款',
+          api: 'POST /api/admin/sale/performance/v2/customers/detail',
+          ds: '数仓 @DS("dw") · dws.dws_sales_performance_detail_p',
+          steps: [
+            '第 1 步：筛选该客户当月（' + d.curStart + '）的 <code>API_RECEIVABLE</code> 与 <code>API_RECEIVED</code> 有效收入。',
+            '第 2 步：页面展示值 = <code>MAX(API应收有效收入 - API实收有效收入, 0)</code>。'
+          ],
+          fields: [
+            ['uncollected_effective_revenue', '单客户未回款有效收入', 'MAX(API_RECEIVABLE - API_RECEIVED, 0)']
+          ],
+          tabs: [
+            {
+              name: '单客户核对 SQL',
+              sql: `SELECT
+    GREATEST(
+        COALESCE(SUM(CASE WHEN revenue_type = 'API_RECEIVABLE' THEN effective_revenue ELSE 0 END), 0)
+      - COALESCE(SUM(CASE WHEN revenue_type = 'API_RECEIVED'   THEN effective_revenue ELSE 0 END), 0),
+        0
+    ) AS uncollected_effective_revenue -- 单客户未回款有效收入
+FROM dws.dws_sales_performance_detail_p
+WHERE delete_time IS NULL
+  AND root_account_id = 'root-account-uuid'
+  AND settlement_month = DATE '${d.curStart}';`
+            }
+          ]
+        },
+        cust_detail_overdue: {
+          title: '客户 360 · 逾期（次月 20 号后子集）',
+          api: 'POST /api/admin/sale/performance/v2/customers/detail',
+          ds: '数仓 @DS("dw") · dws.dws_sales_performance_detail_p',
+          steps: [
+            '第 1 步：到期日 = 次月 20 号（<code>' + d.dueDate + '</code>）。',
+            '第 2 步：当前日期 > <code>' + d.dueDate + '</code> 且单客户未回款有效收入 > 0 时，整笔未回款有效收入计为逾期，否则为 0。'
+          ],
+          fields: [
+            ['due_date', '到期日', '次月 20 号（' + d.dueDate + '）'],
+            ['overdue_revenue', '单客户逾期金额', '逾期后等于 uncollected_eff，否则为 0']
+          ],
+          tabs: [
+            {
+              name: '单客户逾期核对 SQL',
+              sql: `WITH base AS (
+    SELECT GREATEST(
+        COALESCE(SUM(CASE WHEN revenue_type = 'API_RECEIVABLE' THEN effective_revenue ELSE 0 END), 0)
+      - COALESCE(SUM(CASE WHEN revenue_type = 'API_RECEIVED'   THEN effective_revenue ELSE 0 END), 0), 0
+    ) AS uncollected_eff
+    FROM dws.dws_sales_performance_detail_p
+    WHERE delete_time IS NULL
+      AND root_account_id = 'root-account-uuid'
+      AND settlement_month = DATE '${d.curStart}'
+)
+SELECT DATE '${d.dueDate}' AS due_date, uncollected_eff,
+       CASE WHEN CURRENT_DATE > DATE '${d.dueDate}' AND uncollected_eff > 0 THEN uncollected_eff ELSE 0 END AS overdue_revenue
+FROM base;`
+            }
+          ]
+        },
+        adj_impact: {
+          title: '财务调整 · 顶部 3 张影响汇总卡',
+          api: 'POST /api/admin/sale/finance-adjustment/page（impact 字段）',
+          ds: '业务库 · public.qbit_finance_adjustment',
+          steps: [
+            '第 1 步：复用下方台账列表完全一致的筛选条件（固定 <code>delete_time IS NULL AND status = \'Approved\'</code>）。',
+            '第 2 步：页面 3 张卡分别展示：① 调整收入影响 = <code>SUM(revenue_delta)</code>；② 调整有效收入影响 = <code>SUM(revenue_delta - rebate_delta)</code>；③ 调整毛利影响 = <code>SUM(revenue_delta - rebate_delta - cogs_delta)</code>。'
+          ],
+          fields: [
+            ['total_count', '生效调账条数', '当前筛选条件下的记录总数'],
+            ['total_revenue_delta', '调整收入影响', 'SUM(revenue_delta)'],
+            ['total_rebate_delta', '返利变动合计', 'SUM(rebate_delta)'],
+            ['total_effective_revenue_delta', '调整有效收入影响', 'SUM(revenue_delta - rebate_delta)'],
+            ['total_cogs_delta', '成本变动合计', 'SUM(cogs_delta)'],
+            ['total_gp_delta', '调整毛利影响', 'SUM(revenue_delta - rebate_delta - cogs_delta)']
+          ],
+          tabs: [
+            {
+              name: '后端实际 SQL（selectAdjustmentImpact）',
+              sql: `SELECT
+    COUNT(1)                                                          AS total_count,                   -- 生效条数
+    COALESCE(SUM(t.revenue_delta), 0)                                 AS total_revenue_delta,           -- 调整收入影响
+    COALESCE(SUM(t.rebate_delta), 0)                                  AS total_rebate_delta,            -- 返利变动合计
+    COALESCE(SUM(t.revenue_delta - t.rebate_delta), 0)                AS total_effective_revenue_delta, -- 调整有效收入影响
+    COALESCE(SUM(t.cogs_delta), 0)                                    AS total_cogs_delta,              -- 成本变动合计
+    COALESCE(SUM(t.revenue_delta - t.rebate_delta - t.cogs_delta), 0) AS total_gp_delta                 -- 调整毛利影响
+FROM public.qbit_finance_adjustment t
+WHERE t.delete_time IS NULL
+  AND t.status = 'Approved'
+  AND t.settlement_month = DATE '${d.curStart}'
+  -- 可选：product / channel / adjustment_type / sale_id / root_account_id / keyword
+;`
+            }
+          ]
+        },
+        adj_list: {
+          title: '财务调整台账分页与导出',
+          api: 'POST /api/admin/sale/finance-adjustment/page（& /export）',
+          ds: '业务库 · public.qbit_finance_adjustment',
+          steps: [
+            '第 1 步：直查业务库 <code>public.qbit_finance_adjustment</code>（录入/修改/批量导入均直接生效为 <code>Approved</code>，实时可见）。',
+            '第 2 步：SQL 现场计算衍生列 <code>effective_revenue_delta</code> 与 <code>gp_delta</code>，按 <code>business_date DESC, id DESC</code> 倒序分页。',
+            '第 3 步：客户名称、销售/AM 姓名与操作人姓名由 Java 服务层按当前页 ID 批量回填，不在 SQL 里做跨表 JOIN。'
+          ],
+          fields: [
+            ['adjustment_code / source_ref', '调账单号 / 来源编号', 'source_ref 在活跃记录内全局唯一防重'],
+            ['product / channel', '产品 / 渠道', '仅 qbit_card 必填渠道（IQ / BB / BZ），其他产品为空'],
+            ['adjustment_type', '调整类型', 'BILLING_CREDIT / CUSTOMER_COMPENSATION / CUSTOMER_REBATE / PHYSICAL_CARD_SALES / API_ACCESS_FEE / OTHER'],
+            ['revenue_delta / rebate_delta / cogs_delta', '收入 / 返利 / 成本变动', '三项不可同时为 0；毛利变动 = revenue - rebate - cogs'],
+            ['collection_status', '回款状态', 'COLLECTED / UNPAID / UNBILLED / NA']
+          ],
+          tabs: [
+            {
+              name: '后端实际 SQL（selectAdjustmentPage）',
+              sql: `SELECT
+    t.id, t.adjustment_code, t.root_account_id, t.sale_id, t.am_id,
+    t.product, t.channel, t.business_date, t.settlement_month, t.adjustment_type,
+    t.revenue_delta, t.rebate_delta,
+    (t.revenue_delta - t.rebate_delta)                AS effective_revenue_delta, -- 有效收入变动
+    t.cogs_delta,
+    (t.revenue_delta - t.rebate_delta - t.cogs_delta) AS gp_delta,                -- 毛利变动
+    t.collection_status, t.source_ref, t.status, t.reason, t.import_source,
+    t.create_time, t.update_time
+FROM public.qbit_finance_adjustment t
+WHERE t.delete_time IS NULL
+  AND t.status = 'Approved'
+  AND t.settlement_month = DATE '${d.curStart}'
+ORDER BY t.business_date DESC, t.id DESC;`
+            }
+          ]
+        }
+      };
+
+      return specs[key] || specs.ov_summary;
+    }
+
+    let currentSqlText = '';
+    function openSqlModal(key, tabIdx = 0, extraCtx = '') {
+      const spec = getSqlSpec(key, extraCtx);
+      const safeIdx = Math.min(Math.max(0, tabIdx), spec.tabs.length - 1);
+      const activeTab = spec.tabs[safeIdx];
+      currentSqlText = activeTab.sql;
+      const d = sqlDateCtx();
+
+      const stepsHtml = spec.steps && spec.steps.length
+        ? `<div class="sql-section-title">一、页面计算逻辑（数据怎么算出来的）</div>
+           <ol class="sql-steps">${spec.steps.map(s => `<li>${s}</li>`).join('')}</ol>`
+        : '';
+
+      const fieldsHtml = spec.fields && spec.fields.length
+        ? `<div class="sql-section-title">二、SQL 字段中文对照表</div>
+           <div class="sql-field-wrap"><table class="sql-field-table">
+             <thead><tr><th>SQL 字段</th><th>中文名称</th><th>含义 / 枚举说明</th></tr></thead>
+             <tbody>${spec.fields.map(([col, cn, desc]) =>
+               `<tr><td>${esc(col)}</td><td>${esc(cn)}</td><td>${esc(desc)}</td></tr>`
+             ).join('')}</tbody>
+           </table></div>`
+        : '';
+
+      const tabsHtml = spec.tabs.length > 1
+        ? `<div class="sql-tabs">${spec.tabs.map((t, i) =>
+            `<button type="button" class="${i === safeIdx ? 'active' : ''}" onclick="openSqlModal('${key}',${i},'${extraCtx}')">${esc(t.name)}</button>`
+          ).join('')}</div>`
+        : '';
+
+      $('modal').innerHTML = `<div class="dialog sql-dialog">
+        <div class="head">
+          <h2>${esc(spec.title)}</h2>
+          ${btn('关闭', 'closeModal()')}
+        </div>
+        <div class="sql-meta">
+          <div><span>对应后端接口</span><b>${esc(spec.api)}</b></div>
+          <div><span>数据源与表</span><b>${esc(spec.ds)}</b></div>
+        </div>
+        ${stepsHtml}
+        ${fieldsHtml}
+        <div class="sql-section-title">三、可执行查询 SQL</div>
+        ${tabsHtml}
+        <div class="sql-copy-bar">
+          <span class="muted tiny">已自动代入当前选中月份（${d.ym}），可直接复制执行</span>
+          <button type="button" class="secondary" onclick="copySqlCode(this)">复制 SQL</button>
+        </div>
+        <div class="sql-code-wrap"><pre class="sql-code-box"><code>${esc(activeTab.sql)}</code></pre></div>
+      </div>`;
+      $('modal').classList.remove('hidden');
+    }
+
+    function copySqlCode(btnEl) {
+      const finish = () => {
+        const old = btnEl.textContent;
+        btnEl.textContent = '已复制 ✓';
+        setTimeout(() => { btnEl.textContent = old; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentSqlText).then(finish).catch(() => fallbackCopy(finish));
+      } else {
+        fallbackCopy(finish);
+      }
+    }
+
+    function fallbackCopy(cb) {
+      const ta = document.createElement('textarea');
+      ta.value = currentSqlText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      cb();
     }
 
     render();

@@ -1,7 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-08-20
--- Updated Time:   2026-12-14 12:37:53
+-- Updated Time:   2026-12-29 07:04:06
 -- Description:    销售佣金8号前预估物化视图 v3
 -- Notes:
 --   1. 基于 v1，新增结汇成本、线下退款、收入调整、返现调整、线下实体卡制卡费的支持；
@@ -26,6 +26,8 @@
 --   18. 实体卡毛利、费率和佣金单独输出；实体卡佣金计入 estimated_commission 总额。
 --   19. 实体卡毛利按 provider 渠道维度读取并挂载；各渠道沿用相同的部门费率规则。
 --   20. API 月度实收按产品新指标拆分；旧 open_api/month_revenue 仅扣除同维度新码金额，保留未拆分余额。
+--   21. Global Payouts 收入读取 dws_metrics_sales_revenue_monthly 的 global_payouts/main，佣金规则和活跃天数沿用 group_account。
+--       Payment/Wire fee_cost、BZ PAYOUT_FEE 和 SETTLEMENT_COST 归 global_payouts；CL 及非 PAYOUT_FEE 的 BZ 成本留在 group_account。
 --********************************************************************--
 
 DROP MATERIALIZED VIEW IF EXISTS "dws"."mv_sales_commission_recent_estimate";
@@ -203,6 +205,8 @@ revenue_base_raw AS (
       OR (r.product = 'crypto_connect' AND r.metric_code = 'main'
           AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
       OR (r.product = 'global_account' AND r.metric_code = 'main'
+          AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
+      OR (r.product = 'global_payouts' AND r.metric_code = 'main'
           AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
       OR (r.product = 'qbit_card' AND r.metric_code = 'main'
           AND r.settlement_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date)
@@ -505,7 +509,7 @@ revenue_base AS (
     collection_month,
     payable_settlement_month
 ),
--- 全球账户收入不带 provider；BZ/CL 成本按客户月度汇总为未分渠道成本，统一分摊到 group_account。
+-- 全球账户收入不带 provider；CL 及非 PAYOUT_FEE 的 BZ 成本归 group_account，BZ PAYOUT_FEE、结汇成本和 payment_transaction_record fee_cost 归 global_payouts。
 global_account_channel_cost AS (
   SELECT
     source_month AS settlement_month,
@@ -519,15 +523,32 @@ global_account_channel_cost AS (
   WHERE c.delete_time IS NULL
     AND c.source_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
     AND c.product_line = 'GLOBAL_ACCOUNT'
-    AND c.provider IN ('BZ', 'CL')
+    AND (c.provider = 'CL' OR (c.provider = 'BZ' AND c.cost_type <> 'PAYOUT_FEE'))
   GROUP BY c.source_month, COALESCE(aar.root_id, c.account_id)
 ),
--- v2: 全球账户结汇成本同样作为未分渠道成本，避免与无 provider 的收入匹配失败。
-global_account_settlement_cost AS (
+-- BZ 出金手续费归到 Global Payouts，底表 product_line 仍保持 GLOBAL_ACCOUNT。
+global_payouts_channel_cost AS (
   SELECT
     source_month AS settlement_month,
     COALESCE(aar.root_id, c.account_id) AS root_account_id,
-    'group_account' AS product,
+    'global_payouts' AS product,
+    NULL::varchar AS provider,
+    SUM(COALESCE(c.cost_amount, 0))::numeric(20,4) AS cogs
+  FROM "dwm"."dwm_finance_channel_cost_p" c
+  LEFT JOIN account_root_relation aar ON aar.account_id = c.account_id
+  WHERE c.delete_time IS NULL
+    AND c.source_month >= date_trunc('month', CURRENT_DATE - interval '6 months')::date
+    AND c.product_line = 'GLOBAL_ACCOUNT'
+    AND c.provider = 'BZ'
+    AND c.cost_type = 'PAYOUT_FEE'
+  GROUP BY c.source_month, COALESCE(aar.root_id, c.account_id)
+),
+-- CNY 结汇服务于 Payment 出金，归入 Global Payouts。
+global_payouts_settlement_cost AS (
+  SELECT
+    source_month AS settlement_month,
+    COALESCE(aar.root_id, c.account_id) AS root_account_id,
+    'global_payouts' AS product,
     NULL::varchar AS provider,
     SUM(COALESCE(c.cost_amount, 0))::numeric(20,4) AS cogs
   FROM "dwm"."dwm_finance_channel_cost_p" c
@@ -697,11 +718,11 @@ qbit_card_physical_gp AS (
   GROUP BY r.settlement_month, r.root_account_id, r.provider
 ),
 -- v2: 全球账户离线 fee_cost（从 payment_transaction_record 直接查询）
-global_account_offline_fee_cost AS (
+global_payouts_offline_fee_cost AS (
   SELECT
     date_trunc('month', ptr.submit_time)::date AS settlement_month,
     COALESCE(aar.root_id, ptr.account_id) AS root_account_id,
-    'group_account' AS product,
+    'global_payouts' AS product,
     NULL::varchar AS provider,
     SUM(
       COALESCE(
@@ -868,7 +889,9 @@ v_cost_by_account_product AS (
     SELECT settlement_month, root_account_id, product, provider, cogs FROM global_account_channel_cost
     UNION ALL
     -- v2: 结汇成本
-    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_account_settlement_cost
+    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_payouts_channel_cost
+    UNION ALL
+    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_payouts_settlement_cost
     UNION ALL
     SELECT settlement_month, root_account_id, product, provider, cogs FROM qbit_card_bb_cost
     UNION ALL
@@ -883,7 +906,7 @@ v_cost_by_account_product AS (
     SELECT settlement_month, root_account_id, product, provider, cogs FROM crypto_acceptance_cost
     UNION ALL
     -- v2: 全球账户离线 fee_cost
-    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_account_offline_fee_cost
+    SELECT settlement_month, root_account_id, product, provider, cogs FROM global_payouts_offline_fee_cost
     UNION ALL
     -- v2: 线下退款（所有 product_line）
     SELECT settlement_month, root_account_id, product, provider, cogs FROM offline_refund_cost
@@ -1220,10 +1243,10 @@ estimate_base_pre_physical_gp AS (
         THEN 0
       WHEN b.product = 'qbit_card'
         THEN ((b.settlement_month + interval '1 month')::date - a.card_active_time::date)
-      WHEN b.product = 'group_account'
+      WHEN b.product IN ('group_account', 'global_payouts')
        AND (a.global_active_time IS NULL OR a.global_active_time::date > (b.settlement_month + interval '1 month')::date)
         THEN 0
-      WHEN b.product = 'group_account'
+      WHEN b.product IN ('group_account', 'global_payouts')
         THEN ((b.settlement_month + interval '1 month')::date - a.global_active_time::date)
       WHEN b.product = 'crypto'
        AND (a.crypto_active_time IS NULL OR a.crypto_active_time::date > (b.settlement_month + interval '1 month')::date)
@@ -1334,7 +1357,7 @@ rule_candidates AS (
   FROM channel_gp_finalized b
   LEFT JOIN "dim"."dim_sales_commission_rule" r
     ON r.department_id = b.department_id
-   AND (r.product IS NULL OR r.product = b.product)
+   AND (r.product IS NULL OR r.product = CASE WHEN b.product = 'global_payouts' THEN 'group_account' ELSE b.product END)
    AND (r.provider IS NULL OR r.provider = b.provider)
    AND (r.item IS NULL OR r.item = b.item)
    AND (r.invite_type = 'all' OR r.invite_type = b.invite_type)

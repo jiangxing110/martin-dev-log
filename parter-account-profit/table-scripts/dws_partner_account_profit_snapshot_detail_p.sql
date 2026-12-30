@@ -1,6 +1,7 @@
 --********************************************************************--
 -- Author:         martinJiang
 -- Created Time:   2026-09-02
+-- Updated Time:   2026-12-29 07:04:06
 -- Description:    合伙人客户毛利月度快照详情表
 -- Notes: 每月21号固化上个月物化视图结果，负毛利原样保存。
 --********************************************************************--
@@ -31,7 +32,7 @@ CREATE TABLE "dws"."dws_partner_account_profit_snapshot_detail_p" (
 
 COMMENT ON TABLE "dws"."dws_partner_account_profit_snapshot_detail_p" IS '合伙人客户毛利月度快照详情，保存渠道/费用项粒度的收入、成本和毛利';
 COMMENT ON COLUMN "dws"."dws_partner_account_profit_snapshot_detail_p"."root_account_referral_id" IS '快照时客户邀请码归属的合伙人用户ID';
-COMMENT ON COLUMN "dws"."dws_partner_account_profit_snapshot_detail_p"."source_product" IS '原始产品编码，用于区分open_api和qbit_card';
+COMMENT ON COLUMN "dws"."dws_partner_account_profit_snapshot_detail_p"."source_product" IS '原始产品编码，用于追溯open_api、qbit_card、group_account和global_payouts来源';
 COMMENT ON COLUMN "dws"."dws_partner_account_profit_snapshot_detail_p"."gp" IS '毛利=effective_revenue-cogs，可为负';
 
 CREATE INDEX "idx_partner_profit_snapshot_detail_query"

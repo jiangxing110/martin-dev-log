@@ -74,3 +74,69 @@ https://github.com/PalmDrive/qbit-assets/pull/8252
 【测试中】api config 费率相关申请单改造
 https://github.com/PalmDrive/qbit-assets/pull/8328
 https://github.com/PalmDrive/qbitpay_service/pull/10539
+
+
+1.现在新增了一个产品类型global_payouts原来也是属于global_account
+其包含了Payment 手续费+电汇出金手续
+SELECT *
+FROM dws.dws_metrics_sales_revenue_monthly
+WHERE product in ( 'global_payouts','global_account')
+      AND settlement_month = '2026-10-01'
+and metric_code in (
+'global_payouts_income',
+'main'
+)  
+收入sql
+select sum(fee) ,  sum("usdAmount")  from transfer 
+where "createTime" BETWEEN '2026-11-01 00:00:00' and '2026-11-30 23:59:59'
+and "businessTypeDetail"='Payment'
+and status='Closed';
+
+select  sum(fee)  , sum(origin_amount)   from crypto_assets_transfers 
+where a.create_time BETWEEN '2026-11-01 00:00:00' and '2026-11-30 23:59:59'
+and "action"='out'
+and recipient_type='wire'
+and a.status='Closed';
+
+
+明白，CNY 结汇成本也归到 **Global Payouts**，因为它服务于 Payment 出金。更新后的划分如下：
+
+| 成本来源 | 成本内容 | 归属产品 | 分摊建议 |
+|---|---|---|---|
+| `ods_payment_transaction_record.extra.fee_cost` | Payment 与 Wire 出金的实际通道成本 | **Global Payouts** | 按出金交易识别并归属；无法逐笔关联时，按账户、月份汇总后在 Global Payouts 内按有效收入比例分摊 |
+| `dwm_finance_channel_cost_p` 的 BZ `PAYOUT_FEE` | BZ 出金通道费 | **Global Payouts** | 沿用当前按活跃 ZB 子账户数分摊到客户的结果 |
+| `dwm_finance_channel_cost_p` 的 `SETTLEMENT_COST` | CNY 结汇成本 | **Global Payouts** | 沿用当前按 `transfer` 结汇 `usd_amount` 分摊到客户的结果 |
+| `dwm_finance_channel_cost_p` 的 CL `ACTIVE_SUB_ACCOUNT_COST` | CL 活跃子账户成本 | **Global Account** | 沿用当前账户/子账户分摊结果 |
+| `ods_bi_month_tag` 的 `OFFLINE_REFUND` | 线下退款成本 | **按业务明细归属** | Payment / Wire 出金相关退款归 Global Payouts，其余归 Global Account |
+
+这样调整后，Global Payouts 承接 Payment / Wire 出金相关的逐笔成本、BZ 出金通道费和 CNY 结汇成本。`dwm_finance_channel_cost_p` 底表仍保留 `product_line = 'GLOBAL_ACCOUNT'`，由销售佣金视图按成本类型映射到 Global Payouts。
+
+现在我们要改销售返佣的视图,销售返佣合伙人毛利的,历史已经产生的快照不管了
+新增一个global_payouts的返佣 返佣规则和全球账户保持一致
+
+
+
+合伙人毛利脚本修复+存量合伙人客户迁移（这部11月分暂不分佣）删除遗漏
+DELETE FROM 
+partner_gross_margin_commission_p pgmcp 
+WHERE pgmcp.settlement_month ='2026-11-01'
+
+
+合伙人毛利脚本修复+存量合伙人客户迁移（这部11月分暂不分佣）删除遗漏
+
+
+
+https://api-sandbox.interlace.money/open-api/v3/statements/{accountId}/{date}/regenerate
+
+https://api-sandbox.interlace.money/open-api/v3/statements/xlsx
+
+
+假设我现在
+净消费=1000
+只看 GROSS_IC QI 单条子单（ratio = 0.5，scheme_fee = 2.00）：
+渠道给我们=1000*0.016=16
+
+自然月毛利返现金额 = 客户返现比例 * 渠道返现金额 - scheme fee
+                = 8-2=6
+
+profit=8-2-6=0
